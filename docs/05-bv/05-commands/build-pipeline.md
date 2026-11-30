@@ -150,6 +150,12 @@ A `-c` meant as the value of another forwarded option is read as the configurati
 
 `bv release` takes `-c` as an [option of its own](release.md#options), because it needs the value to find the artifacts.
 
+## Options
+
+The build pipeline commands have no options of their own.
+The [global options](../01-command-line.md#global-options) still apply.
+An option of `dotnet` goes after `--`, as [Forwarded arguments](#forwarded-arguments) says.
+
 ## Exit codes
 
 The build pipeline commands return the [exit codes every `bv` command returns](../04-diagnostics.md#exit-codes).

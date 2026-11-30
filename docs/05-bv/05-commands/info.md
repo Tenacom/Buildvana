@@ -56,6 +56,11 @@ Without `repository.url`, both lines state that the setting is missing, and the 
 Outside a Git repository, the release remote line states that there is no Git repository.
 The release identity line then ignores the Git configuration.
 
+## Options
+
+`bv info` has no options of its own.
+The [global options](../01-command-line.md#global-options) still apply.
+
 ## Exit codes
 
 `bv info` returns the [exit codes every `bv` command returns](../04-diagnostics.md#exit-codes).
