@@ -1,6 +1,6 @@
 # Documentation inventory
 
-This file is specific to this repository. Rewrite it when `.claude` is copied to another repository. `rules/common/documentation.md` holds the rules. This file lists what they apply to here: the files, the subfolders of `docs/`, the shared outlines, the generated regions, the published documentation, and the pinned reference pages.
+This file is specific to this repository. Rewrite it when `.claude` is copied to another repository. `rules/common/documentation.md` holds the rules. This file lists what they apply to here: the files, the subfolders of `docs/`, the shared outlines, the generated regions, and the published documentation.
 
 ## Files
 
@@ -72,17 +72,3 @@ The repository has a documentation site on GitHub Pages, with an API reference o
 - `dotnet run tools/docs.cs` builds the site into `.buildvana-temp/docs-site`, from the home directory. With `-- serve`, it also serves the site on `http://localhost:8080`, and builds it again on every change. Without the packages of `bv pack`, it builds the pages alone.
 - The workflow `docs.yml` builds both parts and deploys the site. The `docs` job of `release.yml` calls it after `bv release`.
 - The run of `ci.yml` that packs also runs the generator on the packages it built, with every warning as an error. A defect of an XML comment of `Buildvana.Runtime`, or of a page under `docs/`, therefore fails the checks of a pull request.
-
-## Pinned reference pages
-
-A test in the test project of the code pins each page below. A change to such a page may therefore fail a test.
-
-- The module pages, against the directories under `src/Buildvana.Sdk/Modules`, by `ModulePagesTests`. The test also compares the title of a page with the name of its module.
-- The command pages, against `CommandRegistry`, by `CommandPagesTests`.
-- The settings table of the configuration file page, against the schema `BuildvanaJsonConfigSchema` generates, by `ConfigurationPageTests`.
-- The diagnostics page of Buildvana SDK, against the codes Buildvana SDK raises, by `SdkDiagnosticsPageTests`.
-- The diagnostics page of `bv`, against `DiagnosticCodes`, one section per test project, by the `ToolDiagnosticsPageTests` of `Buildvana.Tool.Tests` and of `Buildvana.Core.Configuration.Tests`.
-
-Each test names its page by path, so a page that moves or gets another number needs the new path in its test.
-
-No test pins the API reference, because it comes from the code itself.
