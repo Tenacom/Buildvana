@@ -1,5 +1,7 @@
 ---
 title: Command line
+x-instructions:
+  - command-line.md
 ---
 
 This page says how to invoke `bv`, and what every command has in common.

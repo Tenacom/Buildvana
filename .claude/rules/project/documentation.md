@@ -1,6 +1,6 @@
 # Documentation inventory
 
-This file is specific to this repository. Rewrite it when `.claude` is copied to another repository. `rules/common/documentation.md` holds the rules. This file lists what they apply to here: the files, the informal documents, the page kinds, the subfolders of `docs/`, the generated regions, the published documentation, and the pinned reference pages.
+This file is specific to this repository. Rewrite it when `.claude` is copied to another repository. `rules/common/documentation.md` holds the rules. This file lists what they apply to here: the files, the subfolders of `docs/`, the shared outlines, the generated regions, the published documentation, and the pinned reference pages.
 
 ## Files
 
@@ -17,20 +17,6 @@ The following are not documentation:
 - `THIRD-PARTY-NOTICES.md` holds the copyright notices of code dependencies;
 - `THIRD-PARTY-GRAPHICS.md` holds the copyright notices of the graphic elements in `graphics/`.
 
-## Informal documents
-
-None, beyond the `README.md` and `NuGet-README.md` files, which are informal documents in every repository. `docs/index.md`, the home page of the documentation site, follows the default register.
-
-## Page kinds
-
-Besides the guide and the reference of `rules/common/documentation.md`, the repository has the page kinds below.
-
-A **module page** documents one SDK module, in the modules folder. Its title is the name of the module, and `ModulePagesTests` compares the two. Its level 2 headings come in this order, each present when the module has the content: "Configuration", for the properties and the `buildvana.jsonc` settings the user sets; "Usage", for items, tasks, and targets; "Diagnostics", for a link to the module's range in the SDK diagnostics page. A migration section, when the page has one, comes last.
-
-A **command page** documents one `bv` command or command group, in the commands folder. Topic sections come first. "Options" and "Exit codes" come last, each present when the command has them.
-
-The diagnostics pages are the model of a reference in table shape. The environment variables page is the model of a reference with one level 3 heading per item.
-
 ## Subfolders of `docs/`
 
 The pages about Buildvana as a whole sit in `docs/` itself: the home page, the getting-started page, and the pages about the layout and the configuration of a repository. Every other page sits in one of these folders. The title of each folder is in its `_folder.yml`.
@@ -40,7 +26,31 @@ The pages about Buildvana as a whole sit in `docs/` itself: the home page, the g
 - `05-bv/`, titled "bv": the pages about `bv`, the hooks included.
 - `05-bv/05-commands/`, titled "Commands": the commands folder, with one page per `bv` command or command group.
 
-A number prefix orders the pages of `docs/` itself and of the first two folders, as "Structure of the site" in `rules/common/documentation.md` says. The order is the one of a first reading. The modules folder and the commands folder hold reference pages, which sort by name and have no prefix.
+A number prefix orders the pages of `docs/` itself and of the first two folders, as "Order in the navigation" in `doc-layouts/site.md` says. The order is the one of a first reading. The modules folder and the commands folder hold reference pages, which sort by name and have no prefix.
+
+## Shared outlines
+
+"Shared outlines" in `skills/docs/pages.md` defines the shared outline. The repository has the ones below.
+
+### Module pages
+
+A module page documents one Buildvana SDK module, in the modules folder. Its title is the name of the module.
+
+Its level 2 headings come in this order, each present when the module has the content:
+
+- "Configuration", for the properties and the `buildvana.jsonc` settings that the user sets;
+- "Usage", for items, tasks, and targets;
+- "Diagnostics", for a link to the range of the module in the diagnostics page of Buildvana SDK.
+
+A migration section comes last, when the page has one.
+
+### Command pages
+
+A command page documents one `bv` command or command group, in the commands folder.
+
+Its topic sections come first. "Options" and "Exit codes" come last, in that order.
+
+Every command page has an "Options" section, because a reader searches a page for that word. When a command has no option of its own, the section says so, and names the global options: "This command has no options of its own. The global options still apply."
 
 ## Generated regions
 
@@ -50,7 +60,7 @@ A number prefix orders the pages of `docs/` itself and of the first two folders,
 
 ## Published documentation
 
-The repository has a documentation site on GitHub Pages, with an API reference of `Buildvana.Runtime` alone. "Published documentation" in `rules/common/documentation.md` describes the site.
+The repository has a documentation site on GitHub Pages, with an API reference of `Buildvana.Runtime` alone. The layout file of the repository is `.claude/doc-layouts/site.md`, which describes the site.
 
 - The stable part is at `https://tenacom.github.io/Buildvana/`, and the preview part at `https://tenacom.github.io/Buildvana/preview/`. `Documentation.SiteUrl` in `tools/ProjectFacts.cs` holds the first URL.
 - `Buildvana.Runtime` is the one package that `docgen.json` names, because it is the one library that the code of a repository references, in a hook. `bv` is a tool, and Buildvana SDK has no API that a project calls.
@@ -65,9 +75,9 @@ The repository has a documentation site on GitHub Pages, with an API reference o
 
 ## Pinned reference pages
 
-A test in the test project of the code pins each page below, as "Checks" in `rules/common/documentation.md` says.
+A test in the test project of the code pins each page below. A change to such a page may therefore fail a test.
 
-- The module pages, against the directories under `src/Buildvana.Sdk/Modules`, by `ModulePagesTests`.
+- The module pages, against the directories under `src/Buildvana.Sdk/Modules`, by `ModulePagesTests`. The test also compares the title of a page with the name of its module.
 - The command pages, against `CommandRegistry`, by `CommandPagesTests`.
 - The settings table of the configuration file page, against the schema `BuildvanaJsonConfigSchema` generates, by `ConfigurationPageTests`.
 - The diagnostics page of Buildvana SDK, against the codes Buildvana SDK raises, by `SdkDiagnosticsPageTests`.

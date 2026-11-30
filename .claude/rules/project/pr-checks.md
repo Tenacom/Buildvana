@@ -1,6 +1,6 @@
 # PR checks
 
-This file is specific to this repository. Rewrite it when `.claude` is copied to another repository. The skill `review-pr` and the self-review cycle of `workflow.md` read it when a check of a pull request fails.
+This file is specific to this repository. Rewrite it when `.claude` is copied to another repository. A review and the self-review cycles of `workflow.md` read it when a check of a pull request fails, as `skills/review-pr/procedure.md` says.
 
 Each section below covers one check, or one group of checks, whose failure does not stop a review by itself. A check with no section stops a review when it fails.
 

@@ -1,5 +1,7 @@
 ---
 title: Diagnostics and exit codes
+x-instructions:
+  - bv-diagnostics.md
 ---
 
 Every diagnostic `bv` raises has a `BV` prefix and a four-digit number from 1000 up.

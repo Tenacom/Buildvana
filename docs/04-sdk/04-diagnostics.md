@@ -1,5 +1,7 @@
 ---
 title: Diagnostics
+x-instructions:
+  - sdk-diagnostics.md
 ---
 
 Every diagnostic Buildvana SDK raises has a `BVSDK` prefix and a four-digit number from 1000 up.

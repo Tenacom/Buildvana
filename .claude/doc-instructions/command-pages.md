@@ -1,0 +1,78 @@
+# The command pages of `bv`
+
+This file is specific to this repository. Rewrite it when `.claude` is copied to another repository.
+
+This file is an instruction file, as "Instruction files" in `skills/docs/pages.md` defines it. It holds for every page of one folder, `docs/05-bv/05-commands/`.
+
+A page of the folder is a command page. It documents one `bv` command, or one command group with its subcommands. "Command pages" in `rules/project/documentation.md` holds the shared outline of these pages.
+
+This file is about the "Options" section of a command page, which lists what the code declares.
+
+## Which page documents a command
+
+Every command has one page, and a page may document several commands:
+
+- A command group has one page, which documents all of its subcommands.
+- The build pipeline commands share one page, `build-pipeline.md`.
+- Every other command has a page of its own.
+
+The "Commands" table of `docs/05-bv/01-command-line.md` links the page of each command.
+
+A new command may need a new page, and it always needs a row in that table. A session that changes code writes no new page, as "A new page, in a code session" in `workflow.md` says.
+
+## Sources
+
+The help of a command is the source of the "Options" section of its page.
+
+`dotnet bv` runs the pinned `bv`, which is the last release of Buildvana. Its help does not show a change of the working tree.
+
+Run the `bv` of the working tree instead, from the home directory:
+
+```shell
+dotnet run --project src/Buildvana.Tool -- --skip-delegation <command> --help
+```
+
+Keep `--skip-delegation` in the command. Without it, the `bv` of the working tree hands the run to the pinned `bv`.
+
+For a subcommand, `<command>` is the name of the group and the name of the subcommand, as in `dependencies update`. The help of a group alone shows the options of its default subcommand.
+
+The help prints three sections that matter to the page:
+
+- "OPTIONS" lists the options of the command. They are the rows of the "Options" table.
+- "ARGUMENTS" lists the arguments of the command. The page describes them in prose.
+- "GLOBAL OPTIONS" lists the global options. They stay out of a command page, because `docs/05-bv/01-command-line.md` lists them.
+
+A help without an "OPTIONS" section belongs to a command with no options of its own. "Command pages" in `rules/project/documentation.md` gives the sentence that the "Options" section then holds.
+
+## The check
+
+No tool compares a page with the help. Compare them yourself, after every change to the "Options" section of a page. Compare them also after a change to the code that adds, removes, or renames an option.
+
+Run the help of each command that the page documents. On the page of a command group, run it once per subcommand.
+
+- The "Options" table has one row per option of the help, and no other row.
+- On the page of a command group, the "Subcommand" cell of a row names every subcommand whose help lists the option, and no other subcommand.
+
+The check runs `bv` from the working tree. It is therefore not a check that reads files alone.
+
+## Conventions
+
+### The "Options" table
+
+A page has one "Options" table. Its columns are "Option" and "Meaning".
+
+The page of a command group has a third column, "Subcommand", before the other two. A cell of that column names each subcommand in a code span, with a comma and a space between two names. An example is `` `update`, `prune` ``.
+
+An option that several subcommands accept, with one meaning, is one row.
+
+The table holds options alone. An argument of the command gets no row.
+
+### The form of an option
+
+A cell of the "Option" column holds the option as the help prints it:
+
+- The short name comes first, when the option has one. The long name follows, after a comma and a space.
+- Each name is a code span.
+- An option that takes a value shows the name of the value, in angle brackets, inside the code span of the last name.
+
+An example is `` `-c`, `--configuration <NAME>` ``.

@@ -1,5 +1,7 @@
 ---
 title: Configuration file
+x-instructions:
+  - configuration-file.md
 ---
 
 `buildvana.jsonc` holds the settings of a repository that uses Buildvana.

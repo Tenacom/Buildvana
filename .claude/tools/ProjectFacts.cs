@@ -25,12 +25,6 @@ internal static class ProjectFacts
     /// <summary>
     /// The facts <c>lint-docs.cs</c> reads.
     /// </summary>
-    /// <remarks>
-    /// A glob is matched against the path of a file relative to the repository root, with forward slashes. In a
-    /// glob, <c>*</c> matches any run of characters within a path segment, <c>?</c> matches one such character, and
-    /// <c>**</c> matches any run of characters, slashes included. <c>**/README.md</c> matches a README.md at the
-    /// root and in any folder.
-    /// </remarks>
     internal static class Documentation
     {
         /// <summary>
@@ -39,18 +33,6 @@ internal static class ProjectFacts
         /// link to the site under "Unreleased changes" in the changelog.
         /// </summary>
         public const string SiteUrl = "https://tenacom.github.io/Buildvana/";
-
-        /// <summary>
-        /// Globs of the files the TODO check leaves alone. None here.
-        /// </summary>
-        public static IReadOnlyList<string> TodoExemptFiles { get; } = [];
-
-        /// <summary>
-        /// Globs of the informal documents that <c>.claude/rules/project/documentation.md</c> lists. The tool knows
-        /// the other informal documents of "Register" in <c>.claude/rules/common/documentation.md</c> by their
-        /// name and by their front matter. The sentence check leaves an informal document alone. None here.
-        /// </summary>
-        public static IReadOnlyList<string> InformalDocuments { get; } = [];
     }
 
     /// <summary>
