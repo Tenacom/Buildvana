@@ -18,7 +18,7 @@ This file is the same in every repository that copies `.claude`. A fact specific
 - Post nothing outward-facing without a draft: issues, PRs, comments, anything that leaves this machine. Show me the full text and wait for my go-ahead.
   - This rule is a quality mechanism, not a trust mechanism, so it holds however routine the item looks. The draft often needs context that I cannot think of until I read it. Reading the draft is what surfaces that context.
   - "Just file it" for one item is a one-off, not a policy change.
-  - There are two standing exceptions. In "Reacting to reviews", agreeing on the plan pre-authorizes the fixes, the push, and the replies. In "Self-review cycle", the subagent posts the review without a draft.
+  - There are two standing exceptions. In "Reacting to reviews", agreeing on the plan pre-authorizes the fixes, the push, and the replies. In "Self-review cycles", the subagent posts the review without a draft.
 - Before drafting a plan, a commit message, an issue, a PR description, or a review reply, Read `.claude/output-styles/simple-tech.md` and apply it to the draft. The style sits at the start of the context, and a long session pushes it far from the draft. A fresh copy next to the draft holds better.
 - When you find a working-tree change you did not make, or one unrelated to the task, report it. Ask me before you revert or overwrite it. Unexpected state in this repo is usually my own work in progress, since I edit files by hand mid-session, on purpose or by mistake. Ask, case by case. Keep your own change set clean, but never discard my edits.
 - Every command on the Git host comes from the host file, as `git-host.md` says. Use its client, and never an MCP server of the host. The classifier denies the writes of an MCP server, and the client keeps one login.
@@ -78,6 +78,7 @@ Claude Code runs in auto mode, so a classifier model reviews each tool call befo
    - Every PR costs a changelog entry, the configuration files, a description, and a style sweep, whatever its size.
    - For each PR, state what makes it independently mergeable.
    - Plan past the issue, as "Plan past the issue" in `design-principles.md` says. State in the plan what it adds to the issue.
+   - State what changes for the user, and which written pages under `docs/` the change affects. Name each new page the change calls for. "Who writes a page under `docs/`" below says who writes them.
 3. We review the plan together.
 4. You open a branch for the pull request.
 5. You write the code, and I review before every commit. A code change after my approval needs a new approval. Do not push before the PR is ready: every commit made, the sanity check passed, and the PR text approved. Always ensure code builds with zero errors and zero warnings, and that all tests pass. The message of each commit follows "Commit messages" below. Write it in a file in the issue scratchpad and give me the link. Do not paste it in chat. List in chat the files of the commit and anything I have not seen yet. After the commit, stop at a session break, as "Session breaks" says. Do not start the next commit in the same turn.
@@ -90,7 +91,7 @@ Claude Code runs in auto mode, so a classifier model reviews each tool call befo
 7. When you're done, you prepare the title, text, and labels for the PR, following the PR template `repository.md` links. Draft the text in `.claude/scratchpad/<N>/<N>-pr.md` and show it with a link. See "Pull request text" below.
 8. I review the PR and propose edits if necessary.
 9. When I approve, you push the branch, and create the PR from the file, as the host file says. After a later change to the text, update the body of the PR from the file, and read it back.
-10. Once the PR is up, start the self-review cycle. See "Self-review cycle" below.
+10. Once the PR is up, start the code review cycle. See "Self-review cycles" below.
 
 ### Pull request text
 
@@ -98,29 +99,109 @@ Claude Code runs in auto mode, so a classifier model reviews each tool call befo
 - When an issue states a wrong premise, the PR says so, with the measured data. Do not take a premise of the issue as true when the data say otherwise.
 - Observations outside the issue go in the "Additional changes" section when the PR acts on them. See "Small changes out of scope" below. The PR does not list what it leaves alone.
 
-## Self-review cycle
+## Who writes a page under `docs/`
 
-A PR goes through two review cycles: self-review, then my own review. The goal of the self-review cycle is a self-review that approves the PR without findings. I review the PR myself after that, on the PR page, and I merge.
+Two kinds of session change the pages under `docs/`. This section says what each kind does, and what it leaves to the other. In a repository without a `docs/` directory, this section applies to nothing.
+
+A documentation session is a session I start to work on the pages. I run the skill `.claude/skills/docs/SKILL.md` in it, as `/docs`. The skill holds the procedures of the session: design a folder, write a page, and change a page.
+
+A code session is every other session. A session that solves an issue is the usual example.
+
+### A documentation session
+
+- The session works on `main`, with no issue and no PR. I read every draft of a page in the session, so a review after it would find nothing new.
+- I accept a page before its commit, as the skill says. The message of the commit follows "Commit messages" below.
+- Do not push, unless I ask.
+
+### A code session
+
+A code session does not write the text of a page. The skill names the model that writes a page, and a code session may run on another one.
+
+The session therefore leaves the text to another writer. Which one depends on the page. A written page goes to a subagent, and a new page waits for a documentation session.
+
+### A written page, in a code session
+
+A written page changes through the subagent `docs-writer`, defined in `.claude/agents/docs-writer.md`. The subagent follows "Change a page" in the skill.
+
+The subagent runs at the start of the documentation review cycle, as "Self-review cycles" says. The code review cycle is then complete. The subagent runs the commands a page shows, so it needs the behavior that the PR will merge.
+
+1. Start `docs-writer`. The prompt is a brief, which the paragraph below describes.
+2. Read the report of the subagent, and relay it to me whole. It names what the subagent could not verify, and what it proposes.
+3. Put the changes of the subagent in a commit of their own. I review them before the commit, as step 5 of "Solving an issue" says.
+4. Run the sanity check, and push.
+
+The brief says what changed for the user, in commands, options, output, exit codes, settings, and diagnostics. It does not describe the code. It also names the scratchpad directory of the issue, for the temporary files of the subagent.
+
+Pass no `model` parameter when you start the subagent. The definition of the subagent names its model.
+
+The same steps hold in a reaction to a documentation review. A finding about a page goes in the brief.
+
+### A new page, in a code session
+
+A code session writes no new page. I write the page later, in a documentation session.
+
+When a change calls for a new page, say so. The plan of the issue names the page when the plan can foresee it. The report of `docs-writer` may name one later, and so may a documentation review.
+
+When I ask, create the page as a planned page, as "Planned pages" in `skills/docs/pages.md` says. The layout file says whether a folder can be planned too.
+
+### What a code session writes itself
+
+- A change that alters no sentence of a page, such as the target of a link after a file moves.
+- Every documentation file outside `docs/`, such as a `README.md`, or a bullet of the changelog. `documentation.md` governs them, and `changelog-bullets.md` adds the rules for a bullet.
+
+## Self-review cycles
+
+A PR goes through three reviews, in this order: the code review cycle, the documentation review cycle, and my own review. I review the PR myself after the two cycles, on the PR page, and I merge.
+
+A cycle is a series of self-reviews of one kind. A self-review is a review posted by my own account, under the rules of a review skill. Nobody requests it. You start it, through a subagent.
+
+The goal of a cycle is a self-review that approves the PR without findings.
+
+Each cycle has its skill, its subagent, and its prompt:
+
+- The code review cycle has the skill `.claude/skills/review-pr/SKILL.md`, the subagent `pr-reviewer`, and the prompt `Review PR <N>.`.
+- The documentation review cycle has the skill `.claude/skills/review-docs/SKILL.md`, the subagent `docs-reviewer`, and the prompt `Review the pages of PR <N>.`.
+
+`.claude/agents/` holds the definition of each subagent.
 
 Answering a finding and resolving the thread counts as much as fixing it. The bar is zero open conversations, not zero comments ever written. See "Evaluating findings" below for how to weigh what a review claims.
 
-You run the self-review cycle without a report from me. You start each review, read it, and present the plan. I still agree on every plan, as "Reacting to reviews" says. A review without findings needs no plan, so take the next step.
+You run both cycles without a report from me. You start each review, read it, and present the plan. I still agree on every plan, as "Reacting to reviews" says. A review without findings needs no plan, so take the next step.
 
-A self-review is a review posted by my own account, under the rules of the skill `.claude/skills/review-pr/SKILL.md`. Nobody requests it. You start it, through the subagent `pr-reviewer`, defined in `.claude/agents/pr-reviewer.md`.
+### The two cycles
 
-Before each self-review:
+The code review cycle starts once the PR is up. Its reviewer judges the code, and reads no page under `docs/`.
+
+The documentation review cycle starts when a code self-review approves the PR without findings. The behavior of the PR is then settled, so the pages are written and judged against it once.
+
+The documentation review cycle has these steps:
+
+1. Bring the written pages up to date, as "A written page, in a code session" says. Skip this step when the plan of the issue named no written page that the change affects.
+2. Start a documentation self-review. Start it also when step 1 was skipped, because the reviewer searches `docs/` for what the PR changes for a user.
+3. React to each review that has findings, then start the next one.
+
+When a documentation self-review approves the PR without findings, tell me that the PR is ready for my review.
+
+A repository without a `docs/` directory has no documentation review cycle. Tell me that the PR is ready when the code review cycle ends.
+
+### Before each self-review
 
 1. Wait for the checks of the head commit, as the host file says, in the background where its command allows it. When a check fails and `pr-checks.md` has no section for it, tell me. The reviewer handles a check that has a section.
 2. Check that `git status --porcelain` prints nothing, and that `git rev-parse HEAD` equals the head commit of the PR. When either check fails, stop and tell me.
-3. Start the subagent `pr-reviewer` in the foreground. The prompt is `Review PR <N>.`, with no other content. The subagent then judges the PR without the reasoning of the session that wrote the code.
+3. Start the subagent of the cycle in the background. The prompt is the one of the cycle, with no other content. The subagent then judges the PR without the reasoning of the session that wrote the code.
 
 The subagent reviews the PR in this clone, on the current branch. It does not use a worktree, because a worktree has no restored packages, and a review reads their sources.
 
 The subagent posts the review without a draft and without a go-ahead. This is a standing exception to the rule on drafts in "General rules".
 
-When the subagent ends, read the review from the host. When the review has findings, react to it, as "Reacting to reviews" says, then start the next self-review. When the review approves the PR without findings, tell me that the PR is ready for my review.
+When the subagent ends, read the review from the host. When the review has findings, react to it, as "Reacting to reviews" says, then start the next self-review of the cycle. When the review approves the PR without findings, the cycle ends.
 
-A self-review carries no verdict of the host. Its body starts with `_Review by Claude. Self-review._` and a verdict line, `**👍 Approved.**` or `**⚠️ Changes requested.**`. Findings are code-anchored comments.
+A self-review carries no verdict of the host. Its body starts with a marker line and a verdict line.
+
+- The marker line is `_Review by Claude. Self-review._` in the code review cycle, and `_Documentation review by Claude. Self-review._` in the documentation review cycle.
+- The verdict line is `**👍 Approved.**` or `**⚠️ Changes requested.**`.
+
+Findings are code-anchored comments.
 
 A self-review is a review, and gets the same treatment as any other. Answer every finding as if another user had written it. Reply in each thread and resolve it. A finding in the review body, without a thread, gets a comment on the PR that quotes the sentence it answers.
 
@@ -131,7 +212,7 @@ A session break is a point where the work on the issue can move to a new session
 The session breaks are:
 
 - each commit of the work on the issue, once it is made, as step 5 of "Solving an issue" says;
-- the start of the cycle, after the PR is open and before the first self-review;
+- the start of each cycle, before its first step: after the PR is open, and after the code review cycle ends;
 - the end of each reaction to a review, as "Reacting to reviews" says.
 
 At a session break:
@@ -142,7 +223,7 @@ At a session break:
 
 When I tell you to go on in the same session instead, take the next step.
 
-A review without new findings produces no reaction, so no session break follows it.
+A review without new findings produces no reaction, so no session break follows it. The review that ends the code review cycle is the one exception, because the documentation review cycle starts there.
 
 ### Reacting to reviews
 
@@ -164,10 +245,12 @@ A review without new findings produces no reaction, so no session break follows 
    One commit per addressed finding is the default, not a rule. Several findings of one shape belong in one commit. One finding whose fix is larger than the reviewer thought belongs in several. A commit never mixes unrelated fixes. When a commit covers occurrences the review did not name, say so in its message. The message of each commit follows "Commit messages" below.
 
    When the sanity check fails, the fixes go in further commits. Never amend or rewrite the commits already made for the round.
+
+   In the documentation review cycle, a fix to a written page goes through `docs-writer`, as "A written page, in a code session" says. I review its changes before the commit, whatever the plan pre-authorizes. A missing page gets a planned page, and the plan names its title, its type, and its reader.
 5. Reply in each thread and resolve it. The agreed plan pre-authorizes the replies. Draft each reply in `.claude/scratchpad/<N>/reply-<PR>-<thread id>.md`. State what you did, and why you did not do the rest. Keep replies structured and short.
 
    Post the reply, and resolve the thread, as the host file says.
-6. Stop at the session break, as "Session breaks" says. The next step, in the new session or in this one, is the next self-review.
+6. Stop at the session break, as "Session breaks" says. The next step, in the new session or in this one, is the next self-review of the cycle.
 
 ### Evaluating findings
 

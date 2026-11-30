@@ -84,11 +84,11 @@ glab api "projects/:fullpath/merge_requests/<n>/notes?sort=asc" --paginate \
   --jq '.[] | select(.system | not) | {id, author: .author.username, body}'
 ```
 
-A review has no state. The round count filters on the username and the body:
+A review has no state. The round count filters on the username and the body. `<kind>` is the kind of the review, as `skills/review-pr/procedure.md` names it:
 
 ```bash
 glab api "projects/:fullpath/merge_requests/<n>/notes" --paginate \
-  --jq '[.[] | select(.author.username == "<login>" and (.body | startswith("_Review by Claude")))] | length'
+  --jq '[.[] | select(.author.username == "<login>" and (.body | startswith("_<kind> by Claude")))] | length'
 ```
 
 ## Read the threads
@@ -111,7 +111,7 @@ Each entry of `diffs` holds `new_path`, `old_path`, and `diff`.
 
 ## Post a review
 
-GitLab publishes a review in one request from draft notes. Create one draft note per code-anchored comment of the review file of `skills/review-pr/SKILL.md`, then publish every draft with the body as the summary note. The publish is the one request that creates the review, so the draft notes are not a second review.
+GitLab publishes a review in one request from draft notes. Create one draft note per code-anchored comment of the review file of `skills/review-pr/procedure.md`, then publish every draft with the body as the summary note. The publish is the one request that creates the review, so the draft notes are not a second review.
 
 A draft note anchors with the three commits of `diff_refs` and the path of the file. `new_line` is the line of the comment in the head commit.
 
@@ -124,7 +124,7 @@ glab api -X POST projects/:fullpath/merge_requests/<n>/draft_notes \
 glab api -X POST projects/:fullpath/merge_requests/<n>/draft_notes/bulk_publish -F note=@<body file>
 ```
 
-GitLab has no verdict on a review. The verdict stays in the body, as the self-review rule of `skills/review-pr/SKILL.md` says. The URL of the review is the URL of the PR followed by `#note_<id>`, with the id of the summary note from the notes list.
+GitLab has no verdict on a review. The verdict stays in the body, as "Self-reviews" in `skills/review-pr/procedure.md` says. The URL of the review is the URL of the PR followed by `#note_<id>`, with the id of the summary note from the notes list.
 
 ## Create a PR
 

@@ -94,11 +94,11 @@ curl -sS -H "Authorization: token $FORGEJO_TOKEN" <api>/repos/<owner>/<repo>/pul
   | jq '.[] | {id, author: .user.login, body, state}'
 ```
 
-`state` holds `APPROVED`, `REQUEST_CHANGES`, `COMMENT`, `PENDING`, or `REQUEST_REVIEW`. The round count filters on the login and the body:
+`state` holds `APPROVED`, `REQUEST_CHANGES`, `COMMENT`, `PENDING`, or `REQUEST_REVIEW`. The round count filters on the login and the body. `<kind>` is the kind of the review, as `skills/review-pr/procedure.md` names it:
 
 ```bash
 curl -sS -H "Authorization: token $FORGEJO_TOKEN" <api>/repos/<owner>/<repo>/pulls/<n>/reviews \
-  | jq '[.[] | select(.user.login == "<login>" and (.body | startswith("_Review by Claude")))] | length'
+  | jq '[.[] | select(.user.login == "<login>" and (.body | startswith("_<kind> by Claude")))] | length'
 ```
 
 ## Read the threads
@@ -120,7 +120,7 @@ curl -sS -H "Authorization: token $FORGEJO_TOKEN" <api>/repos/<other-owner>/<oth
 
 ## Post a review
 
-Translate the review file of `skills/review-pr/SKILL.md` into the request body of Forgejo. `event` takes `APPROVED`, `REQUEST_CHANGES`, or `COMMENT`. A comment anchors with `new_position`, and has no side.
+Translate the review file of `skills/review-pr/procedure.md` into the request body of Forgejo. `event` takes `APPROVED`, `REQUEST_CHANGES`, or `COMMENT`. A comment anchors with `new_position`, and has no side.
 
 ```bash
 jq '{event: (if .event == "APPROVE" then "APPROVED" else .event end), body, commit_id, comments: [.comments[] | {path, body, new_position: .line}]}' <file> > <file>.forgejo.json

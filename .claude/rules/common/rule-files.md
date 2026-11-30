@@ -2,7 +2,13 @@
 
 This file is the same in every repository that copies `.claude`. A fact specific to one repository lives in another rule file.
 
-A rule file is a Markdown file under `.claude/rules/`. A new session reads it with no knowledge of the repository, and none of the session that wrote the rule.
+A rule file is a Markdown file under `.claude/rules/`. It has two readers.
+
+The first reader is a new session. It reads the file with no knowledge of the repository, and none of the session that wrote the rule.
+
+The second reader is the maintainer, who reviews every rule file. A rule that the maintainer cannot read is a rule that nobody has checked, and it still reaches every later session.
+
+Write a rule file at the pace of a person, as "Pace" in `output-styles/simple-tech.md` says.
 
 ## A rule and its reason
 

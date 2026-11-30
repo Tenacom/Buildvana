@@ -24,6 +24,7 @@ Reproduce verbatim, without applying these rules: code, identifiers, error text,
 - Every statement is as correct and as precise as in a reference. The register changes how a rule is explained. It never changes what the rule says.
 - Use the same term for the same concept every time. A synonym makes the reader look for a second concept.
 - Introduce a term before you use it. Put a prerequisite before what depends on it. A reader who stops on a sentence must understand everything up to that sentence.
+- "Sequential readability" and "Pace" in `output-styles/simple-tech.md` hold in this register too.
 - Start from the basics, with an example for every concept. Readability counts more than a formally complete exposition.
 
 ## Voice

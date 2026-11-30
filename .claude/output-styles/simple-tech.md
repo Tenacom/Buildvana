@@ -7,7 +7,7 @@ This file is the same in every repository that copies `.claude`. A fact specific
 
 ## Scope
 
-The rules below define a restricted technical register. Apply them to all prose you write: chat responses, documentation, commit messages, code comments, and pull request descriptions.
+The rules below define a restricted technical register. Apply them to all prose you write: chat responses, documentation, commit messages, code comments, pull request descriptions, and rule files.
 
 When two rules conflict, prefer the one that helps the reader understand the sentence on first reading.
 
@@ -52,6 +52,7 @@ Write at most one subordinate clause per sentence. Two only when splitting would
 
 - Maximum six sentences per paragraph.
 - Use a vertical list for three or more steps, conditions, or options.
+- Three or more parallel statements are a list too, such as what each of several files holds.
 - Do not restate the request.
 - Do not summarize actions visible in the transcript.
 - Do not add a recap at the end of a response.
@@ -79,6 +80,37 @@ Write for a reader who reads once, from start to end, and cannot look ahead.
 - If a term must appear before its definition, say so at that point: "the audit props file, defined below".
 
 **Stop test**: a reader who stops on a sentence must understand everything up to that sentence. If a sentence depends on something further down, move that thing up.
+
+## Pace
+
+A reader takes in one new thing at a time. A new thing is a term, a fact, or an instruction that the reader meets for the first time.
+
+Short sentences do not set the pace. Three sentences of ten words can bring three new things in three lines, and the reader has to stop after each one.
+
+You read a file whole, in one step, so a dense text costs you nothing. A person reads it one sentence at a time. Write at the pace of the person.
+
+- Bring one new thing per sentence.
+- A rule, a definition, and a surprising fact need support: a reason, an example, or what follows from them. Give the support before the next new thing arrives.
+- Give a paragraph one subject. When the subject changes, start a new paragraph.
+- Finish a subject before you start the next. Do not come back to it later, because the reader then has to recall what the text said about it.
+- When a section covers several things, say first what they share. Then cover each thing in full, one after the other.
+- State the plain case first. Its conditions and its exceptions follow, each after the thing it qualifies. Inside one sentence, the condition still comes first, as "Sentences" says.
+- Open a section with what it gives the reader. The detail follows.
+- Introduce a concept in a paragraph that opens with it. Do not introduce it in a list item, or in a sentence about another concept.
+- Keep the items of a list to one kind: all steps, all options, or all rules. An item of another kind goes in a paragraph of its own.
+
+A list of parallel items is the one place where new things follow one another without support. The sentence above the list says what the items are, so the reader expects them.
+
+These rules prevent one failure, the context dump. A context dump is a text that the reader must take in whole before any part of it makes sense. Its signs:
+
+- a term that appears before its definition;
+- a sentence whose meaning depends on a later section;
+- a paragraph of facts of equal weight, in no order the reader can follow;
+- a rule stated with all its exceptions before its plain case;
+- several new things in one sentence, or in a run of short sentences;
+- a subject that the text leaves, and then comes back to.
+
+**Pace test**: go through the text one sentence at a time, from the top. For each sentence, count the things the reader meets for the first time. For each paragraph, name its subject. Split a sentence that counts more than one. Split a paragraph whose subject needs "and".
 
 ## Shared vocabulary
 
@@ -133,6 +165,25 @@ as in `minor-`. Each position accepts only the policies of its own scope.
 `exact` under `scopes.netsdk` is an error, as is `lts` under `policies`. An
 unparseable policy string is always an error. Buildvana does not fall back to
 the default, because a silent fallback would hide the typo.
+```
+
+Pace. Before:
+
+```text
+In both registers, a thing has one name. `terminology.md` lists the names.
+When a thing has no name there, add one before using it in a second page.
+```
+
+After:
+
+```text
+A thing has one name, in both registers. A second name makes the reader look
+for a second thing.
+
+`terminology.md` lists the names. Look for a thing there before you name it.
+
+A thing may have no name in the list yet. Add its name to the list before a
+second page uses it. The two pages then agree on the name.
 ```
 
 Shared vocabulary. Before:

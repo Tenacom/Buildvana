@@ -60,10 +60,10 @@ An operation that no section covers is still done with the client the host file 
 - **Wait for the checks.** Return when no check of the head commit is in `pending`.
 - **Read the log of a check.** The output of the CI job that posted a check, as text, in a new file in the scratchpad. A check that a service posts, such as Codecov, has no log on the host.
 - **Check out the head commit.** Put the head commit of a PR in the working tree, on a branch named `pr-<n>`, and reset the branch when it exists.
-- **Read the reviews.** For each review of a PR: author login, body, and state. The round count of `skills/review-pr/SKILL.md` reads the body.
+- **Read the reviews.** For each review of a PR: author login, body, and state. The round count of `skills/review-pr/procedure.md` reads the body.
 - **Read the threads.** For each thread of a PR: its id, whether it is resolved, and each comment with its id, author login, body, path, and line.
 - **Read another PR.** Title, body, changed files, and diff of a PR in another repository of the same host.
-- **Post a review.** From the review file that `skills/review-pr/SKILL.md` describes: the verdict, the body, the head commit, and the code-anchored comments, in one publish. Two publishes make two reviews, and two reviews count as two rounds.
+- **Post a review.** From the review file that `skills/review-pr/procedure.md` describes: the verdict, the body, the head commit, and the code-anchored comments, in one publish. Two publishes make two reviews, and two reviews count as two rounds.
 - **Create a PR.** From a title, a body file, and label names, against a base branch. The number and the URL of the created PR.
 - **Update the body of a PR.** From a body file. Then read the body back.
 - **Update the labels of a PR.** From the full list of label names: a label that is not in the list is removed. Then read the labels back. "Update an issue" does the same for an issue.
@@ -84,4 +84,4 @@ An operation that no section covers is still done with the client the host file 
 - Forgejo refuses neither. It refuses a request for changes with an empty body.
 - GitLab refuses an approval from the author of the PR by default, and has no verdict on a review. It anchors a comment with the three commits of the diff, and accepts an unchanged line.
 
-A self-review therefore carries no verdict of the host on any platform, and states its verdict in the body, as `skills/review-pr/SKILL.md` says. One rule then holds everywhere.
+A self-review therefore carries no verdict of the host on any platform, and states its verdict in the body, as `skills/review-pr/procedure.md` says. One rule then holds everywhere.

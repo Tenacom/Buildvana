@@ -74,11 +74,11 @@ gh pr checkout <n> --repo <owner>/<repo> --branch pr-<n> --force
 gh pr view <n> --repo <owner>/<repo> --json reviews
 ```
 
-`reviews[].author.login`, `reviews[].body`, and `reviews[].state` hold the fields. The round count filters on the login and the body:
+`reviews[].author.login`, `reviews[].body`, and `reviews[].state` hold the fields. The round count filters on the login and the body. `<kind>` is the kind of the review, as `skills/review-pr/procedure.md` names it:
 
 ```bash
 gh pr view <n> --repo <owner>/<repo> --json reviews \
-  --jq '[.reviews[] | select(.author.login == "<login>" and (.body | startswith("_Review by Claude")))] | length'
+  --jq '[.reviews[] | select(.author.login == "<login>" and (.body | startswith("_<kind> by Claude")))] | length'
 ```
 
 ## Read the threads
@@ -102,7 +102,7 @@ gh pr diff <other-n> --repo <other-owner>/<other-repo>
 
 ## Post a review
 
-The review file of `skills/review-pr/SKILL.md` is the request body as it stands.
+The review file of `skills/review-pr/procedure.md` is the request body as it stands.
 
 ```bash
 gh api repos/<owner>/<repo>/pulls/<n>/reviews --method POST --input <file>

@@ -11,8 +11,7 @@
  * between the build and the inspection. `docgen.json` names the packages of the API reference, and the directory
  * where the build left them. The generator writes the site to `.buildvana-temp`, and every warning it reports is an
  * error, such as a `cref` that names no member. The generator is the local tool Meziantou.DocumentationGenerator,
- * pinned in `dotnet-tools.json`. "Published documentation" in `.claude/rules/common/documentation.md` describes
- * the site.
+ * pinned in `dotnet-tools.json`. `.claude/doc-layouts/site.md` describes the site.
  *
  * Run from the repo root:
  *   `dotnet run .claude/tools/inspect.cs --gate`  pre-push gate: builds with `bv pack`, so that tests run and
