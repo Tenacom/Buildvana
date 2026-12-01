@@ -59,7 +59,8 @@ Buildvana SDK imports every `Common.props` file from the home directory down to 
   - versions that override transitive dependencies, when present
 - `global.json` holds the .NET SDK version and the version of Buildvana SDK.
 - `dotnet-tools.json` holds the versions of the local tools, `bv` included.
-- Buildvana SDK adds some packages to every project. [What Buildvana SDK contributes](https://github.com/Tenacom/Buildvana/blob/main/docs/05-bv/05-commands/dependencies.md#what-buildvana-sdk-contributes) lists them.
+- Buildvana SDK adds packages to a project, such as analyzer packages. It adds some by default, and others when an MSBuild property asks for them.
+- Buildvana SDK imports the [transitive override files](https://github.com/Tenacom/Buildvana/blob/main/docs/04-sdk/05-modules/dependencies.md#transitive-override-files) that exist.
 
 ### How to update dependencies
 
