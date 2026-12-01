@@ -76,6 +76,14 @@
     <File Path="docs/05-bv/05-commands/self-update.md" />
     <File Path="docs/05-bv/05-commands/version.md" />
   </Folder>
+  <Folder Name="/- Documentation/docs/05-bv/05-commands/dependencies/">
+    <File Path="docs/05-bv/05-commands/dependencies/01-pins-scopes-policies.md" />
+    <File Path="docs/05-bv/05-commands/dependencies/02-updates.md" />
+    <File Path="docs/05-bv/05-commands/dependencies/03-configuration.md" />
+    <File Path="docs/05-bv/05-commands/dependencies/04-transitive-overrides.md" />
+    <File Path="docs/05-bv/05-commands/dependencies/05-command-reference.md" />
+    <File Path="docs/05-bv/05-commands/dependencies/_folder.yml" />
+  </Folder>
   <Folder Name="/- Schemas/">
     <File Path="schemas/buildvana.schema.json" />
   </Folder>
