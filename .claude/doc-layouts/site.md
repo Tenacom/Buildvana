@@ -141,9 +141,14 @@ One ruler remains: the ruler above a closing paragraph, which "The parts of a pa
 ### What the generator does with a page
 
 - It writes `description` of the front matter into the metadata of the published page.
+- It shows `title` and `description` as plain text, and renders no Markdown in them. A backtick, an emphasis marker, and a link appear as typed.
 - It ignores a property of the front matter that it does not know, such as `x-type`.
 - It leaves out of the published page an HTML comment that sits on lines of its own.
 - It renders a component of its own, such as `<PackageList />`. `.markdownlint-cli2.jsonc` admits the components under MD033.
+
+A title and a description therefore hold no Markdown: no code span, no emphasis, and no link. Write the name of a command or of a file in them as plain words.
+
+The rule holds for `title` and `description` of a `_folder.yml` too, because the navigation shows the title of a folder the same way. No tool checks it.
 
 ### Links
 
