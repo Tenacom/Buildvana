@@ -1,0 +1,81 @@
+# The sample repository of the pages about `bv dependencies`
+
+This file is specific to this repository. Rewrite it when `.claude` is copied to another repository.
+
+This file is an instruction file, as "Instruction files" in `skills/docs/pages.md` defines it. The `_folder.yml` of `docs/05-bv/05-commands/dependencies/` names it, so every page of that folder gets it.
+
+The pages of the folder take their examples from one sample repository, `samples/MyProduct/`. The pages then show the same package ids, and a reader who goes from one page to the next meets the same repository.
+
+This file says what the sample holds, how to run `bv` in it, and how to change it.
+
+## Conventions
+
+- Every report that a page of the folder shows comes from a run in the sample.
+- A page shows a block of a report whole, from its heading to its last line. It does not join lines that the report does not print together.
+
+## What the sample holds
+
+The sample is the repository that `docs/01-getting-started.md` builds, with dependencies added. `buildvana.jsonc` makes its directory a home directory, so `bv` and Buildvana SDK treat it as a repository of its own.
+
+Each dependency is there for one case:
+
+| Pin                                       | Case                                                                       |
+| ----------------------------------------- | -------------------------------------------------------------------------- |
+| .NET SDK 10.0.404                         | A `netsdk` pin that the default policy, `major`, moves                     |
+| `Microsoft.Build.Traversal` 4.1.0         | A `sdks` pin. No project uses the SDK                                      |
+| `dotnet-reportgenerator-globaltool` 5.2.0 | A `tools` pin                                                              |
+| `Serilog` 3.0.1                           | A pin that moves within its major version, below the latest version        |
+| `Humanizer.Core` 2.14.1                   | A pin that its policy holds, because every later version has another major |
+| `Microsoft.Extensions.Options` 8.0.0      | A pin that gets `patch` from a pattern of `dependencies.policies`          |
+| `Polly` `[7.2.4,8.0.0)`                   | A version range, which `bv` does not manage                                |
+| `Dapper` 2.1.35                           | A central pin that no project references, for `bv dependencies prune`      |
+| `bv` and `Buildvana.Sdk`                  | The pins of the Buildvana family, which no report shows                    |
+
+The sample holds no vulnerable transitive package yet. The session that writes the "Transitive overrides" guide adds one.
+
+The pins are old on purpose. Do not update them.
+
+## Run `bv` in the sample
+
+The pages describe the `bv` of the working tree, as `command-pages.md` says. Build it once, from the home directory of this repository:
+
+```shell
+dotnet build src/Buildvana.Tool
+```
+
+`dotnet msbuild src/Buildvana.Tool -getProperty:TargetPath` prints the path of the assembly that the build wrote.
+
+Then run the assembly with the directory of the sample as the current directory:
+
+```shell
+dotnet <path of the assembly> --skip-delegation --skip-sdk-check dependencies show
+```
+
+- `--skip-delegation` keeps the run in the `bv` of the working tree, as `command-pages.md` says.
+- `--skip-sdk-check` is needed because the sample pins Buildvana SDK at a released version, and the `bv` of the working tree has a later one.
+- A session sets the current directory without `cd`, with `env -C <directory> dotnet ...`.
+
+A page does not show these two options, or the path of the assembly. It names the command as a reader types it.
+
+A command that writes nothing runs in `samples/MyProduct/` itself. `show`, and `update` and `prune` with `--check`, are such commands.
+
+A command that writes files runs on a copy of the sample under the scratchpad, as "Sources" in `skills/docs/SKILL.md` says. Make a new copy for each run, so that an earlier run changes nothing of what the command finds.
+
+A report holds the versions that the package sources had on the day of the run. A later run prints other versions, and a page keeps its blocks until a change of the page runs them again.
+
+## Change the sample
+
+When a page needs a case that the sample lacks, add the case to the sample and to the table above, in the commit of the page. Then run the examples of every written page of the folder again, and replace each block that changed.
+
+Two values of the sample depend on this repository and on the machine:
+
+- `Buildvana.Sdk` in `global.json`, `bv` in `dotnet-tools.json`, and the schema URL in `buildvana.jsonc` carry one released version of Buildvana. Nothing moves them at a release. Set them to the version that the `global.json` of this repository pins when a run fails with the older one.
+- `sdk.version` in `global.json` names a .NET SDK that the machine must have. It is not the latest, so that a report shows a move. It is at or above the minimum that "Toolchain" in `docs/index.md` states.
+
+## The sample and the pins of this repository
+
+`bv dependencies` reads every tool manifest under the home directory, the one of the sample included. The tool pins of the sample are therefore pins of this repository too.
+
+Two patterns under `dependencies.policies`, in the `buildvana.jsonc` of this repository, give those pins the policy `disable`. A tool added to the sample needs a pattern there.
+
+<https://github.com/Tenacom/Buildvana/issues/428> asks `bv` to leave a nested home directory alone. Its fix removes the two patterns, and this section.

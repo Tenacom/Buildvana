@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Tenacom/Buildvana/2.2.6-preview/schemas/buildvana.schema.json",
+
+  "dependencies": {
+    "policies": {
+      "Microsoft.Extensions.*": "patch"
+    }
+  }
+}

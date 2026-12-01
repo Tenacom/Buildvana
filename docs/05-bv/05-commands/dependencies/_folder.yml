@@ -1,3 +1,5 @@
 title: Dependency management
 description: "The terms, the tasks, and the command reference of bv dependencies."
 x-reader: "A developer who maintains a repository built with Buildvana. The reader runs the updates, sets the update policies, and adds the check to CI. The reader knows NuGet, central package management, `global.json`, and the tool manifest, and has run the build pipeline of `bv`."
+x-instructions:
+  - dependencies-sample.md

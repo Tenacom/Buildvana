@@ -1,0 +1,11 @@
+{
+  "sdk": {
+    "version": "10.0.404",
+    "rollForward": "latestFeature",
+    "allowPrerelease": false
+  },
+  "msbuild-sdks": {
+    "Buildvana.Sdk": "2.2.6-preview",
+    "Microsoft.Build.Traversal": "4.1.0"
+  }
+}
