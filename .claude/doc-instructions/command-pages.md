@@ -2,21 +2,23 @@
 
 This file is specific to this repository. Rewrite it when `.claude` is copied to another repository.
 
-This file is an instruction file, as "Instruction files" in `skills/docs/pages.md` defines it. It holds for every page of one folder, `docs/05-bv/05-commands/`.
+This file is an instruction file, as "Instruction files" in `skills/docs/pages.md` defines it. The `_folder.yml` of `docs/05-bv/05-commands/` names it, so every page under that folder gets it. It applies to the command pages alone.
 
-A page of the folder is a command page. It documents one `bv` command, or one command group with its subcommands. "Command pages" in `rules/project/documentation.md` holds the shared outline of these pages.
+A command page documents one `bv` command, or one command group with its subcommands. "Command pages" in `rules/project/documentation.md` holds the shared outline of these pages.
 
 This file is about the "Options" section of a command page, which lists what the code declares.
 
 ## Which page documents a command
 
-Every command has one page, and a page may document several commands:
+Every command has one command page, and a command page may document several commands:
 
-- A command group has one page, which documents all of its subcommands.
-- The build pipeline commands share one page, `build-pipeline.md`.
-- Every other command has a page of its own.
+- A command group has one command page, which documents all of its subcommands.
+- The build pipeline commands share one command page, `build-pipeline.md`.
+- Every other command has a command page of its own.
 
-The "Commands" table of `docs/05-bv/01-command-line.md` links the page of each command.
+A command page is a file of the commands folder, as a rule. A command whose documentation takes several pages has a folder there instead, such as `dependencies/`. Its command page is the one page of the type `reference` in that folder. The other pages of the folder are guides and concept pages, and nothing below applies to them.
+
+The "Commands" table of `docs/05-bv/01-command-line.md` links the command page of each command.
 
 A new command may need a new page, and it always needs a row in that table. A session that changes code writes no new page, as "A new page, in a code session" in `workflow.md` says.
 

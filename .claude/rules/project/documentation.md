@@ -24,9 +24,12 @@ The pages about Buildvana as a whole sit in `docs/` itself: the home page, the g
 - `04-sdk/`, titled "Buildvana SDK": the pages about Buildvana SDK.
 - `04-sdk/05-modules/`, titled "Modules": the modules folder, with one page per Buildvana SDK module.
 - `05-bv/`, titled "bv": the pages about `bv`, the hooks included.
-- `05-bv/05-commands/`, titled "Commands": the commands folder, with one page per `bv` command or command group.
+- `05-bv/05-commands/`, titled "Commands": the commands folder, with one page or one folder per `bv` command or command group.
+- `05-bv/05-commands/dependencies/`, titled "Dependency management": the folder of `bv dependencies`, with its concept page, its guides, and its command page.
 
-A number prefix orders the pages of `docs/` itself and of the first two folders, as "Order in the navigation" in `doc-layouts/site.md` says. The order is the one of a first reading. The modules folder and the commands folder hold reference pages, which sort by name and have no prefix.
+The folder of a command holds the documentation of one command or command group, when that documentation takes several pages. "Command pages" below says which of its pages is the command page.
+
+A number prefix orders the entries of a folder that a reader reads in order, as "Order in the navigation" in `doc-layouts/site.md` says. The order is the one of a first reading. `docs/` itself, `04-sdk/`, `05-bv/`, and the folder of a command have prefixes. The entries of the modules folder and of the commands folder sort by name, and have no prefix.
 
 ## Shared outlines
 
@@ -46,9 +49,11 @@ A migration section comes last, when the page has one.
 
 ### Command pages
 
-A command page documents one `bv` command or command group, in the commands folder.
+A command page documents one `bv` command or command group. It is a reference, and it sits in the commands folder, or in the folder of its command.
 
-Its topic sections come first. "Options" and "Exit codes" come last, in that order.
+In the folder of a command, the command page is the one page of the type `reference`. The other pages of that folder do not follow this outline.
+
+The topic sections of a command page come first. "Options" and "Exit codes" come last, in that order.
 
 Every command page has an "Options" section, because a reader searches a page for that word. When a command has no option of its own, the section says so, and names the global options: "This command has no options of its own. The global options still apply."
 
