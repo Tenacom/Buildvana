@@ -17,8 +17,8 @@ internal enum PinManagement
     Managed,
 
     /// <summary>
-    /// The pin states one version in the bracket notation, e.g. <c>[13.0.4]</c>. The report suggests writing
-    /// it without brackets, which is the same pin in a form <c>bv</c> manages.
+    /// The pin states one version in the bracket notation, e.g. <c>[13.0.4]</c>, which asks NuGet for an
+    /// exact version match. The same version without brackets is a minimum version, so it is another pin.
     /// </summary>
     BracketExactVersion,
 

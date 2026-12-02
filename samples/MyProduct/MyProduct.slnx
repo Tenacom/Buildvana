@@ -1,5 +1,7 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/MyApp/MyApp.csproj" />
     <Project Path="src/MyLibrary/MyLibrary.csproj" />
+    <Project Path="src/MyTool/MyTool.csproj" />
   </Folder>
 </Solution>

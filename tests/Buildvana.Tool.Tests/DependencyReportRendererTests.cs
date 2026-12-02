@@ -63,15 +63,36 @@ internal sealed class DependencyReportRendererTests
     }
 
     [Test]
-    [Arguments("[13.0.4]", "one version in brackets")]
-    [Arguments("[1.0,2.0)", "a version range")]
-    [Arguments("1.*", "a floating version")]
-    public async Task Write_OfAnUnmanagedPin_SaysWhy(string versionText, string expected)
+    [Arguments("[13.0.4]", PinManagement.BracketExactVersion, "exact version match")]
+    [Arguments("[1.0,2.0)", PinManagement.VersionRange, "version range")]
+    [Arguments("1.*", PinManagement.FloatingVersion, "floating version")]
+    [Arguments("latest", PinManagement.UnreadableVersion, "not a version")]
+    [Arguments("13.0.4", PinManagement.VersionOverride, "VersionOverride")]
+    [Arguments("13.0.4", PinManagement.IndirectVersion, "not a literal")]
+    public async Task Write_OfAnUnmanagedPin_StatesTheReasonInPlaceOfThePolicy(
+        string versionText,
+        PinManagement management,
+        string reason)
     {
-        var pin = DependencyPin.Create(DependencyScope.Packages, "Newtonsoft.Json", versionText, "Directory.Packages.props");
-        var output = Render(new DependencyInventory { Packages = [pin] }, [DependencyScope.Packages]);
-        await Assert.That(output).Contains("not managed");
-        await Assert.That(output).Contains(expected);
+        var pin = DependencyPin.Create(DependencyScope.Packages, "Newtonsoft.Json", versionText, "Directory.Packages.props") with {
+            Management = management,
+        };
+
+        var lines = Lines(Render(new DependencyInventory { Packages = [pin] }, [DependencyScope.Packages]));
+        var index = Array.IndexOf(lines, $"    Newtonsoft.Json {versionText} (unmanaged: {reason})");
+        await Assert.That(index).IsGreaterThanOrEqualTo(0);
+        await Assert.That(lines[index + 1]).IsEmpty();
+    }
+
+    [Test]
+    public async Task Write_OfAnUnmanagedNetSdkPin_StatesTheReasonAlone()
+    {
+        // The setting disagrees with the default policy, and the report still says nothing of it.
+        var inventory = new DependencyInventory { NetSdk = NetSdkPin.Create("[10.0.100]", allowPrerelease: true) };
+        var lines = Lines(Render(inventory, [DependencyScope.NetSdk]));
+        var index = Array.IndexOf(lines, "    (the .NET SDK) [10.0.100] (unmanaged: exact version match)");
+        await Assert.That(index).IsGreaterThanOrEqualTo(0);
+        await Assert.That(lines[index + 1]).IsEmpty();
     }
 
     // Nothing moves such a pin, and nothing moves it back either: the reader is the one who decides.
@@ -153,6 +174,8 @@ internal sealed class DependencyReportRendererTests
     [Test]
     public async Task WritePrune_WithNoOrphan_SaysSo()
         => await Assert.That(RenderPrune([], removed: true)).Contains("something references every pin");
+
+    private static string[] Lines(string output) => output.ReplaceLineEndings("\n").Split('\n');
 
     private static string RenderPrune(IReadOnlyList<DependencyPin> orphans, bool removed)
     {

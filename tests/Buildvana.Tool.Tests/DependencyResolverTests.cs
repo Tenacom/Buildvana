@@ -35,7 +35,7 @@ internal sealed class DependencyResolverTests
         var versions = new FakePackageVersionSource();
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "[3.0.0,4.0.0)"))).ConfigureAwait(false);
         await Assert.That(resolution.Packages.Single().State).IsEqualTo(PinResolutionState.Unmanaged);
-        await Assert.That(resolution.Packages.Single().Note).IsNotEmpty();
+        await Assert.That(resolution.Packages.Single().Note).IsEmpty();
         await Assert.That(versions.Asked).IsEmpty();
     }
 
