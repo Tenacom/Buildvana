@@ -68,10 +68,11 @@ internal sealed class CommandNode
 
     /// <summary>
     /// Gets the node's name as a help listing states it: its own name, followed by the name of every node
-    /// aliased onto it (e.g. <c>"dependencies, deps"</c>).
+    /// aliased onto it (e.g. <c>"dependencies, deps"</c>). Each name appears once, so the node of
+    /// <c>"dependencies prune"</c> displays as <c>"prune"</c>, although <c>"deps prune"</c> is aliased onto it.
     /// </summary>
     public string DisplayName
-        => _aliases.Count == 0 ? Name : Name + ", " + string.Join(", ", _aliases.Select(static a => a.Name));
+        => string.Join(", ", _aliases.Select(static a => a.Name).Prepend(Name).Distinct(StringComparer.OrdinalIgnoreCase));
 
     /// <summary>
     /// Gets the nodes for the paths that extend this node's path, ordered by name.
