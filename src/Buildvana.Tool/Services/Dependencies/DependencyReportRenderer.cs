@@ -26,6 +26,8 @@ namespace Buildvana.Tool.Services.Dependencies;
 /// </remarks>
 internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePolicyResolver policies)
 {
+    private const string NetSdkName = "(the .NET SDK)";
+
     /// <summary>
     /// Writes the report of what the selected scopes pin.
     /// </summary>
@@ -155,26 +157,42 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
 
     private static string UpdateLineOf(PinResolution resolution)
     {
+        var pin = resolution.Pin;
+        if (pin.Management != PinManagement.Managed)
+        {
+            return UnmanagedLine(pin.Id, pin.VersionText, pin.Management);
+        }
+
         var outcome = Outcome(resolution.State, resolution.Target);
         var latest = Latest(resolution.LatestStable, resolution.LatestPreview);
-        return $"{resolution.Pin.Id} {resolution.Pin.VersionText} ({resolution.Policy}) -> {outcome}{latest}";
+        return $"{pin.Id} {pin.VersionText} ({resolution.Policy}) -> {outcome}{latest}";
     }
 
     private static string UpdateLineOfNetSdk(NetSdkResolution resolution)
     {
+        var pin = resolution.Pin;
+        if (pin.Management != PinManagement.Managed)
+        {
+            return UnmanagedLine(NetSdkName, pin.VersionText, pin.Management);
+        }
+
         var outcome = Outcome(resolution.State, resolution.Target);
         var latest = Latest(resolution.LatestStable, resolution.LatestPreview);
-        return $"(the .NET SDK) {resolution.Pin.VersionText} ({resolution.Policy}) -> {outcome}{latest}";
+        return $"{NetSdkName} {pin.VersionText} ({resolution.Policy}) -> {outcome}{latest}";
     }
 
-    // What the arrow points at: the version a pin moves to, or the words that say why it moves nowhere. The
-    // last state is Held, which is resolution finding nothing the policy allows.
+    // No policy acts on a version bv does not manage, and no run resolves anything for it.
+    private static string UnmanagedLine(string name, string versionText, PinManagement management)
+        => $"{name} {versionText} (unmanaged: {PinNotes.Unmanaged(management)})";
+
+    // What the arrow points at: the version a pin moves to, or the words that say why it moves nowhere. An
+    // unmanaged pin has no arrow, so the last state is Held, which is resolution finding nothing the policy
+    // allows.
     private static string Outcome(PinResolutionState state, NuGetVersion? target)
         => state switch {
             PinResolutionState.Updated => VersionText(target),
             PinResolutionState.UpToDate => "up to date",
             PinResolutionState.Disabled => "disabled",
-            PinResolutionState.Unmanaged => "not managed",
             PinResolutionState.Skipped => "not selected",
             _ => "held",
         };
@@ -206,9 +224,15 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
             return;
         }
 
-        var policy = policies.ResolveNetSdk();
         console.MarkupLineInterpolated($"  {GlobalJsonPinReader.RelativePath}");
-        WritePinLine($"(the .NET SDK) {pin.VersionText} ({policy})", PinNotes.ForNetSdk(pin, policy));
+        if (pin.Management != PinManagement.Managed)
+        {
+            WritePinLine(UnmanagedLine(NetSdkName, pin.VersionText, pin.Management), string.Empty);
+            return;
+        }
+
+        var policy = policies.ResolveNetSdk();
+        WritePinLine($"{NetSdkName} {pin.VersionText} ({policy})", PinNotes.ForNetSdk(pin, policy));
     }
 
     private void WriteScope(string heading, IReadOnlyList<DependencyPin> pins)
@@ -259,6 +283,12 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
 
     private void WritePin(DependencyPin pin)
     {
+        if (pin.Management != PinManagement.Managed)
+        {
+            WritePinLine(UnmanagedLine(pin.Id, pin.VersionText, pin.Management), string.Empty);
+            return;
+        }
+
         var policy = policies.Resolve(pin);
         WritePinLine($"{pin.Id} {pin.VersionText} ({policy})", PinNotes.For(pin, policy));
     }

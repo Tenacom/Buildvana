@@ -29,11 +29,12 @@ internal static class PinNotes
     /// <param name="pin">The pin.</param>
     /// <param name="policy">The pin's effective policy.</param>
     /// <returns>The note, or an empty string when the pin calls for none.</returns>
+    /// <remarks>
+    /// <para>A pin <c>bv</c> does not manage calls for none: its line states the reason, from
+    /// <see cref="Unmanaged"/>.</para>
+    /// </remarks>
     public static string For(DependencyPin pin, PackageUpdatePolicy policy)
-    {
-        var unmanaged = Unmanaged(pin.Management);
-        return unmanaged.Length > 0 ? unmanaged : ForVersion(pin.Version, policy);
-    }
+        => pin.Management == PinManagement.Managed ? ForVersion(pin.Version, policy) : string.Empty;
 
     /// <summary>
     /// Says what a reader must know about a version a run states for a pin <c>bv</c> manages.
@@ -57,34 +58,31 @@ internal static class PinNotes
     /// <remarks>
     /// <para>The <c>allowPrerelease</c> setting is derived state: it must say what the policy says, and an
     /// apply run writes it. A disagreement is worth a word of its own, since nothing else shows it.</para>
+    /// <para>A pin <c>bv</c> does not manage calls for none: its line states the reason, from
+    /// <see cref="Unmanaged"/>.</para>
     /// </remarks>
     public static string ForNetSdk(NetSdkPin pin, NetSdkUpdatePolicy policy)
     {
-        var unmanaged = Unmanaged(pin.Management);
-        if (unmanaged.Length > 0)
-        {
-            return unmanaged;
-        }
-
-        return pin.AllowPrerelease == policy.AllowPrerelease
-            ? string.Empty
-            : $"global.json states allowPrerelease as {Stated(pin.AllowPrerelease)}, where the policy says {policy.AllowPrerelease}";
+        var disagrees = pin.Management == PinManagement.Managed && pin.AllowPrerelease != policy.AllowPrerelease;
+        return disagrees
+            ? $"global.json states allowPrerelease as {Stated(pin.AllowPrerelease)}, where the policy says {policy.AllowPrerelease}"
+            : string.Empty;
     }
 
     /// <summary>
-    /// Says why <c>bv</c> does not manage a pin.
+    /// Names the state of a version that <c>bv</c> does not manage.
     /// </summary>
     /// <param name="management">What the pin's version text makes of it.</param>
-    /// <returns>The note, or an empty string for a pin <c>bv</c> manages.</returns>
+    /// <returns>The reason, or an empty string for a pin <c>bv</c> manages.</returns>
     public static string Unmanaged(PinManagement management)
         => management switch {
             PinManagement.Managed => string.Empty,
-            PinManagement.BracketExactVersion => "not managed: one version in brackets; write it without them to have bv move it",
-            PinManagement.VersionRange => "not managed: a version range decides what resolves",
-            PinManagement.FloatingVersion => "not managed: a floating version resolves anew at every restore",
-            PinManagement.UnreadableVersion => "not managed: NuGet reads this as neither a version nor a range",
-            PinManagement.VersionOverride => "not managed: VersionOverride departs from the central pin on purpose",
-            _ => "not managed: the file states the version through a property, not as a literal",
+            PinManagement.BracketExactVersion => "exact version match",
+            PinManagement.VersionRange => "version range",
+            PinManagement.FloatingVersion => "floating version",
+            PinManagement.UnreadableVersion => "not a version",
+            PinManagement.VersionOverride => "VersionOverride",
+            _ => "not a literal",
         };
 
     private static string Stated(bool? value) => value?.ToString() ?? "unstated";

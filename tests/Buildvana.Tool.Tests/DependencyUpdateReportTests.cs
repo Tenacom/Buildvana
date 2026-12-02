@@ -71,19 +71,64 @@ internal sealed class DependencyUpdateReportTests
     }
 
     [Test]
-    public async Task WriteUpdate_StatesWhyAPinDoesNotMove()
+    [Arguments("[3.0.0]", PinManagement.BracketExactVersion, "exact version match")]
+    [Arguments("[3.0,4.0)", PinManagement.VersionRange, "version range")]
+    [Arguments("3.*", PinManagement.FloatingVersion, "floating version")]
+    [Arguments("latest", PinManagement.UnreadableVersion, "not a version")]
+    [Arguments("3.0.0", PinManagement.VersionOverride, "VersionOverride")]
+    [Arguments("3.0.0", PinManagement.IndirectVersion, "not a literal")]
+    public async Task WriteUpdate_OfAnUnmanagedPin_StatesTheReasonInPlaceOfThePolicyAndTheArrow(
+        string versionText,
+        PinManagement management,
+        string reason)
     {
-        var pin = DependencyPin.Create(DependencyScope.Packages, "Serilog", "[3.0.0]", "Directory.Packages.props");
+        var pin = DependencyPin.Create(DependencyScope.Packages, "Serilog", versionText, "Directory.Packages.props") with {
+            Management = management,
+        };
+
         var resolution = Packages(new PinResolution {
             Pin = pin,
             Policy = Policy("minor"),
             State = PinResolutionState.Unmanaged,
-            Note = PinNotes.Unmanaged(pin.Management),
         });
 
-        var output = Render(resolution, [DependencyScope.Packages]);
-        await Assert.That(output).Contains("Serilog [3.0.0] (minor) -> not managed");
-        await Assert.That(output).Contains("not managed: one version in brackets");
+        var lines = Lines(Render(resolution, [DependencyScope.Packages]));
+        var index = Array.IndexOf(lines, $"    Serilog {versionText} (unmanaged: {reason})");
+        await Assert.That(index).IsGreaterThanOrEqualTo(0);
+        await Assert.That(lines[index + 1]).IsEqualTo("  No pin would change.");
+    }
+
+    // An unmanaged pin that no argument names has the same line as one that an argument names.
+    [Test]
+    public async Task WriteUpdate_OfAnUnmanagedPinNotSelected_StatesTheReason()
+    {
+        var resolution = Packages(new PinResolution {
+            Pin = DependencyPin.Create(DependencyScope.Packages, "Serilog", "[3.0,4.0)", "Directory.Packages.props"),
+            Policy = Policy("minor"),
+            State = PinResolutionState.Skipped,
+        });
+
+        var output = Render(resolution, [DependencyScope.Packages], listUpToDate: true);
+        await Assert.That(output).Contains("Serilog [3.0,4.0) (unmanaged: version range)");
+        await Assert.That(output).DoesNotContain("->");
+    }
+
+    [Test]
+    public async Task WriteUpdate_OfAnUnmanagedNetSdkPin_StatesTheReasonInPlaceOfThePolicyAndTheArrow()
+    {
+        var resolution = new DependencyResolution {
+            NetSdk = new NetSdkResolution {
+                Pin = NetSdkPin.Create("[10.0.100]", allowPrerelease: false),
+                Policy = NetSdkPolicy("major"),
+                State = PinResolutionState.Unmanaged,
+                WritesAllowPrerelease = false,
+            },
+        };
+
+        var lines = Lines(Render(resolution, [DependencyScope.NetSdk]));
+        var index = Array.IndexOf(lines, "    (the .NET SDK) [10.0.100] (unmanaged: exact version match)");
+        await Assert.That(index).IsGreaterThanOrEqualTo(0);
+        await Assert.That(lines[index + 1]).IsEqualTo("  No pin would change.");
     }
 
     // The baseline has news of its own: a setting an apply run writes, whether or not the version moves.
@@ -185,6 +230,8 @@ internal sealed class DependencyUpdateReportTests
         };
 
     private static DependencyResolution Packages(params PinResolution[] pins) => new() { Packages = pins };
+
+    private static string[] Lines(string output) => output.ReplaceLineEndings("\n").Split('\n');
 
     private static string Render(
         DependencyResolution resolution,
