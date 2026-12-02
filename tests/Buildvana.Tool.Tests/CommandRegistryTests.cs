@@ -137,6 +137,34 @@ internal sealed class CommandRegistryTests
     }
 
     [Test]
+    public async Task DisplayName_LeavesOutAnAliasThatDiffersInTheFirstSegmentAlone()
+    {
+        var command = new CommandRegistration([["alpha", "show"], ["al", "show"]], typeof(object), false, null);
+        var topLevelNodes = CommandRegistry.BuildTree([command]);
+        var canonical = topLevelNodes.Single(n => n.Name == "alpha").FindChild("show");
+        await Assert.That(canonical?.Aliases.Count).IsEqualTo(1);
+        await Assert.That(canonical?.DisplayName).IsEqualTo("show");
+    }
+
+    [Test]
+    public async Task DisplayName_NamesTwoAliasesOfOneNameOnce()
+    {
+        var command = new CommandRegistration([["alpha", "list"], ["al", "ls"], ["x", "ls"]], typeof(object), false, null);
+        var topLevelNodes = CommandRegistry.BuildTree([command]);
+        var canonical = topLevelNodes.Single(n => n.Name == "alpha").FindChild("list");
+        await Assert.That(canonical?.Aliases.Count).IsEqualTo(2);
+        await Assert.That(canonical?.DisplayName).IsEqualTo("list, ls");
+    }
+
+    [Test]
+    public async Task DisplayName_NamesTheSubcommandsOfDependenciesOnce()
+    {
+        var group = CommandRegistry.TopLevelNodes.Single(static n => n.Name == "dependencies");
+        var names = string.Join(",", group.Children.Select(static c => c.DisplayName));
+        await Assert.That(names).IsEqualTo("prune,show,update");
+    }
+
+    [Test]
     public async Task BuildTree_LeavesAGroupAliasedOntoItsOwnSubcommandCanonical()
     {
         // The shape of `version show | version`: the group node is where two canonical paths pass, so it
