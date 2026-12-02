@@ -34,6 +34,9 @@ namespace Buildvana.Core.IO;
 /// <c>.gitignore</c> at the base directory, and take unconditional precedence: a <c>.gitignore</c>
 /// negation cannot re-include a path they exclude. Negations within the exclusion list itself work
 /// normally against earlier exclusion patterns.</para>
+/// <para>A directory predicate passed to the constructor excludes a subdirectory by its content rather than
+/// by its name, such as a subdirectory that holds a repository of its own. The finder calls it on each
+/// subdirectory that the patterns leave visible, never on the base directory.</para>
 /// <para>Directories that are reparse points (symbolic links, junctions) are neither descended nor
 /// listed, so the walk cannot cycle. Files that are symbolic links are listed like any other file. Git
 /// instead records a directory symbolic link as an entry; a consumer of this finder wants readable files,
@@ -44,6 +47,7 @@ public sealed class FileFinder
     private readonly string _basePath;
     private readonly GitignoreFile _exclusions;
     private readonly bool _ignoresCase;
+    private readonly Func<string, bool>? _isExcludedDirectory;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FileFinder"/> class.
@@ -54,15 +58,20 @@ public sealed class FileFinder
     /// <c>.gitignore</c> files dictate, interpreted as if written in a <c>.gitignore</c> at
     /// <paramref name="basePath"/>; see the class remarks for their precedence.</param>
     /// <param name="caseSensitivity">How pattern matching treats letter case.</param>
+    /// <param name="isExcludedDirectory">A predicate that takes the absolute path of a subdirectory, and
+    /// returns <see langword="true"/> to leave the subdirectory and everything under it out of the
+    /// result.</param>
     public FileFinder(
         string basePath,
         IReadOnlyList<string>? exclusionPatterns = null,
-        CaseSensitivityMode caseSensitivity = CaseSensitivityMode.SystemDefault)
+        CaseSensitivityMode caseSensitivity = CaseSensitivityMode.SystemDefault,
+        Func<string, bool>? isExcludedDirectory = null)
     {
         Guard.IsNotNullOrEmpty(basePath);
         _basePath = Path.GetFullPath(basePath);
         _exclusions = GitignoreFile.Parse(exclusionPatterns ?? []);
         _ignoresCase = caseSensitivity.IgnoresCase();
+        _isExcludedDirectory = isExcludedDirectory;
     }
 
     /// <summary>
@@ -132,13 +141,13 @@ public sealed class FileFinder
             components.Add(entry.Name);
             if (IsIncluded(components, gitignoreStack, isDirectory))
             {
-                if (!isDirectory)
+                if (entry is not DirectoryInfo subdirectory)
                 {
                     result.Add(string.Join('/', components));
                 }
-                else if (!entry.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                else if (CanEnter(subdirectory))
                 {
-                    Walk((DirectoryInfo)entry, components, gitignoreStack, result);
+                    Walk(subdirectory, components, gitignoreStack, result);
                 }
             }
 
@@ -186,4 +195,8 @@ public sealed class FileFinder
 
         return true;
     }
+
+    private bool CanEnter(DirectoryInfo directory)
+        => !directory.Attributes.HasFlag(FileAttributes.ReparsePoint)
+            && _isExcludedDirectory?.Invoke(directory.FullName) != true;
 }

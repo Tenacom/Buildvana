@@ -110,6 +110,28 @@ internal sealed class HomeDirectoryDiscoveryTests
         }
     }
 
+    [Test]
+    [Arguments("buildvana.json", true)]
+    [Arguments("buildvana.jsonc", true)]
+    [Arguments(".git", true)]
+    [Arguments(".git/HEAD", true)]
+    [Arguments(".git/config", false)]
+    [Arguments("sub/buildvana.jsonc", false)]
+    [Arguments(".buildvana/buildvana.jsonc", false)]
+    public async Task ContainsMarker_TestsTheDirectoryItself(string file, bool expected)
+    {
+        var root = NewDir();
+        try
+        {
+            WriteFile(root, file);
+            await Assert.That(HomeDirectoryDiscovery.ContainsMarker(root)).IsEqualTo(expected);
+        }
+        finally
+        {
+            TestDirectory.Delete(root);
+        }
+    }
+
     private static string NewDir()
     {
         var dir = Path.Combine(Path.GetTempPath(), "bvtest_" + Guid.NewGuid().ToString("N"));

@@ -103,11 +103,6 @@
       "Microsoft.Build.Framework": "patch",
       "Microsoft.Build.Tasks.Core": "patch",
       "Microsoft.Build.Utilities.Core": "patch",
-
-      // samples/MyProduct keeps its tool pins. Remove both patterns with the
-      // fix of https://github.com/Tenacom/Buildvana/issues/428.
-      "bv": "disable-",
-      "dotnet-reportgenerator-globaltool": "disable",
     },
     "additionalPackages": {
       "SDK package injections": {
