@@ -61,6 +61,24 @@ internal sealed class ToolPinReaderTests
         await Assert.That(CreateReader(home).Read()).IsEmpty();
     }
 
+    // A subdirectory with a home marker is the home directory of another repository, such as a sample or a
+    // Git submodule: a run of bv there manages its manifest.
+    [Test]
+    [Arguments("buildvana.jsonc")]
+    [Arguments(".git")]
+    [Arguments(".git/HEAD")]
+    public async Task Read_LeavesNestedHomeDirectoriesAlone(string marker)
+    {
+        using var home = new TempHome();
+        home.WriteFile("dotnet-tools.json", """{ "tools": { "ngbv": { "version": "0.5.1" } } }""");
+        home.WriteFile($"samples/MyProduct/{marker}", "{}");
+        home.WriteFile("samples/MyProduct/dotnet-tools.json", """{ "tools": { "bv": { "version": "2.2.6-preview" } } }""");
+        home.WriteFile("samples/MyProduct/docs/dotnet-tools.json", """{ "tools": { "docfx": { "version": "2.78.3" } } }""");
+        var pins = CreateReader(home).Read();
+        await Assert.That(pins.Select(static pin => pin.Id + " " + pin.DeclaringFile))
+            .IsEquivalentTo(["ngbv dotnet-tools.json"]);
+    }
+
     // The .NET SDK before version 10 created the manifest under .config, and the dotnet CLI still reads it
     // there. bv does not, and says so instead of managing a file the CLI would write into.
     [Test]

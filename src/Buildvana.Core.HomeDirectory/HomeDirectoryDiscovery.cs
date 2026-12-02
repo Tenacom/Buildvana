@@ -40,7 +40,7 @@ public static class HomeDirectoryDiscovery
         var current = Path.GetFullPath(startDirectory);
         while (current is not null)
         {
-            if (DirectoryContainsMarker(current))
+            if (ContainsMarker(current))
             {
                 homeDirectory = NormalizeDirectory(current);
                 return true;
@@ -53,8 +53,21 @@ public static class HomeDirectoryDiscovery
         return false;
     }
 
-    private static bool DirectoryContainsMarker(string directory)
+    /// <summary>
+    /// Determines whether a directory contains a home marker, and is therefore a home directory.
+    /// </summary>
+    /// <param name="directory">The directory to test. Resolved against the current process's working directory
+    /// if relative.</param>
+    /// <returns><see langword="true"/> if <paramref name="directory"/> contains a home marker;
+    /// otherwise, <see langword="false"/>.</returns>
+    /// <remarks>
+    /// <para>A walk of a home directory calls this method on each subdirectory, so that it leaves alone the files
+    /// of a nested home directory, such as a Git submodule.</para>
+    /// </remarks>
+    public static bool ContainsMarker(string directory)
     {
+        Guard.IsNotNullOrEmpty(directory);
+
         var hasConfigFile = File.Exists(Path.Combine(directory, BuildvanaJsonConfig.JsonFileName))
             || File.Exists(Path.Combine(directory, BuildvanaJsonConfig.JsoncFileName));
 

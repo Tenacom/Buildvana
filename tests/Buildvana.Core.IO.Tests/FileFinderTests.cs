@@ -255,6 +255,56 @@ internal sealed class FileFinderTests
     }
 
     [Test]
+    public async Task GetFiles_SkipsDirectoriesThePredicateExcludes()
+    {
+        var root = CreateTempTree();
+        try
+        {
+            WriteFile(root, "a.txt");
+            WriteFile(root, "nested/b.txt");
+            WriteFile(root, "nested/deeper/c.txt");
+            WriteFile(root, "src/d.txt");
+            var nested = Path.Combine(root, "nested");
+
+            var files = new FileFinder(root, isExcludedDirectory: path => path == nested).GetFiles();
+
+            await Assert.That(string.Join(";", files)).IsEqualTo("a.txt;src/d.txt");
+        }
+        finally
+        {
+            TestDirectory.Delete(root);
+        }
+    }
+
+    // The patterns decide first: the predicate sees neither the base directory nor an ignored subdirectory.
+    [Test]
+    public async Task GetFiles_CallsThePredicateOnVisibleSubdirectoriesAlone()
+    {
+        var root = CreateTempTree();
+        try
+        {
+            WriteFile(root, ".gitignore", "ignored/\n");
+            WriteFile(root, "ignored/a.txt");
+            WriteFile(root, "src/b.txt");
+            var tested = new List<string>();
+
+            _ = new FileFinder(root, isExcludedDirectory: path => Record(tested, path)).GetFiles();
+
+            await Assert.That(tested).IsEquivalentTo([Path.Combine(root, "src")]);
+        }
+        finally
+        {
+            TestDirectory.Delete(root);
+        }
+
+        static bool Record(List<string> tested, string path)
+        {
+            tested.Add(path);
+            return false;
+        }
+    }
+
+    [Test]
     public async Task GetFiles_WithMissingBaseDirectory_ReturnsEmpty()
     {
         var root = Path.Combine(Path.GetTempPath(), $"bv-test-{Guid.NewGuid():N}");

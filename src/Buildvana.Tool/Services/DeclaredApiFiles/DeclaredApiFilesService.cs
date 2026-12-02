@@ -10,6 +10,7 @@ using System.Text;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.IO;
+using Buildvana.Tool.Utilities;
 using CommunityToolkit.Diagnostics;
 using Louis.Collections;
 
@@ -160,9 +161,12 @@ internal sealed class DeclaredApiFilesService
 
     private IEnumerable<(string UnshippedPath, string ShippedPath)> GetAllApiFilePairs(string prefix)
     {
+        var shippedFileName = $"{prefix}.Shipped.txt";
         var unshippedFileName = $"{prefix}.Unshipped.txt";
-        return UserDirectory
-            .EnumerateFiles(_home.HomeDirectory, $"**/{prefix}.Shipped.txt", caseSensitive: true)
+        return RepositoryFiles.CreateFinder(_home)
+            .GetFiles()
+            .Where(relativePath => string.Equals(Path.GetFileName(relativePath), shippedFileName, StringComparison.Ordinal))
+            .Select(_home.GetFullPath)
             .Select(GetPair)
             .WhereNotNull();
 
