@@ -135,20 +135,36 @@ internal sealed class DependencyUpdateReportTests
     [Test]
     public async Task WriteUpdate_ListsTheNetSdkWhenOnlyAllowPrereleaseWouldChange()
     {
+        var lines = Lines(Render(AllowPrereleaseOnly(), [DependencyScope.NetSdk]));
+        await Assert.That(lines).Contains("      * (the .NET SDK) 10.0.100 (major) -> up to date");
+        await Assert.That(lines).Contains("          allowPrerelease would be set to false to match update policy.");
+        await Assert.That(lines).Contains("    1 pin would change.");
+    }
+
+    [Test]
+    public async Task WriteUpdate_OfAnAppliedRun_SaysAllowPrereleaseWasSet()
+    {
+        var lines = Lines(Render(AllowPrereleaseOnly(), [DependencyScope.NetSdk], applied: true));
+        await Assert.That(lines).Contains("          allowPrerelease set to false to match update policy.");
+        await Assert.That(lines).Contains("    1 pin changed.");
+    }
+
+    [Test]
+    public async Task WriteUpdate_WhenNoRunWritesAllowPrerelease_StatesTheNoteOfTheResolution()
+    {
         var resolution = new DependencyResolution {
             NetSdk = new NetSdkResolution {
                 Pin = NetSdkPin.Create("10.0.100", allowPrerelease: null),
-                Policy = NetSdkPolicy("major"),
-                State = PinResolutionState.UpToDate,
-                WritesAllowPrerelease = true,
-                Note = "global.json states allowPrerelease as unstated, where the policy says False",
+                Policy = NetSdkPolicy("disable"),
+                State = PinResolutionState.Disabled,
+                WritesAllowPrerelease = false,
+                Note = PinNotes.AllowPrereleaseMismatch,
             },
         };
 
         var lines = Lines(Render(resolution, [DependencyScope.NetSdk]));
-        await Assert.That(lines).Contains("      * (the .NET SDK) 10.0.100 (major) -> up to date");
-        await Assert.That(lines).Contains("          global.json states allowPrerelease as unstated, where the policy says False");
-        await Assert.That(lines).Contains("    1 pin would change.");
+        await Assert.That(lines).Contains("      = (the .NET SDK) 10.0.100 (disable) -> disabled");
+        await Assert.That(lines).Contains($"          {PinNotes.AllowPrereleaseMismatch}");
     }
 
     [Test]
@@ -269,6 +285,16 @@ internal sealed class DependencyUpdateReportTests
         _ = NetSdkUpdatePolicy.TryParse(text, out var policy);
         return policy;
     }
+
+    private static DependencyResolution AllowPrereleaseOnly()
+        => new() {
+            NetSdk = new NetSdkResolution {
+                Pin = NetSdkPin.Create("10.0.100", allowPrerelease: null),
+                Policy = NetSdkPolicy("major"),
+                State = PinResolutionState.UpToDate,
+                WritesAllowPrerelease = true,
+            },
+        };
 
     private static PinResolution Moving(string id, string from, string to, string? latestStable = null)
         => new() {

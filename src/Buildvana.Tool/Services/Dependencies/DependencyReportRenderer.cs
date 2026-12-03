@@ -333,7 +333,8 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         if (listUpToDate || !isUpToDate)
         {
             console.MarkupLineInterpolated($"    {GlobalJsonPinReader.RelativePath}");
-            WritePinLine(UpdateMarkerOfNetSdk(resolution), UpdateLineOfNetSdk(resolution), resolution.Note);
+            var note = resolution.WritesAllowPrerelease ? PinNotes.AllowPrereleaseSet(resolution.Policy, applied) : resolution.Note;
+            WritePinLine(UpdateMarkerOfNetSdk(resolution), UpdateLineOfNetSdk(resolution), note);
         }
 
         WriteCounts(changes ? 1 : 0, isUpToDate ? 1 : 0, listUpToDate, applied);

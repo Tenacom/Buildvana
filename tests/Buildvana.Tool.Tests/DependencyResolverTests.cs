@@ -49,13 +49,24 @@ internal sealed class DependencyResolverTests
         await Assert.That(versions.Asked).IsEmpty();
     }
 
+    // The note is about the version the file holds after the run, and the delisted one is gone.
     [Test]
-    public async Task ResolveAsync_ADelistedPin_MovesAndSaysSo()
+    public async Task ResolveAsync_ADelistedPin_MovesWithoutANote()
     {
         var versions = new FakePackageVersionSource().Knows("Serilog", ["3.1.0"], unlisted: ["3.0.0"]);
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.0.0"))).ConfigureAwait(false);
         var pin = resolution.Packages.Single();
         await Assert.That(pin.State).IsEqualTo(PinResolutionState.Updated);
+        await Assert.That(pin.Note).IsEmpty();
+    }
+
+    [Test]
+    public async Task ResolveAsync_ADelistedPinWithNothingToMoveTo_IsHeldAndSaysSo()
+    {
+        var versions = new FakePackageVersionSource().Knows("Serilog", ["2.0.0"], unlisted: ["3.0.0"]);
+        var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.0.0"))).ConfigureAwait(false);
+        var pin = resolution.Packages.Single();
+        await Assert.That(pin.State).IsEqualTo(PinResolutionState.Held);
         await Assert.That(pin.Note).IsEqualTo(PinNotes.Delisted);
     }
 
@@ -66,7 +77,17 @@ internal sealed class DependencyResolverTests
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.0.0-beta.1"))).ConfigureAwait(false);
         var pin = resolution.Packages.Single();
         await Assert.That(pin.State).IsEqualTo(PinResolutionState.Held);
-        await Assert.That(pin.Note).IsNotEmpty();
+        await Assert.That(pin.Note).IsEqualTo(PinNotes.PrereleaseNotAllowed);
+    }
+
+    [Test]
+    public async Task ResolveAsync_APrereleasePinMovingToItsStableRelease_HasNoNote()
+    {
+        var versions = new FakePackageVersionSource().Knows("Serilog", ["3.0.0-beta.1", "3.0.0"]);
+        var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.0.0-beta.1"))).ConfigureAwait(false);
+        var pin = resolution.Packages.Single();
+        await Assert.That(pin.State).IsEqualTo(PinResolutionState.Updated);
+        await Assert.That(pin.Note).IsEmpty();
     }
 
     [Test]
@@ -128,7 +149,19 @@ internal sealed class DependencyResolverTests
         var resolution = await ResolveNetSdkAsync(releases, NetSdkPin.Create("10.0.100", allowPrerelease: null)).ConfigureAwait(false);
         var netSdk = await Assert.That(resolution.NetSdk).IsNotNull();
         await Assert.That(netSdk.WritesAllowPrerelease).IsTrue();
-        await Assert.That(netSdk.Note).IsNotEmpty();
+        await Assert.That(netSdk.Note).IsEmpty();
+    }
+
+    // A disabled scope writes nothing, so the note states the disagreement it leaves in place.
+    [Test]
+    public async Task ResolveAsync_WhenTheNetSdkScopeIsDisabled_SaysAllowPrereleaseDoesNotMatch()
+    {
+        var config = new DependenciesConfig { Scopes = new DependencyScopesConfig { NetSdk = "disable" } };
+        var pin = NetSdkPin.Create("10.0.100", allowPrerelease: null);
+        var resolution = await ResolveNetSdkAsync(new FakeNetSdkReleaseSource(), pin, config: config).ConfigureAwait(false);
+        var netSdk = await Assert.That(resolution.NetSdk).IsNotNull();
+        await Assert.That(netSdk.WritesAllowPrerelease).IsFalse();
+        await Assert.That(netSdk.Note).IsEqualTo(PinNotes.AllowPrereleaseMismatch);
     }
 
     [Test]
@@ -200,7 +233,7 @@ internal sealed class DependencyResolverTests
         var versions = new FakePackageVersionSource().Knows("Serilog", ["3.0.0", "4.0.0-preview.1"]);
         var request = new DependencyResolutionRequest { Filters = ["Serilog"], To = NuGetVersion.Parse("4.0.0-preview.1") };
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.0.0")), request: request).ConfigureAwait(false);
-        await Assert.That(resolution.Packages.Single().Note).Contains("only stable versions");
+        await Assert.That(resolution.Packages.Single().Note).IsEqualTo(PinNotes.PrereleaseNotAllowed);
     }
 
     // The version the file ends up holding is the one the note is about, not the one it held.

@@ -44,6 +44,9 @@ internal sealed record NetSdkResolution
     /// </summary>
     public NuGetVersion? LatestPreview { get; init; }
 
-    /// <summary>Gets what a reader must know about the baseline, or an empty string when there is nothing.</summary>
+    /// <summary>
+    /// Gets what a reader must know about the baseline beyond a write of <c>sdk.allowPrerelease</c>, or an
+    /// empty string when there is nothing. <see cref="WritesAllowPrerelease"/> states the write.
+    /// </summary>
     public string Note { get; init; } = string.Empty;
 }

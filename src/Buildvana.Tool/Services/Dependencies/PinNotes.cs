@@ -18,10 +18,17 @@ internal static class PinNotes
     /// <summary>
     /// The note of a pin whose version the sources know and have delisted.
     /// </summary>
-    public const string Delisted = "the sources have delisted this version; updating is the remedy";
+    public const string Delisted = "Delisted version.";
 
-    private const string PrereleaseUnderStablePolicy =
-        "a prerelease under a policy that takes only stable versions; end the policy with '-' to follow the prerelease line";
+    /// <summary>
+    /// The note of a pin whose version is a prerelease under a policy that takes only stable versions.
+    /// </summary>
+    public const string PrereleaseNotAllowed = "Prerelease version, not allowed by update policy.";
+
+    /// <summary>
+    /// The note of the .NET SDK baseline whose <c>allowPrerelease</c> setting disagrees with the policy.
+    /// </summary>
+    public const string AllowPrereleaseMismatch = "allowPrerelease does not match update policy.";
 
     /// <summary>
     /// Says what a reader must know about a pin of an id-shaped scope.
@@ -47,7 +54,7 @@ internal static class PinNotes
     /// version the file ends up holding, rather than the one it held.</para>
     /// </remarks>
     public static string ForVersion(NuGetVersion? version, PackageUpdatePolicy policy)
-        => version is { IsPrerelease: true } && !policy.AllowPrerelease ? PrereleaseUnderStablePolicy : string.Empty;
+        => version is { IsPrerelease: true } && !policy.AllowPrerelease ? PrereleaseNotAllowed : string.Empty;
 
     /// <summary>
     /// Says what a reader must know about the .NET SDK baseline.
@@ -64,9 +71,21 @@ internal static class PinNotes
     public static string ForNetSdk(NetSdkPin pin, NetSdkUpdatePolicy policy)
     {
         var disagrees = pin.Management == PinManagement.Managed && pin.AllowPrerelease != policy.AllowPrerelease;
-        return disagrees
-            ? $"global.json states allowPrerelease as {Stated(pin.AllowPrerelease)}, where the policy says {policy.AllowPrerelease}"
-            : string.Empty;
+        return disagrees ? AllowPrereleaseMismatch : string.Empty;
+    }
+
+    /// <summary>
+    /// Says what a run writes to the <c>allowPrerelease</c> setting of the .NET SDK baseline.
+    /// </summary>
+    /// <param name="policy">The scope's policy.</param>
+    /// <param name="applied"><see langword="true"/> to state the write as done; otherwise, <see langword="false"/>.</param>
+    /// <returns>The note.</returns>
+    public static string AllowPrereleaseSet(NetSdkUpdatePolicy policy, bool applied)
+    {
+        var value = policy.AllowPrerelease ? "true" : "false";
+        return applied
+            ? $"allowPrerelease set to {value} to match update policy."
+            : $"allowPrerelease would be set to {value} to match update policy.";
     }
 
     /// <summary>
@@ -84,6 +103,4 @@ internal static class PinNotes
             PinManagement.VersionOverride => "VersionOverride",
             _ => "not a literal",
         };
-
-    private static string Stated(bool? value) => value?.ToString() ?? "unstated";
 }
