@@ -36,7 +36,7 @@ internal sealed class DependencyReportRendererTests
         var index = Array.IndexOf(lines, "    Directory.Packages.props");
         await Assert.That(index).IsGreaterThanOrEqualTo(0);
         await Assert.That(lines[index + 1]).IsEqualTo("      = Serilog 5.0.0-preview.1 (minor)");
-        await Assert.That(lines[index + 2]).StartsWith("          a prerelease");
+        await Assert.That(lines[index + 2]).IsEqualTo($"          {PinNotes.PrereleaseNotAllowed}");
     }
 
     [Test]
@@ -130,7 +130,7 @@ internal sealed class DependencyReportRendererTests
     {
         var pin = DependencyPin.Create(DependencyScope.Packages, "Serilog", "5.0.0-preview.1", "Directory.Packages.props");
         var output = Render(new DependencyInventory { Packages = [pin] }, [DependencyScope.Packages]);
-        await Assert.That(output).Contains("a prerelease under a policy that takes only stable versions");
+        await Assert.That(Lines(output)).Contains($"          {PinNotes.PrereleaseNotAllowed}");
     }
 
     [Test]
@@ -138,7 +138,7 @@ internal sealed class DependencyReportRendererTests
     {
         var inventory = new DependencyInventory { NetSdk = NetSdkPin.Create("10.0.100", allowPrerelease: true) };
         var output = Render(inventory, [DependencyScope.NetSdk]);
-        await Assert.That(output).Contains("allowPrerelease");
+        await Assert.That(Lines(output)).Contains($"          {PinNotes.AllowPrereleaseMismatch}");
     }
 
     [Test]

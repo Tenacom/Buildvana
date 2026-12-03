@@ -201,15 +201,20 @@ internal sealed class DependencyResolver(
 
         // A delisted pin is resolved like any other. Delisting often means the version is vulnerable, so
         // moving away from it is the remedy, and refusing to would be perverse.
+        // The note is about the version the file holds after the run, as for a stated version: a pin that
+        // leaves a delisted version or a prerelease behind leaves its note behind too.
         var selection = UpdatePolicyEngine.Select(current, catalog.Listed, window);
+        var state = StateOf(selection.Outcome);
         return new PinResolution {
             Pin = pin,
             Policy = policy,
-            State = StateOf(selection.Outcome),
+            State = state,
             Target = selection.Target,
             LatestStable = selection.LatestStable,
             LatestPreview = selection.LatestPreview,
-            Note = catalog.IsListed(current) ? PinNotes.For(pin, policy) : PinNotes.Delisted,
+            Note = state == PinResolutionState.Updated ? PinNotes.ForVersion(selection.Target, policy)
+                : catalog.IsListed(current) ? PinNotes.For(pin, policy)
+                : PinNotes.Delisted,
         };
     }
 
@@ -220,19 +225,20 @@ internal sealed class DependencyResolver(
         CancellationToken cancellationToken)
     {
         var policy = policies.ResolveNetSdk();
-        var note = PinNotes.ForNetSdk(pin, policy);
         if (pin.Management != PinManagement.Managed || pin.Version is not { } current)
         {
             // allowPrerelease is derived from a policy, and no policy acts on a version bv does not manage.
-            return NewNetSdkResolution(pin, policy, PinResolutionState.Unmanaged, writesAllowPrerelease: false, note);
+            return NewNetSdkResolution(pin, policy, PinResolutionState.Unmanaged, writesAllowPrerelease: false, string.Empty);
         }
 
+        // The report states a write of allowPrerelease from WritesAllowPrerelease, in the words of a check run
+        // or of an apply run, so a run that writes it has no note of its own.
         var writes = pin.AllowPrerelease != policy.AllowPrerelease;
 
         // A stated version is the user's own edit, and the baseline takes it whatever the policy says.
         if (request is { To: { } stated, TargetId: null })
         {
-            return await ResolveStatedNetSdkAsync(pin, policy, stated, current, writes, note, errors, cancellationToken)
+            return await ResolveStatedNetSdkAsync(pin, policy, stated, current, writes, errors, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -242,7 +248,8 @@ internal sealed class DependencyResolver(
         if (window.Kind == NetSdkUpdatePolicyKind.Disable)
         {
             // A disabled scope is skipped whole: bv states what global.json says and writes nothing at all.
-            return NewNetSdkResolution(pin, policy, PinResolutionState.Disabled, writesAllowPrerelease: false, note);
+            var mismatch = PinNotes.ForNetSdk(pin, policy);
+            return NewNetSdkResolution(pin, policy, PinResolutionState.Disabled, writesAllowPrerelease: false, mismatch);
         }
 
         var releases = await netSdkReleases.GetReleasesAsync(current, cancellationToken).ConfigureAwait(false);
@@ -252,7 +259,7 @@ internal sealed class DependencyResolver(
                 DiagnosticCodes.UnknownNetSdkVersion,
                 $"The .NET release index has no .NET SDK {pin.VersionText}.",
                 GlobalJsonPinReader.RelativePath));
-            return NewNetSdkResolution(pin, policy, PinResolutionState.Skipped, writes, note);
+            return NewNetSdkResolution(pin, policy, PinResolutionState.Skipped, writes, string.Empty);
         }
 
         var selection = UpdatePolicyEngine.Select(current, releases, window);
@@ -264,7 +271,6 @@ internal sealed class DependencyResolver(
             Target = selection.Target,
             LatestStable = selection.LatestStable,
             LatestPreview = selection.LatestPreview,
-            Note = note,
         };
     }
 
@@ -274,7 +280,6 @@ internal sealed class DependencyResolver(
         NuGetVersion stated,
         NuGetVersion current,
         bool writes,
-        string note,
         List<BuildDiagnostic> errors,
         CancellationToken cancellationToken)
     {
@@ -285,15 +290,15 @@ internal sealed class DependencyResolver(
                 DiagnosticCodes.UnknownNetSdkVersion,
                 $"The .NET release index has no .NET SDK {stated.ToNormalizedString()}.",
                 GlobalJsonPinReader.RelativePath));
-            return NewNetSdkResolution(pin, policy, PinResolutionState.Skipped, writes, note);
+            return NewNetSdkResolution(pin, policy, PinResolutionState.Skipped, writes, string.Empty);
         }
 
         if (VersionComparer.VersionRelease.Equals(stated, current))
         {
-            return NewNetSdkResolution(pin, policy, PinResolutionState.UpToDate, writes, note);
+            return NewNetSdkResolution(pin, policy, PinResolutionState.UpToDate, writes, string.Empty);
         }
 
-        return NewNetSdkResolution(pin, policy, PinResolutionState.Updated, writes, note) with { Target = stated };
+        return NewNetSdkResolution(pin, policy, PinResolutionState.Updated, writes, string.Empty) with { Target = stated };
     }
 
     // The version a run states must exist, whether or not any pin is at it already: it is about to be
