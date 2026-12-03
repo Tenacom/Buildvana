@@ -17,8 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changes to existing features
 
 - The header of every [transitive override file](docs/05-bv/05-commands/dependencies.md#transitive-overrides) links the documentation site, and the next apply run of `bv dependencies update` rewrites the files that exist.
-- The heading of each section in the reports of `bv dependencies` names its scope, as in `=== NuGet packages (scope "packages") ===`.
-- The reports of `bv dependencies` start the line of each pin with a marker, such as `>` for a pin that changes.
+- The heading of the section of each scope in the reports of `bv dependencies` names the scope, as in `=== NuGet packages (scope "packages") ===`.
+- The reports of `bv dependencies` mark the line of each pin that `bv` can move or remove, as `>` marks a pin that changes.
 - A note under a pin in the report of `bv dependencies update` describes the version that the file holds after the run.
 
 ### Bugs fixed in this release

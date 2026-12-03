@@ -18,10 +18,15 @@ namespace Buildvana.Tool.Services.Dependencies;
 /// <para>Pins are grouped by the file that declares them, because that file is what an update would edit
 /// and what a reader would open. Nothing is hidden: a pin nothing can move is listed with the reason, and a
 /// selected scope with no pins says that it has none.</para>
-/// <para>What a pin's state is travels in words. A colour may carry it as well, and never alone. So does the
-/// marker before the pin: <c>&gt;</c> for a pin that changes, <c>*</c> for the .NET SDK pin when only its
-/// <c>allowPrerelease</c> setting changes, <c>=</c> for a managed pin that stays, and <c>-</c> for a pin
-/// that goes.</para>
+/// <para>Every pin that <c>bv</c> may move or remove carries a marker:</para>
+/// <list type="bullet">
+/// <item><description><c>&gt;</c> indicates a managed pin moved by <c>update</c>;</description></item>
+/// <item><description><c>=</c> indicates a managed pin that stays;</description></item>
+/// <item><description><c>-</c> indicates an orphaned pin, managed or not, removed by <c>prune</c>;</description></item>
+/// <item><description><c>*</c> indicates the managed .NET SDK pin, when <c>update</c> changes only its
+/// <c>allowPrerelease</c>.</description></item>
+/// </list>
+/// <para>Any other pin, and every transitive override, carries no marker.</para>
 /// <para>A pin is one line, and that line never breaks an id or a version. A column layout cannot promise
 /// as much: it divides the console width among the columns, and at the eighty columns of a CI log a preview
 /// version is wider than the share it gets. What a reader must know beyond the line goes under it, indented,
