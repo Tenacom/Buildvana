@@ -93,9 +93,9 @@ internal sealed class DependencyUpdateReportTests
         });
 
         var lines = Lines(Render(resolution, [DependencyScope.Packages]));
-        var index = Array.IndexOf(lines, $"    Serilog {versionText} (unmanaged: {reason})");
+        var index = Array.IndexOf(lines, $"        Serilog {versionText} (unmanaged: {reason})");
         await Assert.That(index).IsGreaterThanOrEqualTo(0);
-        await Assert.That(lines[index + 1]).IsEqualTo("  No pin would change.");
+        await Assert.That(lines[index + 1]).IsEqualTo("    No pin would change.");
     }
 
     // An unmanaged pin that no argument names has the same line as one that an argument names.
@@ -126,9 +126,9 @@ internal sealed class DependencyUpdateReportTests
         };
 
         var lines = Lines(Render(resolution, [DependencyScope.NetSdk]));
-        var index = Array.IndexOf(lines, "    (the .NET SDK) [10.0.100] (unmanaged: exact version match)");
+        var index = Array.IndexOf(lines, "        (the .NET SDK) [10.0.100] (unmanaged: exact version match)");
         await Assert.That(index).IsGreaterThanOrEqualTo(0);
-        await Assert.That(lines[index + 1]).IsEqualTo("  No pin would change.");
+        await Assert.That(lines[index + 1]).IsEqualTo("    No pin would change.");
     }
 
     // The baseline has news of its own: a setting an apply run writes, whether or not the version moves.
@@ -145,10 +145,54 @@ internal sealed class DependencyUpdateReportTests
             },
         };
 
-        var output = Render(resolution, [DependencyScope.NetSdk]);
-        await Assert.That(output).Contains("10.0.100");
-        await Assert.That(output).Contains("allowPrerelease");
-        await Assert.That(output).Contains("1 pin would change.");
+        var lines = Lines(Render(resolution, [DependencyScope.NetSdk]));
+        await Assert.That(lines).Contains("      * (the .NET SDK) 10.0.100 (major) -> up to date");
+        await Assert.That(lines).Contains("          global.json states allowPrerelease as unstated, where the policy says False");
+        await Assert.That(lines).Contains("    1 pin would change.");
+    }
+
+    [Test]
+    public async Task WriteUpdate_MarksTheNetSdkAsChangingWhenItsVersionAndAllowPrereleaseWouldChange()
+    {
+        var resolution = new DependencyResolution {
+            NetSdk = new NetSdkResolution {
+                Pin = NetSdkPin.Create("10.0.100", allowPrerelease: null),
+                Policy = NetSdkPolicy("major"),
+                State = PinResolutionState.Updated,
+                WritesAllowPrerelease = true,
+                Target = NuGetVersion.Parse("10.0.201"),
+            },
+        };
+
+        var lines = Lines(Render(resolution, [DependencyScope.NetSdk]));
+        await Assert.That(lines).Contains("      > (the .NET SDK) 10.0.100 (major) -> 10.0.201");
+    }
+
+    [Test]
+    public async Task WriteUpdate_IndentsTheFileThePinAndTheCounts()
+    {
+        var resolution = Packages(Moving("Serilog", "3.0.0", "3.1.0", latestStable: "4.0.0"), UpToDate("Polly", "8.0.0"));
+        var lines = Lines(Render(resolution, [DependencyScope.Packages]));
+        var index = Array.IndexOf(lines, "    Directory.Packages.props");
+        await Assert.That(index).IsGreaterThanOrEqualTo(0);
+        await Assert.That(lines[index + 1]).IsEqualTo("      > Serilog 3.0.0 (minor) -> 3.1.0 (latest: 4.0.0)");
+        await Assert.That(lines[index + 2]).IsEqualTo("    1 pin would change.");
+        await Assert.That(lines[index + 3]).IsEqualTo("    1 pin up to date, not listed.");
+    }
+
+    [Test]
+    public async Task WriteUpdate_MarksAManagedPinThatStays()
+    {
+        var held = new PinResolution {
+            Pin = DependencyPin.Create(DependencyScope.Packages, "Polly", "7.2.4", "Directory.Packages.props"),
+            Policy = Policy("minor"),
+            State = PinResolutionState.Held,
+        };
+
+        var resolution = Packages(UpToDate("Serilog", "4.0.0"), held);
+        var lines = Lines(Render(resolution, [DependencyScope.Packages], listUpToDate: true));
+        await Assert.That(lines).Contains("      = Serilog 4.0.0 (minor) -> up to date (latest: 4.0.0)");
+        await Assert.That(lines).Contains("      = Polly 7.2.4 (minor) -> held");
     }
 
     [Test]
