@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The help of `bv dependencies` lists each subcommand under its name alone, as `prune`, not `prune, prune`.
 - `bv dependencies`, `bv self-update`, and `bv release` leave alone the files of a [nested home directory](docs/02-directory-structure.md#location-of-the-home-directory), such as a sample with its own `buildvana.jsonc`, or a Git submodule.
 - `bv dependencies show` and `bv dependencies update` report the reason in place of the update policy for a version [that `bv` does not manage](docs/05-bv/05-commands/dependencies.md#what-bv-manages), as in `Polly [7.2.4,8.0.0) (unmanaged: version range)`.
+- `bv dependencies update` leaves `allowPrerelease` in `global.json` alone when `bv` does not manage [the .NET SDK version](docs/05-bv/05-commands/dependencies.md#what-bv-manages).
 
 ### Known problems introduced by this release
 

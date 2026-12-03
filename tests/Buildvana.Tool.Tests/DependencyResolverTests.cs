@@ -132,6 +132,18 @@ internal sealed class DependencyResolverTests
     }
 
     [Test]
+    public async Task ResolveAsync_WhenBvDoesNotManageTheNetSdkVersion_DoesNotWriteAllowPrerelease()
+    {
+        var releases = new FakeNetSdkReleaseSource().Knows(isLts: true, "10.0.100");
+        var resolution = await ResolveNetSdkAsync(releases, NetSdkPin.Create("[10.0.100]", allowPrerelease: null)).ConfigureAwait(false);
+        var netSdk = await Assert.That(resolution.NetSdk).IsNotNull();
+        await Assert.That(netSdk.State).IsEqualTo(PinResolutionState.Unmanaged);
+        await Assert.That(netSdk.WritesAllowPrerelease).IsFalse();
+        await Assert.That(netSdk.Note).IsEmpty();
+        await Assert.That(resolution.HasPendingWork).IsFalse();
+    }
+
+    [Test]
     public async Task ResolveAsync_ANetSdkVersionTheIndexHasNot_Fails()
     {
         var releases = new FakeNetSdkReleaseSource().Knows(isLts: true, "10.0.100");
