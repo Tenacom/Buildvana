@@ -221,11 +221,13 @@ internal sealed class DependencyResolver(
     {
         var policy = policies.ResolveNetSdk();
         var note = PinNotes.ForNetSdk(pin, policy);
-        var writes = pin.AllowPrerelease != policy.AllowPrerelease;
         if (pin.Management != PinManagement.Managed || pin.Version is not { } current)
         {
-            return NewNetSdkResolution(pin, policy, PinResolutionState.Unmanaged, writes, note);
+            // allowPrerelease is derived from a policy, and no policy acts on a version bv does not manage.
+            return NewNetSdkResolution(pin, policy, PinResolutionState.Unmanaged, writesAllowPrerelease: false, note);
         }
+
+        var writes = pin.AllowPrerelease != policy.AllowPrerelease;
 
         // A stated version is the user's own edit, and the baseline takes it whatever the policy says.
         if (request is { To: { } stated, TargetId: null })
