@@ -200,6 +200,20 @@ internal sealed class DependencyUpdateReportTests
         await Assert.That(output).Contains("Serilog");
     }
 
+    [Test]
+    public async Task WriteUpdate_NamesTheScopeInTheHeadingOfEachSection()
+    {
+        var moving = Moving("StyleCop.Analyzers", "1.2.0", "1.3.0");
+        var grouped = moving with { Pin = moving.Pin with { GroupCaption = "SDK package injections" } };
+        var resolution = Packages(Moving("Serilog", "3.0.0", "3.1.0"), grouped);
+        var lines = Lines(Render(resolution, AllScopes));
+        await Assert.That(lines).Contains("""=== .NET SDK (scope "netsdk") ===""");
+        await Assert.That(lines).Contains("""=== MSBuild project SDKs (scope "sdks") ===""");
+        await Assert.That(lines).Contains("""=== .NET local tools (scope "tools") ===""");
+        await Assert.That(lines).Contains("""=== NuGet packages (scope "packages") ===""");
+        await Assert.That(lines).Contains("""=== NuGet packages: SDK package injections (scope "packages") ===""");
+    }
+
     private static PackageUpdatePolicy Policy(string text)
     {
         _ = PackageUpdatePolicy.TryParse(text, out var policy);

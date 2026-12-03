@@ -28,6 +28,16 @@ internal sealed class DependencyReportRendererTests
         await Assert.That(output).Contains("Serilog 4.0.0 (minor)"); // the packages scope's default policy
     }
 
+    [Test]
+    public async Task Write_NamesTheScopeInTheHeadingOfEachSection()
+    {
+        var lines = Lines(Render(new DependencyInventory(), AllScopes));
+        await Assert.That(lines).Contains("""=== .NET SDK (scope "netsdk") ===""");
+        await Assert.That(lines).Contains("""=== MSBuild project SDKs (scope "sdks") ===""");
+        await Assert.That(lines).Contains("""=== .NET local tools (scope "tools") ===""");
+        await Assert.That(lines).Contains("""=== NuGet packages (scope "packages") ===""");
+    }
+
     // A scope nobody selected is not a scope with nothing in it, and the report says neither about it.
     [Test]
     public async Task Write_SaysNothingAboutAnUnselectedScope()
@@ -119,7 +129,7 @@ internal sealed class DependencyReportRendererTests
             GroupCaption = "SDK package injections",
         };
         var output = Render(new DependencyInventory { Packages = [pin] }, [DependencyScope.Packages]);
-        await Assert.That(output).Contains("NuGet packages: SDK package injections");
+        await Assert.That(Lines(output)).Contains("""=== NuGet packages: SDK package injections (scope "packages") ===""");
         await Assert.That(output).Contains("StyleCop.Analyzers");
 
         // The scope has pins, so the heading above the group's section says nothing rather than the contrary.
@@ -134,7 +144,7 @@ internal sealed class DependencyReportRendererTests
             new TransitiveOverrideEntry("Serilog", null, "src/Test/Test.TransitiveOverrides.props"),
         ]);
 
-        await Assert.That(output).Contains("Transitive overrides");
+        await Assert.That(Lines(output)).Contains("=== Transitive overrides ===");
         await Assert.That(output).Contains("Directory.TransitiveOverrides.props");
         await Assert.That(output).Contains("Newtonsoft.Json 13.0.3");
         await Assert.That(output).Contains("src/Test/Test.TransitiveOverrides.props");
@@ -154,7 +164,7 @@ internal sealed class DependencyReportRendererTests
         };
 
         var output = RenderPrune(orphans, removed: true);
-        await Assert.That(output).Contains("Orphaned NuGet package pins");
+        await Assert.That(Lines(output)).Contains("=== Orphaned NuGet package pins ===");
         await Assert.That(output).Contains("Directory.Packages.props");
         await Assert.That(output).Contains("Serilog 3.0.0 -> removed");
         await Assert.That(output).Contains("Newtonsoft.Json 13.0.3 -> removed");

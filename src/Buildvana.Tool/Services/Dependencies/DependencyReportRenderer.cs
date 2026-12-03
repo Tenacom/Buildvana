@@ -44,12 +44,12 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
 
         if (scopes.Contains(DependencyScope.Sdks))
         {
-            WriteScope("MSBuild project SDKs", inventory.Sdks);
+            WriteScope("MSBuild project SDKs", DependencyScope.Sdks, inventory.Sdks);
         }
 
         if (scopes.Contains(DependencyScope.Tools))
         {
-            WriteScope(".NET local tools", inventory.Tools);
+            WriteScope(".NET local tools", DependencyScope.Tools, inventory.Tools);
         }
 
         if (scopes.Contains(DependencyScope.Packages))
@@ -110,12 +110,12 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
 
         if (scopes.Contains(DependencyScope.Sdks))
         {
-            WriteScopeUpdate("MSBuild project SDKs", resolution.Sdks, listUpToDate, applied);
+            WriteScopeUpdate("MSBuild project SDKs", DependencyScope.Sdks, resolution.Sdks, listUpToDate, applied);
         }
 
         if (scopes.Contains(DependencyScope.Tools))
         {
-            WriteScopeUpdate(".NET local tools", resolution.Tools, listUpToDate, applied);
+            WriteScopeUpdate(".NET local tools", DependencyScope.Tools, resolution.Tools, listUpToDate, applied);
         }
 
         if (scopes.Contains(DependencyScope.Packages))
@@ -217,7 +217,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
 
     private void WriteNetSdk(NetSdkPin? pin)
     {
-        WriteHeading(".NET SDK");
+        WriteHeading(".NET SDK", DependencyScope.NetSdk);
         if (pin is null)
         {
             console.MarkupLineInterpolated($"  {GlobalJsonPinReader.RelativePath} pins no .NET SDK version");
@@ -235,9 +235,9 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         WritePinLine($"{NetSdkName} {pin.VersionText} ({policy})", PinNotes.ForNetSdk(pin, policy));
     }
 
-    private void WriteScope(string heading, IReadOnlyList<DependencyPin> pins)
+    private void WriteScope(string heading, DependencyScope scope, IReadOnlyList<DependencyPin> pins)
     {
-        WriteHeading(heading);
+        WriteHeading(heading, scope);
         WriteFileGroups(pins);
     }
 
@@ -247,7 +247,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     {
         var ungrouped = pins.Where(static pin => pin.GroupCaption is null).ToArray();
         var groups = pins.Where(static pin => pin.GroupCaption is not null).GroupBy(static pin => pin.GroupCaption).ToArray();
-        WriteHeading("NuGet packages");
+        WriteHeading("NuGet packages", DependencyScope.Packages);
 
         // "nothing pinned" is said of the scope, not of one heading: with a group's pins listed below, the
         // scope has pins, and the heading of what belongs to no group says nothing at all.
@@ -258,7 +258,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
 
         foreach (var group in groups)
         {
-            WriteHeading($"NuGet packages: {group.Key}");
+            WriteHeading($"NuGet packages: {group.Key}", DependencyScope.Packages);
             WriteFileGroups([.. group]);
         }
     }
@@ -297,7 +297,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     // an apply run will write.
     private void WriteNetSdkUpdate(NetSdkResolution? resolution, bool listUpToDate, bool applied)
     {
-        WriteHeading(".NET SDK");
+        WriteHeading(".NET SDK", DependencyScope.NetSdk);
         if (resolution is null)
         {
             console.MarkupLineInterpolated($"  {GlobalJsonPinReader.RelativePath} pins no .NET SDK version");
@@ -315,9 +315,14 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         WriteCounts(changes ? 1 : 0, isUpToDate ? 1 : 0, listUpToDate, applied);
     }
 
-    private void WriteScopeUpdate(string heading, IReadOnlyList<PinResolution> pins, bool listUpToDate, bool applied)
+    private void WriteScopeUpdate(
+        string heading,
+        DependencyScope scope,
+        IReadOnlyList<PinResolution> pins,
+        bool listUpToDate,
+        bool applied)
     {
-        WriteHeading(heading);
+        WriteHeading(heading, scope);
         WriteUpdateFileGroups(pins, listUpToDate);
         WriteScopeCounts(pins, listUpToDate, applied);
     }
@@ -327,7 +332,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     {
         var ungrouped = pins.Where(static pin => pin.Pin.GroupCaption is null).ToArray();
         var groups = pins.Where(static pin => pin.Pin.GroupCaption is not null).GroupBy(static pin => pin.Pin.GroupCaption).ToArray();
-        WriteHeading("NuGet packages");
+        WriteHeading("NuGet packages", DependencyScope.Packages);
         if (ungrouped.Length > 0 || groups.Length == 0)
         {
             WriteUpdateFileGroups(ungrouped, listUpToDate);
@@ -336,7 +341,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
 
         foreach (var group in groups)
         {
-            WriteHeading($"NuGet packages: {group.Key}");
+            WriteHeading($"NuGet packages: {group.Key}", DependencyScope.Packages);
             WriteUpdateFileGroups([.. group], listUpToDate);
             WriteScopeCounts([.. group], listUpToDate, applied);
         }
@@ -399,9 +404,12 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         }
     }
 
+    private void WriteHeading(string heading, DependencyScope scope)
+        => WriteHeading($"""{heading} (scope "{DependencyScopeNames.Of(scope)}")""");
+
     private void WriteHeading(string heading)
     {
         console.WriteLine();
-        console.MarkupLineInterpolated($"[bold]{heading}[/]");
+        console.MarkupLineInterpolated($"[bold]=== {heading} ===[/]");
     }
 }
