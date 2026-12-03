@@ -18,7 +18,10 @@ namespace Buildvana.Tool.Services.Dependencies;
 /// <para>Pins are grouped by the file that declares them, because that file is what an update would edit
 /// and what a reader would open. Nothing is hidden: a pin nothing can move is listed with the reason, and a
 /// selected scope with no pins says that it has none.</para>
-/// <para>What a pin's state is travels in words. A colour may carry it as well, and never alone.</para>
+/// <para>What a pin's state is travels in words. A colour may carry it as well, and never alone. So does the
+/// marker before the pin: <c>&gt;</c> for a pin that changes, <c>*</c> for the .NET SDK pin when only its
+/// <c>allowPrerelease</c> setting changes, <c>=</c> for a managed pin that stays, and <c>-</c> for a pin
+/// that goes.</para>
 /// <para>A pin is one line, and that line never breaks an id or a version. A column layout cannot promise
 /// as much: it divides the console width among the columns, and at the eighty columns of a CI log a preview
 /// version is wider than the share it gets. What a reader must know beyond the line goes under it, indented,
@@ -27,6 +30,12 @@ namespace Buildvana.Tool.Services.Dependencies;
 internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePolicyResolver policies)
 {
     private const string NetSdkName = "(the .NET SDK)";
+
+    private const string ChangeMarker = "> ";
+    private const string SettingMarker = "* ";
+    private const string KeepMarker = "= ";
+    private const string RemoveMarker = "- ";
+    private const string NoMarker = "  ";
 
     /// <summary>
     /// Writes the report of what the selected scopes pin.
@@ -73,17 +82,17 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         WriteHeading("Transitive overrides");
         if (overrides.Count == 0)
         {
-            console.MarkupLine("  none in effect");
+            console.MarkupLine("    none in effect");
             return;
         }
 
         foreach (var file in overrides.GroupBy(static entry => entry.DeclaringFile))
         {
-            console.MarkupLineInterpolated($"  {file.Key}");
+            console.MarkupLineInterpolated($"    {file.Key}");
             foreach (var entry in file)
             {
                 var version = entry.Version ?? "at the version the repository pins";
-                WritePinLine($"{entry.PackageId} {version}", string.Empty);
+                WritePinLine(NoMarker, $"{entry.PackageId} {version}", string.Empty);
             }
         }
     }
@@ -139,21 +148,36 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         WriteHeading("Orphaned NuGet package pins");
         if (orphans.Count == 0)
         {
-            console.MarkupLine("  none: something references every pin");
+            console.MarkupLine("    none: something references every pin");
             return;
         }
 
         foreach (var file in orphans.GroupBy(static pin => pin.DeclaringFile))
         {
-            console.MarkupLineInterpolated($"  {file.Key}");
+            console.MarkupLineInterpolated($"    {file.Key}");
             foreach (var pin in file)
             {
-                WritePinLine($"{pin.Id} {pin.VersionText} -> {(removed ? "removed" : "to remove")}", string.Empty);
+                WritePinLine(RemoveMarker, $"{pin.Id} {pin.VersionText} -> {(removed ? "removed" : "to remove")}", string.Empty);
             }
         }
 
-        console.MarkupLineInterpolated($"  {Pins(orphans.Count)} {(removed ? "removed" : "would be removed")}.");
+        console.MarkupLineInterpolated($"    {Pins(orphans.Count)} {(removed ? "removed" : "would be removed")}.");
     }
+
+    private static string UpdateMarkerOf(PinResolution resolution)
+        => resolution switch {
+            { Pin.Management: not PinManagement.Managed } => NoMarker,
+            { State: PinResolutionState.Updated } => ChangeMarker,
+            _ => KeepMarker,
+        };
+
+    private static string UpdateMarkerOfNetSdk(NetSdkResolution resolution)
+        => resolution switch {
+            { Pin.Management: not PinManagement.Managed } => NoMarker,
+            { State: PinResolutionState.Updated } => ChangeMarker,
+            { WritesAllowPrerelease: true } => SettingMarker,
+            _ => KeepMarker,
+        };
 
     private static string UpdateLineOf(PinResolution resolution)
     {
@@ -220,19 +244,19 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         WriteHeading(".NET SDK", DependencyScope.NetSdk);
         if (pin is null)
         {
-            console.MarkupLineInterpolated($"  {GlobalJsonPinReader.RelativePath} pins no .NET SDK version");
+            console.MarkupLineInterpolated($"    {GlobalJsonPinReader.RelativePath} pins no .NET SDK version");
             return;
         }
 
-        console.MarkupLineInterpolated($"  {GlobalJsonPinReader.RelativePath}");
+        console.MarkupLineInterpolated($"    {GlobalJsonPinReader.RelativePath}");
         if (pin.Management != PinManagement.Managed)
         {
-            WritePinLine(UnmanagedLine(NetSdkName, pin.VersionText, pin.Management), string.Empty);
+            WritePinLine(NoMarker, UnmanagedLine(NetSdkName, pin.VersionText, pin.Management), string.Empty);
             return;
         }
 
         var policy = policies.ResolveNetSdk();
-        WritePinLine($"{NetSdkName} {pin.VersionText} ({policy})", PinNotes.ForNetSdk(pin, policy));
+        WritePinLine(KeepMarker, $"{NetSdkName} {pin.VersionText} ({policy})", PinNotes.ForNetSdk(pin, policy));
     }
 
     private void WriteScope(string heading, DependencyScope scope, IReadOnlyList<DependencyPin> pins)
@@ -267,13 +291,13 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     {
         if (pins.Count == 0)
         {
-            console.MarkupLine("  nothing pinned");
+            console.MarkupLine("    nothing pinned");
             return;
         }
 
         foreach (var file in pins.GroupBy(static pin => pin.DeclaringFile))
         {
-            console.MarkupLineInterpolated($"  {file.Key}");
+            console.MarkupLineInterpolated($"    {file.Key}");
             foreach (var pin in file)
             {
                 WritePin(pin);
@@ -285,12 +309,12 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     {
         if (pin.Management != PinManagement.Managed)
         {
-            WritePinLine(UnmanagedLine(pin.Id, pin.VersionText, pin.Management), string.Empty);
+            WritePinLine(NoMarker, UnmanagedLine(pin.Id, pin.VersionText, pin.Management), string.Empty);
             return;
         }
 
         var policy = policies.Resolve(pin);
-        WritePinLine($"{pin.Id} {pin.VersionText} ({policy})", PinNotes.For(pin, policy));
+        WritePinLine(KeepMarker, $"{pin.Id} {pin.VersionText} ({policy})", PinNotes.For(pin, policy));
     }
 
     // The baseline is one row, listed when it has news: a version to move to, or an allowPrerelease setting
@@ -300,7 +324,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         WriteHeading(".NET SDK", DependencyScope.NetSdk);
         if (resolution is null)
         {
-            console.MarkupLineInterpolated($"  {GlobalJsonPinReader.RelativePath} pins no .NET SDK version");
+            console.MarkupLineInterpolated($"    {GlobalJsonPinReader.RelativePath} pins no .NET SDK version");
             return;
         }
 
@@ -308,8 +332,8 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         var isUpToDate = resolution is { State: PinResolutionState.UpToDate, WritesAllowPrerelease: false };
         if (listUpToDate || !isUpToDate)
         {
-            console.MarkupLineInterpolated($"  {GlobalJsonPinReader.RelativePath}");
-            WritePinLine(UpdateLineOfNetSdk(resolution), resolution.Note);
+            console.MarkupLineInterpolated($"    {GlobalJsonPinReader.RelativePath}");
+            WritePinLine(UpdateMarkerOfNetSdk(resolution), UpdateLineOfNetSdk(resolution), resolution.Note);
         }
 
         WriteCounts(changes ? 1 : 0, isUpToDate ? 1 : 0, listUpToDate, applied);
@@ -351,7 +375,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     {
         if (pins.Count == 0)
         {
-            console.MarkupLine("  nothing pinned");
+            console.MarkupLine("    nothing pinned");
             return;
         }
 
@@ -360,10 +384,10 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
             .ToArray();
         foreach (var file in listed.GroupBy(static pin => pin.Pin.DeclaringFile))
         {
-            console.MarkupLineInterpolated($"  {file.Key}");
+            console.MarkupLineInterpolated($"    {file.Key}");
             foreach (var pin in file)
             {
-                WritePinLine(UpdateLineOf(pin), pin.Note);
+                WritePinLine(UpdateMarkerOf(pin), UpdateLineOf(pin), pin.Note);
             }
         }
     }
@@ -382,10 +406,10 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
 
     private void WriteCounts(int changed, int upToDate, bool listUpToDate, bool applied)
     {
-        console.MarkupLineInterpolated($"  {Pins(changed)} {(applied ? "changed" : "would change")}.");
+        console.MarkupLineInterpolated($"    {Pins(changed)} {(applied ? "changed" : "would change")}.");
         if (!listUpToDate && upToDate > 0)
         {
-            console.MarkupLineInterpolated($"  {Pins(upToDate)} up to date, not listed.");
+            console.MarkupLineInterpolated($"    {Pins(upToDate)} up to date, not listed.");
         }
     }
 
@@ -395,12 +419,12 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     // The two lines are written as lines, not as an indented block: Spectre pads every line of a block to
     // the block's width, and a report full of trailing spaces is a poor thing to paste into an issue. The
     // cost is that a line too long for the console continues at column 0.
-    private void WritePinLine(string line, string note)
+    private void WritePinLine(string marker, string line, string note)
     {
-        console.MarkupLineInterpolated($"    {line}");
+        console.MarkupLineInterpolated($"      {marker}{line}");
         if (note.Length > 0)
         {
-            console.MarkupLineInterpolated($"      {note}");
+            console.MarkupLineInterpolated($"          {note}");
         }
     }
 

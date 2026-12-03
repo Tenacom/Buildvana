@@ -29,6 +29,25 @@ internal sealed class DependencyReportRendererTests
     }
 
     [Test]
+    public async Task Write_IndentsTheFileThePinAndTheNote()
+    {
+        var pin = DependencyPin.Create(DependencyScope.Packages, "Serilog", "5.0.0-preview.1", "Directory.Packages.props");
+        var lines = Lines(Render(new DependencyInventory { Packages = [pin] }, [DependencyScope.Packages]));
+        var index = Array.IndexOf(lines, "    Directory.Packages.props");
+        await Assert.That(index).IsGreaterThanOrEqualTo(0);
+        await Assert.That(lines[index + 1]).IsEqualTo("      = Serilog 5.0.0-preview.1 (minor)");
+        await Assert.That(lines[index + 2]).StartsWith("          a prerelease");
+    }
+
+    [Test]
+    public async Task Write_MarksAManagedNetSdkPin()
+    {
+        var inventory = new DependencyInventory { NetSdk = NetSdkPin.Create("10.0.100", allowPrerelease: false) };
+        var lines = Lines(Render(inventory, [DependencyScope.NetSdk]));
+        await Assert.That(lines).Contains("      = (the .NET SDK) 10.0.100 (major)");
+    }
+
+    [Test]
     public async Task Write_NamesTheScopeInTheHeadingOfEachSection()
     {
         var lines = Lines(Render(new DependencyInventory(), AllScopes));
@@ -89,7 +108,7 @@ internal sealed class DependencyReportRendererTests
         };
 
         var lines = Lines(Render(new DependencyInventory { Packages = [pin] }, [DependencyScope.Packages]));
-        var index = Array.IndexOf(lines, $"    Newtonsoft.Json {versionText} (unmanaged: {reason})");
+        var index = Array.IndexOf(lines, $"        Newtonsoft.Json {versionText} (unmanaged: {reason})");
         await Assert.That(index).IsGreaterThanOrEqualTo(0);
         await Assert.That(lines[index + 1]).IsEmpty();
     }
@@ -100,7 +119,7 @@ internal sealed class DependencyReportRendererTests
         // The setting disagrees with the default policy, and the report still says nothing of it.
         var inventory = new DependencyInventory { NetSdk = NetSdkPin.Create("[10.0.100]", allowPrerelease: true) };
         var lines = Lines(Render(inventory, [DependencyScope.NetSdk]));
-        var index = Array.IndexOf(lines, "    (the .NET SDK) [10.0.100] (unmanaged: exact version match)");
+        var index = Array.IndexOf(lines, "        (the .NET SDK) [10.0.100] (unmanaged: exact version match)");
         await Assert.That(index).IsGreaterThanOrEqualTo(0);
         await Assert.That(lines[index + 1]).IsEmpty();
     }
@@ -144,11 +163,12 @@ internal sealed class DependencyReportRendererTests
             new TransitiveOverrideEntry("Serilog", null, "src/Test/Test.TransitiveOverrides.props"),
         ]);
 
-        await Assert.That(Lines(output)).Contains("=== Transitive overrides ===");
-        await Assert.That(output).Contains("Directory.TransitiveOverrides.props");
-        await Assert.That(output).Contains("Newtonsoft.Json 13.0.3");
-        await Assert.That(output).Contains("src/Test/Test.TransitiveOverrides.props");
-        await Assert.That(output).Contains("Serilog at the version the repository pins");
+        var lines = Lines(output);
+        await Assert.That(lines).Contains("=== Transitive overrides ===");
+        await Assert.That(lines).Contains("    Directory.TransitiveOverrides.props");
+        await Assert.That(lines).Contains("        Newtonsoft.Json 13.0.3");
+        await Assert.That(lines).Contains("    src/Test/Test.TransitiveOverrides.props");
+        await Assert.That(lines).Contains("        Serilog at the version the repository pins");
     }
 
     [Test]
@@ -163,12 +183,12 @@ internal sealed class DependencyReportRendererTests
             DependencyPin.Create(DependencyScope.Packages, "Newtonsoft.Json", "13.0.3", "Directory.Packages.props"),
         };
 
-        var output = RenderPrune(orphans, removed: true);
-        await Assert.That(Lines(output)).Contains("=== Orphaned NuGet package pins ===");
-        await Assert.That(output).Contains("Directory.Packages.props");
-        await Assert.That(output).Contains("Serilog 3.0.0 -> removed");
-        await Assert.That(output).Contains("Newtonsoft.Json 13.0.3 -> removed");
-        await Assert.That(output).Contains("2 pins removed.");
+        var lines = Lines(RenderPrune(orphans, removed: true));
+        await Assert.That(lines).Contains("=== Orphaned NuGet package pins ===");
+        await Assert.That(lines).Contains("    Directory.Packages.props");
+        await Assert.That(lines).Contains("      - Serilog 3.0.0 -> removed");
+        await Assert.That(lines).Contains("      - Newtonsoft.Json 13.0.3 -> removed");
+        await Assert.That(lines).Contains("    2 pins removed.");
     }
 
     // A check run states what it would do, and states it as something it has not done.
