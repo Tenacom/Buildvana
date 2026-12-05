@@ -12,6 +12,7 @@ This file says what the sample holds, how to run `bv` in it, and how to change i
 
 - Every report that a page of the folder shows comes from a run in the sample.
 - A page shows a block of a report whole, from its heading to its last line. It does not join lines that the report does not print together.
+- A session has no terminal, so `bv` breaks a report line at column 80. A page shows such a line unbroken.
 
 ## What the sample holds
 
