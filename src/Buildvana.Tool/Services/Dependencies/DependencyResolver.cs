@@ -17,12 +17,14 @@ namespace Buildvana.Tool.Services.Dependencies;
 /// Answers every pin of an inventory against the package sources and the .NET release index.
 /// </summary>
 /// <remarks>
-/// <para>Resolution precedes application, so that a run either has a target for every pin it manages or
-/// changes nothing at all. A pin naming a package or a version no source has is the repository's own error,
-/// and one run reports every one of them: fixing them one failed run at a time would be its own chore.</para>
-/// <para>A pin nothing can be resolved for costs no lookup. An unmanaged pin has no version to move, and a
-/// pin whose policy is <c>disable</c> is one the repository has frozen on purpose. A run that states a
-/// version, or asks for the latest one, overrules the policy, the frozen one included.</para>
+/// <para>A run resolves every pin before it writes any file. The run then either has a target for every
+/// pin, or changes nothing.</para>
+/// <para>A pin may name a package, or a version, that no source has. The resolver collects one error per
+/// such pin, and reports all of them together, so that one run shows every pin to fix.</para>
+/// <para>The resolver asks the sources nothing about a version that <c>bv</c> does not manage, or about a
+/// pin whose policy is <c>disable</c>.</para>
+/// <para>A request that states a version, or asks for the latest one, overrules the policy of a pin,
+/// <c>disable</c> included.</para>
 /// </remarks>
 internal sealed class DependencyResolver(
     IPackageVersionSource packageVersions,

@@ -27,6 +27,8 @@ One name per thing, in every kind of prose: documentation, chat, commit messages
 | Running an invocation through the `bv` version that `dotnet-tools.json` pins                       | delegation          |                                                    |
 | The `bv` version that `dotnet-tools.json` pins                                                     | pinned `bv`         | the manifest version, the local `bv`               |
 | The check that `global.json` pins Buildvana SDK at the version of the running `bv`                 | SDK version check   | version check, SDK check                           |
+| A single version of a dependency, written out literally, that `bv dependencies` manages            | pin                 | managed pin                                        |
+| A version that `bv dependencies` does not manage, such as a version range                          | unmanaged version   | unmanaged pin                                      |
 | The commit `bv release` creates before the build, which the release tag names                      | release commit      | "Prepare release" commit                           |
 | The commit `bv release` adds after the build, with the self-reference rewrites and hook changes    | post-release commit | dogfood commit                                     |
 | The `<project>.assets.txt` file the `ReleaseAssetList` module writes                               | release asset list  | asset list, assets file                            |

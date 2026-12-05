@@ -9,7 +9,7 @@ namespace Buildvana.Tool.Services.Dependencies;
 /// <remarks>
 /// <para>Everything but <see cref="Managed"/> names a decision the pin's author made. None of them is an
 /// error: a repository adopting <c>bv dependencies</c> must not have to rewrite itself first, so an
-/// unmanaged pin is listed, reported, and left exactly as it is.</para>
+/// unmanaged version is listed, reported, and left exactly as it is.</para>
 /// </remarks>
 internal enum PinManagement
 {

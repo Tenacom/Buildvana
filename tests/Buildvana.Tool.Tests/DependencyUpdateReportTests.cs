@@ -98,7 +98,7 @@ internal sealed class DependencyUpdateReportTests
         await Assert.That(lines[index + 1]).IsEqualTo("    No pin would change.");
     }
 
-    // An unmanaged pin that no argument names has the same line as one that an argument names.
+    // An unmanaged version that no argument names has the same line as one that an argument names.
     [Test]
     public async Task WriteUpdate_OfAnUnmanagedPinNotSelected_StatesTheReason()
     {

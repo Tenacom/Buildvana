@@ -23,9 +23,9 @@ The sample has these projects, under `src/`:
 - `MyApp` and `MyTool` turn central package management off. Each of them states the versions of its own packages.
 - `MyApp` targets two frameworks, so that it can state one package at a version per framework.
 
-Each dependency is there for one case. A row that names no project is a pin of a file in the home directory, such as `Directory.Packages.props`.
+Each version is there for one case. A row that names no project is about a file in the home directory, such as `Directory.Packages.props`.
 
-| Pin                                                         | Case                                                                       |
+| Version                                                     | Case                                                                       |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------- |
 | .NET SDK 10.0.404                                           | A `netsdk` pin that the default policy, `major`, moves                     |
 | `Microsoft.Build.Traversal` 4.1.0                           | A `sdks` pin. No project uses the SDK                                      |
@@ -44,11 +44,11 @@ Each dependency is there for one case. A row that names no project is a pin of a
 | `Dapper` 2.1.35                                             | A central pin that no project references, for `bv dependencies prune`      |
 | `bv` and `Buildvana.Sdk`                                    | The pins of the Buildvana family, which no report shows                    |
 
-One kind of version that `bv` does not manage is missing: text that NuGet reads as neither a version nor a range. A restore rejects such a pin, and the sample must restore.
+One kind of version that `bv` does not manage is missing: text that NuGet reads as neither a version nor a range. A restore rejects such a version, and the sample must restore.
 
 The sample holds no vulnerable transitive package yet. The session that writes the "Transitive overrides" guide adds one.
 
-The pins are old on purpose. Do not update them.
+The versions are old on purpose. Do not update them.
 
 ## Run `bv` in the sample
 

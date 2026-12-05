@@ -215,7 +215,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         => $"{name} {versionText} (unmanaged: {PinNotes.Unmanaged(management)})";
 
     // What the arrow points at: the version a pin moves to, or the words that say why it moves nowhere. An
-    // unmanaged pin has no arrow, so the last state is Held, which is resolution finding nothing the policy
+    // unmanaged version has no arrow, so the last state is Held, which is resolution finding nothing the policy
     // allows.
     private static string Outcome(PinResolutionState state, NuGetVersion? target)
         => state switch {
