@@ -128,6 +128,7 @@ When the manifest pins `bv`, the pinned `bv` runs in place of the invoked one.
 [Delegation](05-bv/01-command-line.md#delegation) says when `bv` delegates, and what the delegated run gets.
 [`bv self-update`](05-bv/05-commands/self-update.md) moves the `bv` pin, and creates the manifest when the home directory has none.
 A manifest in a subdirectory pins the tools run from there, and [`bv dependencies`](05-bv/05-commands/dependencies.md) manages its pins as well.
+`bv dependencies` leaves alone a manifest under a subdirectory that holds a [home marker](#location-of-the-home-directory), because that subdirectory is another home directory.
 
 `bv` does not read `.config\dotnet-tools.json`.
 When the home directory holds one, `bv` stops with an error that names the file and the fix.

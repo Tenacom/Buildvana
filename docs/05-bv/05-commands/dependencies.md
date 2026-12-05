@@ -37,6 +37,9 @@ By default, all four are managed.
 When a file a scope reads is absent, or states no pin, the scope has no pins.
 Nothing is created, and nothing fails.
 
+A subdirectory that holds a [home marker](../../02-directory-structure.md#location-of-the-home-directory) is the home directory of another repository.
+No search of `bv dependencies` enters such a subdirectory.
+
 ### Selecting scopes
 
 Two families of options restrict one invocation:
@@ -108,7 +111,7 @@ Everything else is reported and left as it is, because adopting `bv dependencies
 
 - a version range, `[1.0,2.0)`, which decides for itself what resolves;
 - a floating version, `1.*`, which resolves anew at every restore;
-- one version in brackets, `[13.0.4]`, which the report suggests writing without them;
+- one version in brackets, `[13.0.4]`, which asks NuGet for an exact version match;
 - a version the file does not state itself, because an MSBuild property holds it, or a `PackageReference Update="..."` elsewhere applies it;
 - a `VersionOverride`, which is how central package management departs from the central pin for one project.
 
@@ -182,7 +185,8 @@ Whether they are still needed is a question a restore answers, and `show` runs n
 Pins are grouped by the file that declares them, and the pins of an additional group appear under its caption.
 A selected scope with no pins says that it has none.
 
-A pin takes one line, `Serilog 3.0.0 (minor)`, and a note about it takes another, indented under it.
+A pin takes one line, `= Serilog 3.0.0 (minor)`, and a note about it takes another, indented under it.
+A version that `bv` does not manage has no `=`, and states the reason in place of the policy: `Polly [7.2.4,8.0.0) (unmanaged: version range)`.
 The report has no columns.
 At the eighty columns of a CI log, a column layout divides the width among the columns, and breaks ids and versions across lines.
 Neither is readable in halves.
@@ -199,9 +203,12 @@ bv dependencies update [ID...] [OPTIONS]
 ```
 
 `update` moves every pin of every selected scope as far as its policy allows, and no further.
-Its report gives each pin the line the `show` report gives it, with an arrow after it: `Serilog 3.0.0 (minor) -> 3.1.0 (latest: 3.1.0, 4.0.0-preview.2)`.
+Its report gives each pin the line the `show` report gives it, with an arrow after it: `> Serilog 3.0.0 (minor) -> 3.1.0 (latest: 3.1.0, 4.0.0-preview.2)`.
+The line of a pin that moves starts with `>`, and the line of a pin that stays starts with `=`.
+The line of the .NET SDK starts with `*` when a run changes `allowPrerelease` alone.
 The arrow points at the version the pin moves to, or at the words that say why it moves nowhere.
-Those words are `up to date`, `disabled`, `not managed`, `not selected`, or `held`.
+Those words are `up to date`, `disabled`, `not selected`, or `held`.
+A version that `bv` does not manage keeps the line of the `show` report, with no arrow.
 The versions in parentheses are the latest stable version the sources have, and the latest prerelease above it, when there is one.
 They are what a deliberate pin edit starts from.
 A pin already at its target is counted and left out, and `--check --all` lists those as well.
