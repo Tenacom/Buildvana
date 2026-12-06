@@ -84,7 +84,7 @@ The `global.json` the hook reads still states the old .NET SDK version, and the 
 `global.json` goes last because a `global.json` that names an SDK that is not installed breaks every `dotnet` invocation after it.
 `rollForward` never rolls down to an older patch.
 
-The args state what the run made of every pin of every selected scope, as [The hook args](#the-hook-args) lists.
+The args state what the run made of every pin and every [unmanaged version](05-commands/dependencies/01-pins-scopes-policies.md#unmanaged-versions) of every selected scope, as [The hook args](#the-hook-args) lists.
 A scope the invocation left out contributes nothing.
 A pin an argument left out is stated as `Skipped`, so a hook that derives state from one pin sees that pin in every run.
 

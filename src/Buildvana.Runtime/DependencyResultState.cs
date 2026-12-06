@@ -20,7 +20,7 @@ public enum DependencyResultState
     /// <summary>The effective policy is <c>disable</c>, and nothing was resolved.</summary>
     Disabled,
 
-    /// <summary>The pin is not a literal exact version, and nothing was resolved.</summary>
+    /// <summary><c>bv dependencies</c> does not manage the version, and nothing was resolved.</summary>
     Unmanaged,
 
     /// <summary>The invocation did not resolve the pin: an argument left it out, or the subcommand resolves nothing.</summary>
