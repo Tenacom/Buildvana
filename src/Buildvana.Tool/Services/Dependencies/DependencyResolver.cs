@@ -95,10 +95,11 @@ internal sealed class DependencyResolver(
             return;
         }
 
-        var message = BuildvanaFamily.Contains(id)
-            ? $"{id} belongs to Buildvana's own package family, which moves in lockstep. Use bv self-update."
-            : $"No pin bv manages, in the selected scopes, has the id {id}.";
-        errors.Add(Error(DiagnosticCodes.NoSuchPin, message));
+        var error = BuildvanaFamily.Contains(id)
+            ? Error(DiagnosticCodes.CannotManageBuildvanaVersion, $"{id} is a Buildvana package. Use bv self-update.")
+            : Error(DiagnosticCodes.NoSuchPin, $"No pin in the selected scopes has the id {id}.");
+
+        errors.Add(error);
     }
 
     private static PinResolutionState StateOf(TargetSelectionOutcome outcome)

@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The heading of the section of each scope in the reports of `bv dependencies` names the scope, as in `=== NuGet packages (scope "packages") ===`.
 - The reports of `bv dependencies` mark the line of each pin that `bv` can move or remove, as `>` marks a pin that changes.
 - A note under a pin in the report of `bv dependencies update` describes the version that the file holds after the run.
+- The message of [BV1203](docs/05-bv/04-diagnostics.md#dependency-management-1200-1299) has changed to `No pin in the selected scopes has the id <id>.`
+- The new error [BV1204](docs/05-bv/04-diagnostics.md#dependency-management-1200-1299) is raised when trying to update a Buildvana package with `bv dependencies update --to`.
+  This case was previously covered by BV1203.
 
 ### Bugs fixed in this release
 
@@ -69,7 +72,7 @@ The patch number restarted from 1, below the 2.0.x versions already published.
 - The [`FileBasedApps` module](https://github.com/Tenacom/Buildvana/blob/2.1.887/docs/sdk-modules/file-based-apps.md) pins `Buildvana.Runtime` to the version of Buildvana SDK in a file-based app, and suppresses SA1402 and SA1649 there.
 - Before running a command that uses Buildvana SDK, `bv` runs [the SDK version check](https://github.com/Tenacom/Buildvana/blob/2.1.887/docs/command-line.md#the-sdk-version-check), which `--skip-sdk-check` skips.
 - When `dotnet-tools.json` pins `bv`, the pinned `bv` [runs in place of the invoked one](https://github.com/Tenacom/Buildvana/blob/2.1.887/docs/command-line.md#delegation), unless `--skip-delegation` is passed.
-- [`bv self-update`](https://github.com/Tenacom/Buildvana/blob/2.1.887/docs/tool-commands/self-update.md) moves every Buildvana pin of the repository to one version: the latest on the package sources, or the one `--preview`, `--repair`, or `--to` picks.
+- [`bv self-update`](https://github.com/Tenacom/Buildvana/blob/2.1.887/docs/tool-commands/self-update.md) moves every Buildvana version of the repository to the same one: the latest on the package sources, or the one `--preview`, `--repair`, or `--to` picks.
 - [`bv version show`](https://github.com/Tenacom/Buildvana/blob/2.1.887/docs/tool-commands/version.md#bv-version-show) prints the current and published versions, and [`bv version advance`](https://github.com/Tenacom/Buildvana/blob/2.1.887/docs/tool-commands/version.md#bv-version-advance) applies a version spec change to `VERSION`.
 - [`bv dependencies`](https://github.com/Tenacom/Buildvana/blob/2.1.887/docs/tool-commands/dependencies.md), alias `bv deps`, shows, updates, and prunes the .NET SDK version, the MSBuild project SDKs, the .NET local tools, and the NuGet package pins.
 - An apply run of `bv dependencies update` writes [transitive overrides](https://github.com/Tenacom/Buildvana/blob/2.1.887/docs/tool-commands/dependencies.md#transitive-overrides), which lift the transitive dependencies of the repository out of the versions security advisories cover.

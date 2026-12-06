@@ -36,16 +36,13 @@ A name is held to the same rule as any other required string, and the location p
 
 ## Dependency management (1200-1299)
 
-| Code   | Severity | Message                                                       | Description                                                                                                                                 |
-| ------ | :------: | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| BV1200 |  Error   | No configured package source knows _(id)_.                    | No source the repository configures has ever had the package. The id is mistyped, or the source that has it is missing from `nuget.config`. |
-| BV1201 |  Error   | No configured package source has _(id)_ _(version)_.          | The sources know the package, and none has the version the repository pins, or the version `--to` states.                                   |
-| BV1202 |  Error   | The .NET release index has no .NET SDK _(version)_.           | The version `global.json` pins, or the one `--to` states, is not a .NET SDK that Microsoft published.                                       |
-| BV1203 |  Error   | No pin bv manages, in the selected scopes, has the id _(id)_. | `--to` states a version for an id with no pin, or whose pins `bv` does not manage. A Buildvana family id is this error, with one exception. |
-
-BV1203 has a second message for an id of the Buildvana package family: `<id> belongs to Buildvana's own package family, which moves in lockstep. Use bv self-update.`
-Those pins move together with Buildvana SDK, so `bv dependencies` manages none of them in any scope, with one exception.
-A `bv` entry in a tool manifest below the home directory is [a tool pin like any other](05-commands/dependencies.md#buildvanas-own-packages).
+| Code   | Severity | Message                                              | Description                                                                                                                                                                                                       |
+| ------ | :------: | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BV1200 |  Error   | No configured package source knows _(id)_.           | A package was not found in any configured package source. The id is mistyped, or the source that has it is missing from `nuget.config`.                                                                           |
+| BV1201 |  Error   | No configured package source has _(id)_ _(version)_. | A package was not found at the stated version in any configured package source. The version is mistyped, or the source that has it is missing from `nuget.config`.                                                |
+| BV1202 |  Error   | The .NET release index has no .NET SDK _(version)_.  | The .NET SDK version that `global.json` or `--to` states does not exist.                                                                                                                                          |
+| BV1203 |  Error   | No pin in the selected scopes has the id _(id)_.     | `bv dependencies update --to` has been invoked for a package that the repository does not reference in the selected scopes, or whose version is not managed by `bv`.                                              |
+| BV1204 |  Error   | _(id)_ is a Buildvana package. Use bv self-update.   | `bv dependencies update --to` has been invoked for [a Buildvana package](05-commands/dependencies/01-pins-scopes-policies.md#the-buildvana-family). `bv self-update` should be used to manage Buildvana versions. |
 
 `bv dependencies update` reports every one of these, and each one stops the run before anything is written.
 One run reports all of them, each naming the file that declares the pin.

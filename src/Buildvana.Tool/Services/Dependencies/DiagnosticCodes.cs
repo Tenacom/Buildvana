@@ -11,4 +11,5 @@ internal static class DiagnosticCodes
     public const string UnknownVersion = "BV1201";
     public const string UnknownNetSdkVersion = "BV1202";
     public const string NoSuchPin = "BV1203";
+    public const string CannotManageBuildvanaVersion = "BV1204";
 }
