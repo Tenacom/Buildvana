@@ -83,7 +83,7 @@ Run `dotnet bv deps update` from the home directory. One run moves each pin it m
 - `dotnet bv version` reports the version of the repository, and writes nothing. Run it whenever you need the version.
 - Do not run the following commands unless I ask:
   - `dotnet bv version advance` changes the version specification in `VERSION`.
-  - `dotnet bv self-update` moves the pins of the Buildvana family.
+  - `dotnet bv self-update` moves the versions of the Buildvana family.
 - Never run `dotnet bv release`. It publishes a release, and it runs only on a CI runner.
 
 [Version](https://github.com/Tenacom/Buildvana/blob/main/docs/05-bv/05-commands/version.md) and [Release](https://github.com/Tenacom/Buildvana/blob/main/docs/05-bv/05-commands/release.md) document `bv version` and `bv release`.
