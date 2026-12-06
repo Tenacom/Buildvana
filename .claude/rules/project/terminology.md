@@ -29,6 +29,9 @@ One name per thing, in every kind of prose: documentation, chat, commit messages
 | The check that `global.json` pins Buildvana SDK at the version of the running `bv`                 | SDK version check   | version check, SDK check                           |
 | A single version of a dependency, written out literally, that `bv dependencies` manages            | pin                 | managed pin                                        |
 | A version that `bv dependencies` does not manage, such as a version range                          | unmanaged version   | unmanaged pin                                      |
+| `bv`, `Buildvana.Sdk`, or `Buildvana.Runtime`                                                      | Buildvana package   | family package, family member                      |
+| The three Buildvana packages together                                                              | Buildvana family    | Buildvana package family                           |
+| A version of a Buildvana package that a file of a repository states                                | Buildvana version   | family pin, Buildvana pin                          |
 | The commit `bv release` creates before the build, which the release tag names                      | release commit      | "Prepare release" commit                           |
 | The commit `bv release` adds after the build, with the self-reference rewrites and hook changes    | post-release commit | dogfood commit                                     |
 | The `<project>.assets.txt` file the `ReleaseAssetList` module writes                               | release asset list  | asset list, assets file                            |
@@ -43,5 +46,7 @@ One name per thing, in every kind of prose: documentation, chat, commit messages
 | A documentation file in the register of `output-styles/informal-tech.md`                           | informal document   | non-technical documentation, article               |
 
 The CI platforms are GitHub Actions, GitLab CI, Gitea Actions, Forgejo Actions, Generic CI, and Local.
+
+A Buildvana version is not a pin, because `bv dependencies` does not manage it. `bv self-update` moves every Buildvana version of a repository at once. Write "version of Buildvana" where that order suits the sentence better.
 
 `buildvana.jsonc` stands for either spelling because the name reminds the reader that comments and trailing commas are accepted. The page about the configuration file says that `buildvana.json` is accepted too.

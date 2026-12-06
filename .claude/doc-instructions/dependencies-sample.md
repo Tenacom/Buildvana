@@ -43,7 +43,7 @@ Each version is there for one case. A row that names no project is about a file 
 | `Spectre.Console` 0.48.0, in `MyApp` and in `MyTool`        | One package that two projects pin                                          |
 | `Serilog` 2.12.0, in `MyApp`                                | A package that a project pins, and `Directory.Packages.props` pins too     |
 | `Dapper` 2.1.35                                             | A central pin that no project references, for `bv dependencies prune`      |
-| `bv` and `Buildvana.Sdk`                                    | The pins of the Buildvana family, which no report shows                    |
+| `bv` and `Buildvana.Sdk`                                    | The Buildvana versions, which no report shows                              |
 
 One kind of version that `bv` does not manage is missing: text that NuGet reads as neither a version nor a range. A restore rejects such a version, and the sample must restore.
 
