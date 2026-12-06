@@ -22,17 +22,18 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.SelfUpdate;
 
 /// <summary>
-/// Compares bv's own version with the repository's pinned Buildvana SDK version (the <c>Buildvana.Sdk</c> entry
-/// under <c>msbuild-sdks</c> in <c>global.json</c>), and updates the repository's Buildvana pins on request.
+/// Compares bv's own version with the repository's Buildvana SDK version (the <c>Buildvana.Sdk</c> entry
+/// under <c>msbuild-sdks</c> in <c>global.json</c>), and updates the repository's Buildvana versions
+/// on request.
 /// </summary>
 /// <remarks>
 /// <para>bv, Buildvana SDK, and Buildvana.Runtime are released in lockstep and designed as a matched group;
-/// a version mismatch between the running bv and the pinned SDK produces silent behavior drift (e.g. hooks
+/// a version mismatch between the running bv and the SDK produces silent behavior drift (e.g. hooks
 /// deserializing configuration with a different Buildvana.Runtime than the bv that validated it). Commands
 /// whose registration declares <c>usesSdk</c> therefore refuse to run on a mismatch (see
 /// <see cref="EnsureSdkVersionMatch"/>), unless the check is skipped with <c>--skip-sdk-check</c>.</para>
-/// <para>Versions are compared by SemVer precedence, prerelease included (so <c>-preview</c> sorts before
-/// stable); build metadata never participates in comparisons and is never written to pins.</para>
+/// <para>Versions are compared by SemVer precedence; build metadata is never written to <c>global.json</c>,
+/// as it is not significant for versioning.</para>
 /// </remarks>
 internal sealed partial class SelfVersionService
 {
@@ -59,15 +60,15 @@ internal sealed partial class SelfVersionService
     /// <param name="reporter">The reporter to log to.</param>
     /// <param name="home">The provider of the home directory, where <c>global.json</c> and the tool manifest live.</param>
     /// <param name="config">The provider of the configuration file whose schema reference is rewritten.</param>
-    /// <param name="jsonHelper">The JSON helper used to read and rewrite pins.</param>
+    /// <param name="jsonHelper">The JSON helper used to read and rewrite versions.</param>
     /// <param name="processRunner">The process runner used to invoke <c>dotnet tool update</c>.</param>
     /// <param name="familyPins">The finder and stamper of the family pins declared in the repository's own files.</param>
     /// <param name="targetResolver">The picker of the version an update moves the repository to.</param>
     /// <param name="handoff">The runner of the target version, for an update whose target is not this bv.</param>
     /// <param name="ownVersion">The version of the running bv.</param>
-    /// <param name="handedOffFrom">The value of <see cref="SelfUpdateHandoff.FromEnvVar"/>, when this run is
-    /// one another bv handed off: the bv version the tool manifest pinned before that bv moved it, or an empty
-    /// string when the manifest had no bv entry. <see langword="null"/> when this run was not handed off.</param>
+    /// <param name="handedOffFrom">The value of the <see cref="SelfUpdateHandoff.FromEnvVar"/> environment variable,
+    /// or <see langword="null"/> when no other bv handed this run off. The value is the bv version that the tool
+    /// manifest had before the other bv changed it, or an empty string when the manifest had no bv entry.</param>
     public SelfVersionService(
         IReporter reporter,
         IHomeDirectoryProvider home,
@@ -113,42 +114,42 @@ internal sealed partial class SelfVersionService
     private string OwnVersionText => _ownVersion.ToNormalizedString();
 
     /// <summary>
-    /// Ensures that the repository's pinned Buildvana SDK version matches this bv's version.
+    /// Ensures that the repository's Buildvana SDK version matches this bv's version.
     /// </summary>
     /// <remarks>
-    /// The fix every failure suggests is <c>dotnet bv self-update --repair</c>, which moves every pin to the bv
-    /// version the tool manifest pins: the version a delegated run is, and the one the repository committed to.
-    /// A plain <c>bv self-update</c> would move the repository to the latest version instead.
+    /// The fix suggested for every failure is <c>dotnet bv self-update --repair</c>, which moves every
+    /// Buildvana version to the bv version of the tool manifest. A plain <c>bv self-update</c> would move
+    /// the repository to the latest version instead.
     /// </remarks>
     /// <exception cref="BuildFailedException">The check failed — e.g. <c>global.json</c> could not be read,
-    /// does not pin the SDK version, or pins a version different from this bv's; the message names the
+    /// has no Buildvana SDK version, or has a version different from this bv's; the message names the
     /// failure.</exception>
     public void EnsureSdkVersionMatch()
     {
-        const string fix = $"Run 'dotnet {ToolPackageId} self-update --repair' to move every Buildvana pin to the "
-            + $"{ToolPackageId} version the tool manifest pins, or pass --skip-sdk-check to skip this check.";
-        var (pin, missingReason) = ReadPin();
-        if (pin is null)
+        const string fix = $"Run 'dotnet {ToolPackageId} self-update --repair', or pass --skip-sdk-check to skip this check.";
+
+        var (version, missingReason) = ReadBuildvanaSdkVersion();
+        if (version is null)
         {
             throw new BuildFailedException(
                 $"SDK version check failed: {missingReason}. This bv is version {OwnVersionText}. {fix}");
         }
 
-        if (!NuGetVersion.TryParse(pin, out var pinnedVersion))
+        if (!NuGetVersion.TryParse(version, out var pinnedVersion))
         {
             throw new BuildFailedException(
-                $"SDK version check failed: the {SdkPackageId} version pinned in {GlobalJsonFileName} ('{pin}') is not a valid version. "
+                $"SDK version check failed: the {SdkPackageId} version in {GlobalJsonFileName} ('{version}') is not a valid version. "
                 + $"This bv is version {OwnVersionText}. {fix}");
         }
 
         if (!VersionComparer.VersionRelease.Equals(pinnedVersion, _ownVersion))
         {
             throw new BuildFailedException(
-                $"SDK version check failed: {GlobalJsonFileName} pins {SdkPackageId} {pinnedVersion.ToNormalizedString()}, "
+                $"SDK version check failed: {GlobalJsonFileName} has {SdkPackageId} {pinnedVersion.ToNormalizedString()}, "
                 + $"but this bv is version {OwnVersionText}. {fix}");
         }
 
-        _reporter.Detail($"SDK version check passed: {GlobalJsonFileName} pins {SdkPackageId} {pin}.");
+        _reporter.Detail($"SDK version check passed: {GlobalJsonFileName} has {SdkPackageId} {version}.");
     }
 
     /// <summary>
@@ -198,7 +199,7 @@ internal sealed partial class SelfVersionService
         var (target, targetDescription) = await _targetResolver
             .ResolveAsync(request, manifestPin, cancellationToken)
             .ConfigureAwait(false);
-        var (sdkPinText, _) = ReadPin();
+        var (sdkPinText, _) = ReadBuildvanaSdkVersion();
         NuGetVersion? sdkPin = null;
         if (sdkPinText is not null && NuGetVersion.TryParse(sdkPinText, out var parsedSdkPin))
         {
@@ -409,7 +410,7 @@ internal sealed partial class SelfVersionService
             return $"{SdkPackageId}: {targetText} ({GlobalJsonFileName}, unchanged)";
         }
 
-        WritePin(targetText);
+        WriteBuildvanaSdkVersion(targetText);
         return currentPinText is not null
             ? $"{SdkPackageId}: {currentPinText} -> {targetText} ({GlobalJsonFileName})"
             : $"{SdkPackageId}: {targetText} ({GlobalJsonFileName}, added)";
@@ -471,7 +472,7 @@ internal sealed partial class SelfVersionService
 
     // Reads the pinned SDK version from global.json. A null version comes with a reason phrase for messages;
     // note that the returned version, when present, is not guaranteed to parse as a NuGetVersion.
-    private (string? Version, string MissingReason) ReadPin()
+    private (string? Version, string MissingReason) ReadBuildvanaSdkVersion()
     {
         var path = GlobalJsonPath;
         if (!File.Exists(path))
@@ -491,18 +492,18 @@ internal sealed partial class SelfVersionService
             && pinValue.TryGetValue(out pin);
         return hasPin
             ? (pin, string.Empty)
-            : (null, $"{GlobalJsonFileName} does not pin a {SdkPackageId} version under '{MsbuildSdksPropertyName}'");
+            : (null, $"{GlobalJsonFileName} does not have a {SdkPackageId} version under '{MsbuildSdksPropertyName}'");
     }
 
     // Rewrites the global.json pin to the given version, creating the file, the msbuild-sdks section, or the
     // Buildvana.Sdk entry as needed.
-    private void WritePin(string version)
+    private void WriteBuildvanaSdkVersion(string version)
     {
         var path = GlobalJsonPath;
         if (!File.Exists(path))
         {
             CreateGlobalJson(path, version);
-            _reporter.Detail($"Created {GlobalJsonFileName}, pinning {SdkPackageId} {version}.");
+            _reporter.Detail($"Created {GlobalJsonFileName}, using {SdkPackageId} {version}.");
             return;
         }
 
@@ -512,7 +513,7 @@ internal sealed partial class SelfVersionService
             var section = new JsonObject { [SdkPackageId] = version };
             var inserted = _jsonHelper.InsertProperty(path, [], MsbuildSdksPropertyName, section);
             BuildFailedException.ThrowIfNot(inserted, $"{path} has a '{MsbuildSdksPropertyName}' property that is not an object.");
-            _reporter.Detail($"Added a '{MsbuildSdksPropertyName}' section to {GlobalJsonFileName}, pinning {SdkPackageId} {version}.");
+            _reporter.Detail($"Added a '{MsbuildSdksPropertyName}' section to {GlobalJsonFileName}, using {SdkPackageId} {version}.");
             return;
         }
 
@@ -520,11 +521,11 @@ internal sealed partial class SelfVersionService
         {
             var rewritten = _jsonHelper.RewriteStringValues(path, (propertyPath, _) => IsPinPath(propertyPath) ? version : null);
             BuildFailedException.ThrowIfNot(rewritten, $"{path} has a '{MsbuildSdksPropertyName}.{SdkPackageId}' property that is not a string.");
-            _reporter.Detail($"Updated {GlobalJsonFileName}: {SdkPackageId} pinned to {version}.");
+            _reporter.Detail($"Updated {GlobalJsonFileName}: used {SdkPackageId} version {version}.");
             return;
         }
 
         _ = _jsonHelper.InsertProperty(path, [MsbuildSdksPropertyName], SdkPackageId, JsonValue.Create(version));
-        _reporter.Detail($"Added a {SdkPackageId} {version} pin to {GlobalJsonFileName}.");
+        _reporter.Detail($"Added {SdkPackageId} {version} to {GlobalJsonFileName}.");
     }
 }

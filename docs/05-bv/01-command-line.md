@@ -210,7 +210,7 @@ Three cases follow:
   A `bv` that runs from the NuGet package cache, as `dotnet bv` and `dnx` run it, runs in place.
   Any other `bv`, such as a global tool at that version, delegates, so that the install of the manifest is the one that runs.
 
-An entry with no version, or with a version that does not parse, is reported with a warning and treated as no pin.
+An entry with no version, or with a version that does not parse, is reported with a warning and treated as a missing entry.
 A manifest that cannot be read is reported the same way.
 
 Three things keep the invoked `bv` in place:
@@ -243,7 +243,7 @@ The message is the same in every version.
 
 `bv`, Buildvana SDK, and `Buildvana.Runtime` are released together, and work as one matched group.
 A `bv` running against another version of Buildvana SDK disagrees with it in silence, on the shape of the hook args for example.
-A half-updated repository, or a newer global tool against an older pin, are the usual causes.
+A half-updated repository, or a newer global tool against an older `Buildvana.Sdk` version, are the usual causes.
 
 Before running, a command that uses Buildvana SDK checks that [`global.json`](../02-directory-structure.md#globaljson) pins `Buildvana.Sdk` at the version of the running `bv`.
 The [Commands](#commands) table says which commands check.
@@ -279,14 +279,14 @@ Add `--skip-delegation` to run the version you named.
 
 ### Bisecting a regression of Buildvana SDK
 
-To build a repository against another version of Buildvana SDK, edit the `Buildvana.Sdk` pin in `global.json`, and pass `--skip-sdk-check` to every `bv` command:
+To build a repository against another version of Buildvana SDK, edit the `Buildvana.Sdk` version in `global.json`, and pass `--skip-sdk-check` to every `bv` command:
 
 ```shell
 bv build --skip-sdk-check
 ```
 
 To move the whole repository to a version, `bv`, Buildvana SDK, and `Buildvana.Runtime` at once, run [`bv self-update`](05-commands/self-update.md) with `--to`.
-Add `--force` when the version is below the pins:
+Add `--force` when the version is below the ones the repository states:
 
 ```shell
 dotnet bv self-update --to 2.1.0 --force
@@ -297,13 +297,13 @@ dotnet bv self-update --to 2.1.0 --force
 ### The SDK version check fails
 
 ```text
-error: SDK version check failed: global.json pins Buildvana.Sdk 2.1.500-preview, but this bv is version 2.1.538-preview. Run 'dotnet bv self-update --repair' to move every Buildvana pin to the bv version the tool manifest pins, or pass --skip-sdk-check to skip this check.
+error: SDK version check failed: global.json has Buildvana.Sdk 2.1.500-preview, but this bv is version 2.1.538-preview. Run 'dotnet bv self-update --repair', or pass --skip-sdk-check to skip this check.
 ```
 
-The message names the pinned version and the running one.
+The message names the version in `global.json` and the running one.
 Three remedies exist:
 
-- When the repository is half updated, run `dotnet bv self-update --repair`, which pins every file to the version the tool manifest holds.
+- When the repository is half updated, run `dotnet bv self-update --repair`, which moves every version of Buildvana in the repository to the one the tool manifest holds.
 - When the invoked `bv` is the wrong one, run the right version with `dotnet bv <command>` or `dnx bv@<version> <command>`.
 - When the mismatch is deliberate, pass `--skip-sdk-check`.
 
