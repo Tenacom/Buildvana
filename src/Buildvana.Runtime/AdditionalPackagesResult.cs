@@ -7,7 +7,7 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// What a run of <c>bv dependencies</c> made of the pins of one additional package group.
+/// What a run of <c>bv dependencies</c> made of the versions of one additional package group.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record AdditionalPackagesResult
@@ -15,6 +15,6 @@ public sealed record AdditionalPackagesResult
     /// <summary>Gets the group's caption, as configuration states it.</summary>
     public required string Caption { get; init; }
 
-    /// <summary>Gets what the run made of the group's pins.</summary>
+    /// <summary>Gets what the run made of the group's versions.</summary>
     public required IReadOnlyList<DependencyResult> Results { get; init; }
 }

@@ -51,14 +51,14 @@ public sealed record PostUpdateHookArgs : HookArgs, IHookEvent
     /// </summary>
     public DependencyResult? NetSdk { get; init; }
 
-    /// <summary>Gets what the run made of the MSBuild project SDK pins.</summary>
+    /// <summary>Gets what the run made of the MSBuild project SDK versions.</summary>
     public required IReadOnlyList<DependencyResult> Sdks { get; init; }
 
-    /// <summary>Gets what the run made of the .NET local tool pins.</summary>
+    /// <summary>Gets what the run made of the .NET local tool versions.</summary>
     public required IReadOnlyList<DependencyResult> Tools { get; init; }
 
     /// <summary>
-    /// Gets what the run made of the package pins that belong to no additional group.
+    /// Gets what the run made of the package versions that belong to no additional group.
     /// </summary>
     public required IReadOnlyList<DependencyResult> Packages { get; init; }
 

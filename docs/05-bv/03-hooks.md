@@ -193,24 +193,24 @@ It carries the same `RuntimeInfo` section, plus:
 | -------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `Check`              | boolean        | Whether the run reports what it would do and changes nothing, as `--check` asks.                                                                 |
 | `NetSdk`             | object or null | What the run made of the .NET SDK baseline, or `null` when the scope was not selected or the repository pins none.                               |
-| `Sdks`               | array          | What the run made of the MSBuild project SDK pins.                                                                                               |
-| `Tools`              | array          | What the run made of the .NET local tool pins.                                                                                                   |
-| `Packages`           | array          | What the run made of the package pins that belong to no additional group.                                                                        |
+| `Sdks`               | array          | What the run made of the MSBuild project SDK versions.                                                                                           |
+| `Tools`              | array          | What the run made of the .NET local tool versions.                                                                                               |
+| `Packages`           | array          | What the run made of the package versions that belong to no additional group.                                                                    |
 | `AdditionalPackages` | array          | One entry per additional package group, in configuration order, each holding the `Caption` of the group and its `Results`.                       |
 | `Overrides`          | array          | The transitive overrides in effect, each holding `PackageId`, `DeclaringFile`, and `Version`, which is `null` for a promotion without a version. |
 
-Every one of those results, `NetSdk` included, states one pin:
+Every one of those results, `NetSdk` included, states one pin or one unmanaged version:
 
 | Member           | Type           | Content                                                                                                                     |
 | ---------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `Id`             | string or null | The package id, or `null` for the .NET SDK baseline, which has none.                                                        |
-| `DeclaringFile`  | string         | The path of the file that declares the pin, relative to the home directory, with forward slashes.                           |
-| `CurrentVersion` | string         | The pin as it stood before the invocation.                                                                                  |
-| `Target`         | string or null | The version the pin reached, or would reach in a check run, or `null` when there is none.                                   |
+| `DeclaringFile`  | string         | The path of the file that declares the version, relative to the home directory, with forward slashes.                       |
+| `CurrentVersion` | string         | The version as it stood before the invocation.                                                                              |
+| `Target`         | string or null | The version a pin reached, or would reach in a check run, or `null` when there is none.                                     |
 | `State`          | string         | One of `UpToDate`, `Updated`, `Disabled`, `Unmanaged`, `Skipped`, `Held`.                                                   |
 | `LatestStable`   | string or null | The highest stable version the sources have, or `null` when nothing was resolved.                                           |
 | `LatestPreview`  | string or null | The highest prerelease version the sources have above `LatestStable`, or `null` when there is none or nothing was resolved. |
-| `Policy`         | string         | The policy governing the pin, in policy-string syntax.                                                                      |
+| `Policy`         | string         | The policy that the configuration gives the version, in policy-string syntax.                                               |
 
 In the JSON file, member names are camelCase: `runtimeInfo.homeDirectory`, `release.semVer`.
 Dictionary keys and the names of enumeration values, such as the `State` of a result, are serialized as they are.

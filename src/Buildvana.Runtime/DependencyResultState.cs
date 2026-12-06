@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// What a run of <c>bv dependencies</c> made of one pin.
+/// What a run of <c>bv dependencies</c> made of one pin or one unmanaged version.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public enum DependencyResultState
@@ -23,7 +23,7 @@ public enum DependencyResultState
     /// <summary><c>bv dependencies</c> does not manage the version, and nothing was resolved.</summary>
     Unmanaged,
 
-    /// <summary>The invocation did not resolve the pin: an argument left it out, or the subcommand resolves nothing.</summary>
+    /// <summary>The invocation did not resolve the version: an argument left it out, or the subcommand resolves nothing.</summary>
     Skipped,
 
     /// <summary>Resolution found no version the policy allows.</summary>

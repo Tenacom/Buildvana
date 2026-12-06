@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// What a run of <c>bv dependencies</c> made of one pin, as the <c>deps/post-update</c> hook is told it.
+/// What a run of <c>bv dependencies</c> made of one pin or one unmanaged version, as the <c>deps/post-update</c> hook is told it.
 /// </summary>
 /// <remarks>
 /// <para>Versions travel as strings: this package's dependency closure is the base class library, which has
@@ -21,20 +21,20 @@ public sealed record DependencyResult
     public string? Id { get; init; }
 
     /// <summary>
-    /// Gets the path of the file that declares the pin, relative to the home directory, with forward slashes.
+    /// Gets the path of the file that declares the version, relative to the home directory, with forward slashes.
     /// </summary>
     public required string DeclaringFile { get; init; }
 
-    /// <summary>Gets the pin as it stood before the invocation.</summary>
+    /// <summary>Gets the version as it stood before the invocation.</summary>
     public required string CurrentVersion { get; init; }
 
     /// <summary>
-    /// Gets the version the pin reached, or would reach in a check run, or <see langword="null"/> when there
+    /// Gets the version a pin reached, or would reach in a check run, or <see langword="null"/> when there
     /// is none.
     /// </summary>
     public string? Target { get; init; }
 
-    /// <summary>Gets what the run made of the pin.</summary>
+    /// <summary>Gets what the run made of the version.</summary>
     public required DependencyResultState State { get; init; }
 
     /// <summary>
@@ -48,6 +48,6 @@ public sealed record DependencyResult
     /// </summary>
     public string? LatestPreview { get; init; }
 
-    /// <summary>Gets the policy that governs the pin, in policy-string syntax.</summary>
+    /// <summary>Gets the policy that the configuration gives the version, in policy-string syntax.</summary>
     public required string Policy { get; init; }
 }
