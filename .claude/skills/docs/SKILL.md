@@ -230,9 +230,9 @@ Run these before you present a page, and before you report a change.
 The test measures whether a reader can use the page. Run it at the end of "Write a page". Run it in "Change a page" when a rewritten section belongs to a tutorial, a guide, or a concept page.
 
 1. Start a fresh subagent of the general-purpose type.
-2. Give it the path of the page, and the questions of `x-questions`. For a tutorial or a guide, phrase each question as a task: "Which command do you run to update one package, and what does it print?"
+2. Give it the path of the page, the `x-reader` of the page, and the questions of `x-questions`. The page may take `x-reader` from a `_folder.yml`, which the subagent does not read. For a tutorial or a guide, phrase each question as a task: "Which command do you run to update one package, and what does it print?"
 3. Tell it to answer each question from the page, and from the pages under `docs/` that the page links. It quotes the lines it used. It answers "the page does not say" when that is the case. It reads no other file.
-4. Tell it to go through the page again, one sentence at a time, from the top. It lists every term and every fact that a sentence uses before the page has introduced it.
+4. Tell it to go through the page again, one sentence at a time, from the top. It lists every term and every fact that a sentence uses before the page has introduced it. It leaves out a term that `x-reader` says the reader knows.
 5. Put no fact about the subject in the prompt, and no expected answer.
 6. Compare each answer with what you know to be true.
 
@@ -240,6 +240,7 @@ The subagent has the whole page at once, as you do, and a reader has not. Step 4
 
 - A wrong answer is a finding. So is "the page does not say". So is an answer that needed another page for something this page should say.
 - Each term or fact that step 4 lists is a finding.
+- A matter that the page leaves to a planned page, behind a link, is no finding. Say so in the prompt, because the subagent finds no answer behind the link.
 - Fix the page, not the question. Then run the test again, with a new subagent.
 - Tell the user the result of the last run: each question, and whether its answer was right.
 - When the session cannot start a subagent, say that the test was not run.
