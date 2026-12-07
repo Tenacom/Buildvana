@@ -6,9 +6,10 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.SelfUpdate;
 
 /// <summary>
-/// The version <c>bv self-update</c> moves the repository to, as <see cref="SelfUpdateTargetResolver"/> picks it.
+/// Represents the target version of a <c>bv self-update</c> run, with a description of where it came from.
 /// </summary>
 /// <param name="Version">The target version.</param>
-/// <param name="Description">A clause stating the version and where it came from, such as
-/// <c>The version given with --to is 2.1.0</c>, for a message that has to say why the target is what it is.</param>
+/// <param name="Description">A clause that states the version and where it came from, such as
+/// <c>The version given with --to is 2.1.0</c>. A message starts with the clause when it has to say why the
+/// target version is what it is.</param>
 internal sealed record SelfUpdateTarget(NuGetVersion Version, string Description);

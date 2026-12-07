@@ -16,54 +16,53 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.SelfUpdate;
 
 /// <summary>
-/// Finds and stamps the family pins declared in the repository's own files: package items in MSBuild-syntax
-/// files (projects, shared props/targets files) and versioned <c>#:package</c>/<c>#:sdk</c> directives in
-/// file-based apps. The tool manifest, the <c>global.json</c> pin, and the configuration file's schema
-/// reference are <see cref="SelfVersionService"/>'s own targets, not this class's.
+/// Finds and updates the Buildvana versions that the MSBuild files and the file-based apps of the repository
+/// state.
 /// </summary>
 /// <remarks>
-/// <para>Discovery is textual, through the splice editors — never MSBuild evaluation, which would need the
-/// very SDK a self-update may be about to change. Files come from a gitignore-aware walk of the home
-/// directory (see <see cref="RepositoryFiles"/>), with the conventional build-output and dependency
-/// directories excluded on top, so build debris never contributes a pin.</para>
-/// <para>MSBuild items are read from files whose extension is <c>.props</c>, <c>.targets</c>, or any
-/// <c>proj</c>-suffixed form (<c>.csproj</c>, <c>.esproj</c>, ...), for the item types
-/// <c>PackageVersion</c>, <c>GlobalPackageReference</c>, and <c>PackageReference</c>, plus the item name of
-/// every additional pin group the configuration declares — a family pin declared under a repository's own
-/// item name is a family pin like any other, and lockstep does not admit exceptions; a
-/// <c>VersionOverride</c> is never read or stamped, family ids included — an override overrules a
-/// dependency update, and self-update is one, so whoever writes an override owns the version and its
-/// consequences, drift out of lockstep included. The summary does not mention what is not ours to move.
-/// Directives are read from <c>.cs</c> files within the
-/// file-based-app scope (<see cref="BuildvanaConfig.FileBasedApps"/>): reading every <c>.cs</c> file would
-/// make discovery cost scale with the whole source tree, and the declared scope keeps the summary an honest
-/// coverage check — a directive outside it is out of scope by the user's own statement. A versionless
-/// directive is a reference to a pin declared elsewhere, not a pin, and is not seen.</para>
-/// <para>The scope and the item names are read from the resolved configuration leniently: when the
-/// configuration cannot be read, discovery falls back to the built-in hooks scope and the built-in item
-/// types with a warning instead of failing — self-update is the tool that repairs a half-updated
-/// repository, so it must run on one whose configuration file predates it.</para>
+/// <para>The updater does not handle the Buildvana versions of the tool manifest and of
+/// <c>global.json</c>.</para>
+/// <para>The updater looks at every file under the home directory, except the files that Git ignores and the
+/// directories that a build writes, such as <c>bin</c> and <c>obj</c>.</para>
+/// <para>An MSBuild file is a file whose extension is <c>.props</c> or <c>.targets</c>, or ends with
+/// <c>proj</c>, as <c>.csproj</c> does. In an MSBuild file, the updater reads the items of the types
+/// <c>PackageVersion</c>, <c>GlobalPackageReference</c>, and <c>PackageReference</c>. It also reads the items
+/// of every group that <c>dependencies.additionalPackages</c> declares in <c>buildvana.jsonc</c>, by the item
+/// name of the group.</para>
+/// <para>The updater reads the <c>Version</c> of an item, and never its <c>VersionOverride</c>. A
+/// <c>VersionOverride</c> is a decision of its author for one project, so no update moves it.</para>
+/// <para>The updater does not evaluate an MSBuild file. A version that an item states as a property reference
+/// is therefore not a literal version, and the updater leaves it alone.</para>
+/// <para>The updater reads the file-based apps in the scope that <see cref="BuildvanaConfig.FileBasedApps"/>
+/// declares. In a file-based app, it reads the <c>#:package</c> and <c>#:sdk</c> directives that have a
+/// version. A directive without a version states no Buildvana version.</para>
+/// <para>When <c>buildvana.jsonc</c> cannot be read, the updater warns, and goes on with the built-in values.
+/// It then searches file-based apps under the hooks directory alone, and reads the item types named above
+/// alone. <c>bv self-update</c> is the command that repairs a half-updated repository, so it must run where
+/// the running bv cannot read <c>buildvana.jsonc</c>.</para>
 /// </remarks>
 internal sealed class BuildvanaVersionUpdater(
     IHomeDirectoryProvider home,
     Lazy<BuildvanaConfig> config,
     IReporter reporter)
 {
-    // Both the file-based-app scope and the item names come from the configuration, and reading it can warn.
-    // Reading it once is what keeps a repository whose configuration file cannot be read from being warned
-    // about twice in the same run.
+    // ResolveScope and ResolveItemTypes both read the configuration, and ResolveConfig warns when
+    // buildvana.jsonc cannot be read. The Lazy runs ResolveConfig once, so a run warns once.
     private readonly Lazy<BuildvanaConfig> _resolvedConfig = new(() => ResolveConfig(config, reporter));
 
     /// <summary>
-    /// Walks the home directory and returns every family pin found, in walk order.
+    /// Finds the Buildvana versions that the MSBuild files and the file-based apps of the repository state.
     /// </summary>
-    /// <returns>The pins found.</returns>
-    /// <exception cref="BuildFailedException">A directory or file could not be read.</exception>
+    /// <returns>The Buildvana versions, in the order of the walk of the home directory.</returns>
+    /// <exception cref="BuildFailedException">A directory or a file could not be read.</exception>
     public IReadOnlyList<BuildvanaVersion> FindVersions()
     {
         var scope = ResolveScope();
         var itemTypes = ResolveItemTypes();
         var versions = new List<BuildvanaVersion>();
+
+        // MsBuildPinEditor and AppDirectiveEditor read a file as text. An MSBuild evaluation would need
+        // Buildvana SDK at the version that the update may be about to change.
         foreach (var relativePath in RepositoryFiles.CreateFinder(home).GetFiles())
         {
             var path = home.GetFullPath(relativePath);
@@ -93,14 +92,19 @@ internal sealed class BuildvanaVersionUpdater(
     }
 
     /// <summary>
-    /// Stamps the target version into the repository's family pins and describes each given pin.
+    /// Moves the Buildvana versions of the given files to the target version, and describes what happened to
+    /// each given version.
     /// </summary>
-    /// <param name="versions">The pins discovered by <see cref="FindVersions"/>. They select the files to edit
-    /// and shape the summary; the rewrite itself re-reads each file and stamps every family pin found in it,
-    /// so a subset of a file's pins cannot be stamped alone.</param>
-    /// <param name="target">The version to stamp.</param>
-    /// <returns>One display line per given pin, in the order given: what changed, what was already at the
-    /// target version, and what was left alone because its version is not a literal.</returns>
+    /// <remarks>
+    /// <para>In each file that <paramref name="versions"/> names, the method updates every literal Buildvana
+    /// version, also one that <paramref name="versions"/> does not hold.</para>
+    /// </remarks>
+    /// <param name="versions">The Buildvana versions that <see cref="FindVersions"/> returned. They name the
+    /// files to update, and each of them gets a line of the result.</param>
+    /// <param name="target">The target version.</param>
+    /// <returns>One line per element of <paramref name="versions"/>, in the same order. A line says that the
+    /// version changed, that it was at the target version already, or that the method left it alone because it
+    /// is not a literal version.</returns>
     /// <exception cref="BuildFailedException">A file could not be read or written.</exception>
     public IReadOnlyList<string> UpdateVersions(IReadOnlyList<BuildvanaVersion> versions, NuGetVersion target)
     {
@@ -138,8 +142,8 @@ internal sealed class BuildvanaVersionUpdater(
         return isSharedFile || extension.EndsWith("proj", StringComparison.OrdinalIgnoreCase);
     }
 
-    // The version parses only when its trimmed text is a literal version: surrounding whitespace, allowed in
-    // a Version child element, is not part of the version.
+    // The text of a Version child element may have white space around the version, so the parse takes the
+    // trimmed text.
     private static BuildvanaVersion CreateVersion(string relativePath, string id, string versionText)
     {
         var version = NuGetVersion.TryParse(versionText.Trim(), out var parsed) ? parsed : null;
@@ -159,10 +163,9 @@ internal sealed class BuildvanaVersionUpdater(
             : $"{version.Id}: {version.Version.ToNormalizedString()} -> {targetText} ({version.RelativePath})";
     }
 
-    // A configuration file this bv cannot read degrades discovery to the built-in scope and item types
-    // instead of killing the update, since self-update is the tool that repairs the repository. The
-    // configuration problems themselves are reported by the post-update validation, so the warning here only
-    // names the degradation.
+    // The catch drops the message of the exception on purpose. SelfVersionService loads buildvana.jsonc again
+    // at the end of the update, and reports the problems of the file then. The warning here says only what the
+    // updater does without the configuration.
     private static BuildvanaConfig ResolveConfig(Lazy<BuildvanaConfig> config, IReporter reporter)
     {
         try
@@ -180,9 +183,8 @@ internal sealed class BuildvanaVersionUpdater(
 
     private FileBasedAppScope ResolveScope() => FileBasedAppScope.Parse(_resolvedConfig.Value.FileBasedApps);
 
-    // An additional pin group declares the item name its pins are written as, and a family pin written that
-    // way is a family pin like any other. Names are compared case-insensitively, as MSBuild compares item
-    // names, so a group that names a built-in type adds nothing.
+    // MSBuild compares item names without regard to case, and so does the comparison here. A group whose item
+    // name is a built-in type therefore adds nothing.
     private IReadOnlyList<string> ResolveItemTypes()
     {
         var groups = _resolvedConfig.Value.Dependencies.AdditionalPackages;

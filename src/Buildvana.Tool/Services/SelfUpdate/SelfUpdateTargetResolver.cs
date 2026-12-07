@@ -13,20 +13,23 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.SelfUpdate;
 
 /// <summary>
-/// Picks the version <c>bv self-update</c> moves the repository to.
+/// Picks the target version of a <c>bv self-update</c> run.
 /// </summary>
 /// <remarks>
-/// <para>The reference version is the bv version the tool manifest pins, or the running bv's own version when
-/// the manifest has no bv entry. Without an option naming the target, the target is the latest stable version
-/// the package sources list at or above the reference. When there is none and the reference is a prerelease,
-/// the target is the latest prerelease at or above the reference. Otherwise the target is the reference itself,
-/// and the update aligns the other pins to it. A stable pin therefore never moves to a prerelease by itself,
-/// and a prerelease pin moves to the first stable version that reaches it, newer prereleases notwithstanding.</para>
-/// <para><c>--preview</c> takes the latest listed version at or above the reference, prereleases included.
-/// <c>--repair</c> takes the manifest pin and asks no source. <c>--to</c> takes the version given and asks no
-/// source either: for those two, the <c>dotnet tool update</c> step of the update is the existence check.</para>
-/// <para>Only a listed version is a candidate. A delisted version is often a vulnerable one, and the sources
-/// are the one authority on that.</para>
+/// <para>The resolver starts from a reference version. The reference version is the bv version of the tool
+/// manifest, or the version of the running bv when the manifest has no bv entry.</para>
+/// <para>A candidate is a version of bv that the package sources list, at or above the reference version. The
+/// resolver never takes a version that a package source has delisted, because a delisted version is often a
+/// vulnerable one.</para>
+/// <para>When no option chooses the target version, the resolver picks the latest stable candidate. When no
+/// candidate is stable, and the reference version is a prerelease, it picks the latest candidate.</para>
+/// <para>A repository at a stable version therefore never moves to a prerelease by itself. A repository at a
+/// prerelease moves to the first stable version that reaches it, whatever newer prereleases exist.</para>
+/// <para>With <c>--preview</c>, the resolver picks the latest candidate, stable or prerelease.</para>
+/// <para>When these rules give no version, the target version is the reference version itself.</para>
+/// <para>Two options state the target version. <c>--repair</c> takes the bv version of the tool manifest, and
+/// <c>--to</c> takes the version that it gives. The resolver then asks no package source, and does not check
+/// that the version exists.</para>
 /// </remarks>
 internal sealed class SelfUpdateTargetResolver
 {
@@ -38,7 +41,7 @@ internal sealed class SelfUpdateTargetResolver
     /// <summary>
     /// Initializes a new instance of the <see cref="SelfUpdateTargetResolver"/> class.
     /// </summary>
-    /// <param name="versionSource">The package sources to ask about bv.</param>
+    /// <param name="versionSource">The package sources to ask for the versions of bv.</param>
     /// <param name="ownVersion">The version of the running bv.</param>
     public SelfUpdateTargetResolver(IPackageVersionSource versionSource, NuGetVersion ownVersion)
     {
@@ -49,15 +52,23 @@ internal sealed class SelfUpdateTargetResolver
     }
 
     /// <summary>
-    /// Picks the target version of an update.
+    /// Asynchronously picks the target version of an update.
     /// </summary>
-    /// <param name="request">What the invocation asks for.</param>
-    /// <param name="manifestEntry">What the tool manifest says about bv.</param>
-    /// <param name="cancellationToken">A token that, when signalled, abandons the lookup.</param>
-    /// <returns>The target version, with a clause saying where it came from.</returns>
-    /// <exception cref="BuildFailedException"><paramref name="request"/> asks for a repair and the manifest has
-    /// no bv entry, no package source is configured, no source knows bv, or a source could not be
-    /// reached.</exception>
+    /// <param name="request">The request of the invocation.</param>
+    /// <param name="manifestEntry">The bv entry of the tool manifest.</param>
+    /// <param name="cancellationToken">A token that, when signalled, cancels the lookup.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result is the target version, with a
+    /// clause that says where it came from.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para><paramref name="request"/> asks for a repair, and <paramref name="manifestEntry"/> has no
+    /// version.</para>
+    /// <para>- or -</para>
+    /// <para>No package source is configured.</para>
+    /// <para>- or -</para>
+    /// <para>No package source knows bv.</para>
+    /// <para>- or -</para>
+    /// <para>A package source could not be reached.</para>
+    /// </exception>
     public async Task<SelfUpdateTarget> ResolveAsync(
         SelfUpdateRequest request,
         BvManifestEntry manifestEntry,
@@ -96,21 +107,17 @@ internal sealed class SelfUpdateTargetResolver
         return new SelfUpdateTarget(reference, $"{origin} {referenceText}, and the package sources list nothing newer");
     }
 
-    // The default rule: the latest stable version first, and a prerelease only for a prerelease reference
-    // that no stable version has reached yet. The candidates are all at or above the reference, so the second
-    // pick only ever sees prereleases: a stable among them would have won the first.
+    // When `stable` is null, every candidate is a prerelease, so Highest(candidates) is the latest prerelease.
     private static NuGetVersion? HighestByDefault(NuGetVersion reference, IReadOnlyList<NuGetVersion> candidates)
     {
         var stable = Highest(candidates.Where(static version => !version.IsPrerelease));
         return stable ?? (reference.IsPrerelease ? Highest(candidates) : null);
     }
 
-    // Max returns null for an empty sequence of a reference type, which is exactly "no candidate".
+    // Enumerable.Max returns null for an empty sequence of a reference type.
     private static NuGetVersion? Highest(IEnumerable<NuGetVersion> versions)
         => versions.Max<NuGetVersion>(VersionComparer.VersionRelease);
 
-    // A source that knows nothing of bv is a misconfigured source, not a repository that is up to date:
-    // reporting "unchanged" would hide the misconfiguration behind a reassuring summary.
     private async Task<IReadOnlyList<NuGetVersion>> ReadCandidatesAsync(
         NuGetVersion reference,
         CancellationToken cancellationToken)
@@ -119,6 +126,9 @@ internal sealed class SelfUpdateTargetResolver
             _versionSource.Sources.Count == 0,
             $"No package source is configured, so {ToolPackageId} has nowhere to look its latest version up.");
         var catalog = await _versionSource.GetVersionsAsync(ToolPackageId, cancellationToken).ConfigureAwait(false);
+
+        // A package source that does not know bv is a misconfigured source. Without this failure, the target
+        // version would be the reference version, and the summary would say "unchanged".
         BuildFailedException.ThrowIf(
             catalog.Listed.Count == 0 && catalog.Unlisted.Count == 0,
             $"No configured package source knows {ToolPackageId}. Sources: {string.Join(", ", _versionSource.Sources)}.");

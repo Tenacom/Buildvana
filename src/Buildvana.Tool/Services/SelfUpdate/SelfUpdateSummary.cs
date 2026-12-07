@@ -6,16 +6,19 @@ using System.Collections.Generic;
 namespace Buildvana.Tool.Services.SelfUpdate;
 
 /// <summary>
-/// The per-target outcome of <see cref="SelfVersionService.UpdateRepositoryAsync"/>, one display line per
-/// target, for the <c>self-update</c> command to print as its deliverable.
+/// Represents the summary of an update that <see cref="SelfVersionService.UpdateRepositoryAsync"/> made, as the
+/// lines that <c>bv self-update</c> prints.
 /// </summary>
-/// <param name="ToolManifestLine">What happened to the bv pin in the tool manifest.</param>
-/// <param name="GlobalJsonLine">What happened to the Buildvana SDK pin in <c>global.json</c>.</param>
-/// <param name="OtherFileLines">What happened to each family pin declared in the repository's own files —
-/// one line per pin found, the unchanged and left-alone ones included, so the user can check that every
-/// intended pin was discovered. Empty when there is none.</param>
-/// <param name="ConfigFileLine">What happened to the configuration file's schema reference, or
-/// <see langword="null"/> when the repository has no configuration file.</param>
+/// <remarks>
+/// <para>Each line says what happened to one Buildvana version, or to the schema reference.</para>
+/// </remarks>
+/// <param name="ToolManifestLine">The line about the bv entry of the tool manifest.</param>
+/// <param name="GlobalJsonLine">The line about the Buildvana SDK version of <c>global.json</c>.</param>
+/// <param name="OtherFileLines">One line per Buildvana version that an MSBuild file or a file-based app states.
+/// The list includes the versions that the update did not change, so that the user can check that the update
+/// found every version. The list is empty when no such file states a Buildvana version.</param>
+/// <param name="ConfigFileLine">The line about the schema reference of <c>buildvana.jsonc</c>, or
+/// <see langword="null"/> when the repository has no <c>buildvana.jsonc</c>.</param>
 internal sealed record SelfUpdateSummary(
     string ToolManifestLine,
     string GlobalJsonLine,

@@ -22,18 +22,15 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.SelfUpdate;
 
 /// <summary>
-/// Compares bv's own version with the repository's Buildvana SDK version (the <c>Buildvana.Sdk</c> entry
-/// under <c>msbuild-sdks</c> in <c>global.json</c>), and updates the repository's Buildvana versions
-/// on request.
+/// Runs the SDK version check, and updates the Buildvana versions of the repository for <c>bv self-update</c>.
 /// </summary>
 /// <remarks>
-/// <para>bv, Buildvana SDK, and Buildvana.Runtime are released in lockstep and designed as a matched group;
-/// a version mismatch between the running bv and the SDK produces silent behavior drift (e.g. hooks
-/// deserializing configuration with a different Buildvana.Runtime than the bv that validated it). Commands
-/// whose registration declares <c>usesSdk</c> therefore refuse to run on a mismatch (see
-/// <see cref="EnsureSdkVersionMatch"/>), unless the check is skipped with <c>--skip-sdk-check</c>.</para>
-/// <para>Versions are compared by SemVer precedence; build metadata is never written to <c>global.json</c>,
-/// as it is not significant for versioning.</para>
+/// <para>The Buildvana packages are released together, at one version, and each is built to work with the
+/// others at that version. When the running bv and Buildvana SDK have different versions, a build can behave
+/// wrongly without a diagnostic. For example, a hook may read <c>buildvana.jsonc</c> with another
+/// Buildvana.Runtime than the one bv validated the file with.</para>
+/// <para>The service compares two versions by SemVer precedence, which ignores build metadata. It writes no
+/// build metadata to a file either.</para>
 /// </remarks>
 internal sealed partial class SelfVersionService
 {
@@ -58,17 +55,21 @@ internal sealed partial class SelfVersionService
     /// Initializes a new instance of the <see cref="SelfVersionService"/> class.
     /// </summary>
     /// <param name="reporter">The reporter to log to.</param>
-    /// <param name="home">The provider of the home directory, where <c>global.json</c> and the tool manifest live.</param>
-    /// <param name="config">The provider of the configuration file whose schema reference is rewritten.</param>
-    /// <param name="jsonHelper">The JSON helper used to read and rewrite versions.</param>
-    /// <param name="processRunner">The process runner used to invoke <c>dotnet tool update</c>.</param>
-    /// <param name="versionUpdater">The finder and stamper of the family pins declared in the repository's own files.</param>
-    /// <param name="targetResolver">The picker of the version an update moves the repository to.</param>
-    /// <param name="handoff">The runner of the target version, for an update whose target is not this bv.</param>
+    /// <param name="home">The provider of the home directory, which holds <c>global.json</c> and the tool
+    /// manifest.</param>
+    /// <param name="config">The provider of the path of <c>buildvana.jsonc</c>.</param>
+    /// <param name="jsonHelper">The JSON helper that reads and rewrites the JSON files.</param>
+    /// <param name="processRunner">The process runner that runs the .NET CLI.</param>
+    /// <param name="versionUpdater">The updater of the Buildvana versions that MSBuild files and file-based apps
+    /// state.</param>
+    /// <param name="targetResolver">The resolver that picks the target version of an update.</param>
+    /// <param name="handoff">The handoff to the target version, for an update whose target version is not the
+    /// version of the running bv.</param>
     /// <param name="ownVersion">The version of the running bv.</param>
     /// <param name="handedOffFrom">The value of the <see cref="SelfUpdateHandoff.FromEnvVar"/> environment variable,
-    /// or <see langword="null"/> when no other bv handed this run off. The value is the bv version that the tool
-    /// manifest had before the other bv changed it, or an empty string when the manifest had no bv entry.</param>
+    /// or <see langword="null"/> when the variable is not set. Another bv sets the variable when it hands a run
+    /// off to this one. The value is the bv version that the tool manifest had before the other bv changed it, or
+    /// an empty string when the manifest had no bv entry.</param>
     public SelfVersionService(
         IReporter reporter,
         IHomeDirectoryProvider home,
@@ -102,10 +103,10 @@ internal sealed partial class SelfVersionService
         _handedOffFrom = handedOffFrom;
     }
 
-    // The well-known shape of the configuration file's schema reference: the version segment between the
-    // repository slug and the schema path is the only part the update rewrites. Anything else is left alone.
-    // The dogfooding post-release hook (.buildvana/hooks/release/post-release.cs) applies the same expression to the
-    // same file when a release moves this repository's own self-references; keep the two copies identical.
+    // Matches the part of the schema reference of buildvana.jsonc that holds a version. The version is the
+    // segment between "Tenacom/Buildvana/" and "/schemas/", and the update replaces that segment alone.
+    // The hook .buildvana/hooks/release/post-release.cs applies the same expression to the buildvana.jsonc of
+    // this repository, at each release. Keep the two expressions identical.
     [GeneratedRegex("(Tenacom/Buildvana/)[^/]+(/schemas/)", RegexOptions.CultureInvariant)]
     private static partial Regex SchemaUrlRegex { get; }
 
@@ -114,18 +115,20 @@ internal sealed partial class SelfVersionService
     private string OwnVersionText => _ownVersion.ToNormalizedString();
 
     /// <summary>
-    /// Ensures that the repository's Buildvana SDK version matches this bv's version.
+    /// Runs the SDK version check, which fails unless <c>global.json</c> states Buildvana SDK at the version of the
+    /// running bv.
     /// </summary>
-    /// <remarks>
-    /// The fix suggested for every failure is <c>dotnet bv self-update --repair</c>, which moves every
-    /// Buildvana version to the bv version of the tool manifest. A plain <c>bv self-update</c> would move
-    /// the repository to the latest version instead.
-    /// </remarks>
-    /// <exception cref="BuildFailedException">The check failed — e.g. <c>global.json</c> could not be read,
-    /// has no Buildvana SDK version, or has a version different from this bv's; the message names the
-    /// failure.</exception>
+    /// <exception cref="BuildFailedException">
+    /// <para><c>global.json</c> does not exist, or could not be read.</para>
+    /// <para>- or -</para>
+    /// <para><c>global.json</c> has no Buildvana SDK version, or has one that is not a valid version.</para>
+    /// <para>- or -</para>
+    /// <para>The Buildvana SDK version of <c>global.json</c> is not the version of the running bv.</para>
+    /// </exception>
     public void EnsureSdkVersionMatch()
     {
+        // --repair moves every Buildvana version to the bv version of the tool manifest. Without --repair,
+        // `bv self-update` would move the repository to the latest version instead.
         const string fix = $"Run 'dotnet {ToolPackageId} self-update --repair', or pass --skip-sdk-check to skip this check.";
 
         var (version, missingReason) = ReadBuildvanaSdkVersion();
@@ -153,42 +156,47 @@ internal sealed partial class SelfVersionService
     }
 
     /// <summary>
-    /// Updates the repository's Buildvana pins — the bv entry in the tool manifest, the Buildvana SDK entry in
-    /// <c>global.json</c>, the family pins declared in the repository's own files, and the configuration
-    /// file's schema reference — to the target version <see cref="SelfUpdateTargetResolver"/> picks for
-    /// <paramref name="request"/>.
+    /// Asynchronously moves every Buildvana version of the repository to the target version that
+    /// <see cref="SelfUpdateTargetResolver"/> picks for <paramref name="request"/>.
     /// </summary>
     /// <remarks>
-    /// <para>The tool manifest is updated through <c>dotnet tool update</c> (or <c>dotnet tool install</c> when
-    /// there is no bv entry yet, after <c>dotnet new tool-manifest</c> when there is no manifest at all), which
-    /// also downloads the version so the next <c>dotnet bv</c> invocation can run it. The <c>global.json</c>
-    /// pin is rewritten in place, creating the file or the <c>msbuild-sdks</c> section as needed. Family pins found by
-    /// <see cref="BuildvanaVersionUpdater"/> — package items in MSBuild-syntax files, versioned directives in
-    /// file-based apps — are spliced in place, except those whose version is not a literal (a property
-    /// reference, a range, a floating version), which are reported and left alone. The configuration file's
-    /// schema reference is rewritten only when it matches the well-known
-    /// <c>Tenacom/Buildvana/&lt;version&gt;/schemas/</c> URL shape; afterwards the configuration file is
-    /// loaded against this bv's model, and any problems are reported as warnings — the file keeps working for
-    /// the commands that do not read it, and the user decides how to migrate it.</para>
-    /// <para>A target the request states, with <c>--to</c> or <c>--repair</c>, is not checked against any
-    /// source: the <c>dotnet tool update</c> step is the existence check. That step always runs, even when the
-    /// manifest already pins the target — a matching pin proves neither that the version is obtainable nor
-    /// that it is downloaded — and it runs before any file is written, so a version no configured source knows
-    /// fails the update with the repository untouched.</para>
-    /// <para>When an existing pin is newer than the target version, the update would be a downgrade and fails
-    /// unless the request allows one.</para>
-    /// <para>When the target version is not this bv's own, the steps after the tool manifest are handed to
-    /// the target version, through <see cref="SelfUpdateHandoff"/>: it knows its own configuration model and
-    /// its own family pin rules, and this bv may predate both. The result then carries the handed-off run's
-    /// exit code and no summary, because that run prints its own.</para>
+    /// <para>The method updates the bv entry of the tool manifest, the Buildvana SDK version of
+    /// <c>global.json</c>, the Buildvana versions that MSBuild files and file-based apps state, and the schema
+    /// reference of <c>buildvana.jsonc</c>. It creates the tool manifest and <c>global.json</c> when they are
+    /// missing, and adds a missing entry to either.</para>
+    /// <para>The method also downloads the target version of bv, so that the next <c>dotnet bv</c> can run it.
+    /// When no package source has the target version, the method throws before it changes any file.</para>
+    /// <para>The method leaves alone a Buildvana version that is not a literal, such as a property reference. It
+    /// also leaves alone a schema reference that does not contain
+    /// <c>Tenacom/Buildvana/&lt;version&gt;/schemas/</c>. The summary says so in both cases.</para>
+    /// <para>After the update, the method reports each problem that the running bv finds in
+    /// <c>buildvana.jsonc</c> as a warning.</para>
+    /// <para>When a Buildvana version of the repository is above the target version, the update would lower it.
+    /// The method then throws before it changes any file, unless <see cref="SelfUpdateRequest.Force"/> is
+    /// set.</para>
+    /// <para>When the target version is not the version of the running bv, the method updates the tool manifest
+    /// alone. The target version then makes the rest of the update, in a process of its own. The result holds
+    /// the exit code of that process and no summary, because that process prints its own.</para>
     /// </remarks>
-    /// <param name="request">What the invocation asks for: the target version, and whether a downgrade is allowed.</param>
+    /// <param name="request">The request of the invocation, which says how to choose the target version, and
+    /// whether the update may lower a version.</param>
     /// <param name="cancellationToken">A token that, when signalled, terminates the ongoing operation.</param>
-    /// <returns>The exit code of the run, and the per-target summary of what changed when this bv performed
-    /// the update itself.</returns>
-    /// <exception cref="BuildFailedException">The update failed — e.g. a file could not be read or written,
-    /// no target could be picked, <c>dotnet tool update</c> failed, or an existing pin is newer than the target
-    /// version and the request allows no downgrade; the message names the failure.</exception>
+    /// <returns>A task that represents the asynchronous operation. The task result holds the exit code of the
+    /// run, and the summary of the update when the running bv made it.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para>A file could not be read or written.</para>
+    /// <para>- or -</para>
+    /// <para>The home directory holds a tool manifest under <c>.config</c>.</para>
+    /// <para>- or -</para>
+    /// <para>The bv entry of the tool manifest has no version, or has one that is not a valid version.</para>
+    /// <para>- or -</para>
+    /// <para><see cref="SelfUpdateTargetResolver"/> could not pick a target version.</para>
+    /// <para>- or -</para>
+    /// <para>A Buildvana version of the repository is above the target version, and <paramref name="request"/>
+    /// does not allow a downgrade.</para>
+    /// <para>- or -</para>
+    /// <para>The .NET CLI failed, or did not create the tool manifest in the home directory.</para>
+    /// </exception>
     public async Task<SelfUpdateResult> UpdateRepositoryAsync(
         SelfUpdateRequest request,
         CancellationToken cancellationToken = default)
@@ -209,9 +217,10 @@ internal sealed partial class SelfVersionService
         var buildvanaVersions = _versionUpdater.FindVersions();
         EnsureNoUnforcedDowngrade(manifestEntry.Version, sdkVersion, buildvanaVersions, target, targetDescription, request.Force);
 
-        // Manifest first: pinning it spawns the dotnet CLI, the one step with an external actor, so a failure
-        // there leaves the repository untouched. A failed file write after it leaves the manifest already
-        // pinned — a state a rerun reports as "unchanged" while retrying the writes, so the window self-heals.
+        // The tool manifest goes first, because its step runs the .NET CLI, which asks the package sources for
+        // the target version. A failure there leaves every file as it was.
+        // When a later step fails, the manifest holds the target version already. The next run then reports the
+        // manifest as unchanged, and takes the later steps again.
         var toolManifestLine = await UpdateToolManifestAsync(manifestEntry, target, cancellationToken).ConfigureAwait(false);
         if (!VersionComparer.VersionRelease.Equals(target, _ownVersion))
         {
@@ -227,10 +236,9 @@ internal sealed partial class SelfVersionService
         return SelfUpdateResult.InPlace(new SelfUpdateSummary(toolManifestLine, globalJsonLine, otherFileLines, configFileLine));
     }
 
-    // The dotnet CLI reads the manifest with the same version parser bv uses, so an entry whose version bv
-    // cannot parse is an entry no `dotnet tool` verb can rewrite either — the CLI fails reading the manifest
-    // before it gets to the entry. The only way forward is fixing the file by hand, so say so up front instead
-    // of forwarding a confusing CLI error.
+    // The .NET CLI parses the version of an entry with NuGetVersion.TryParse, as ToolManifest.ReadBvEntry does.
+    // When that parse fails for the bv entry, the .NET CLI cannot read the tool manifest, so no `dotnet tool`
+    // command can replace the entry. This method then fails with a message that tells the user to fix the file.
     private static void EnsureUsableManifestEntry(BvManifestEntry manifestEntry)
     {
         if (!manifestEntry.HasEntry || manifestEntry.Version is not null)
@@ -256,23 +264,18 @@ internal sealed partial class SelfVersionService
             }
             """;
 
-        // Normalize to LF + a single trailing newline: a raw string literal carries the source file's own
-        // line endings, and the written file must not depend on how this file was checked out.
+        // A raw string literal has the line endings of its source file, which depend on the Git checkout.
+        // The written file has LF line endings and one trailing newline, whatever the checkout.
         UserFile.WriteAllText(path, content.ReplaceLineEndings("\n") + "\n");
     }
 
     private static bool IsSdkVersionPath(IReadOnlyList<string> propertyPath)
         => propertyPath is [MsbuildSdksPropertyName, SdkPackageId];
 
-    // The update never downgrades silently: a --to or --repair run in a repository whose pins went past the
-    // target, or a default run whose sources list nothing as new as the pins, must not roll the repository
-    // back. Pins are compared to the target version, and the message opens with the resolver's own account of
-    // where that version came from, then offers the two ways out: --to with a version every pin is at or
-    // below, or --force for the deliberate downgrade (e.g. bisecting a regression). The guard covers every
-    // version pin the update can parse: the tool manifest, global.json, and the literal-versioned family pins.
-    // What it skips cannot trip it by construction: the $schema reference is cosmetic metadata, and a
-    // non-literal family pin is never stamped. When any covered pin is newer the update throws right here,
-    // before anything is touched.
+    // Throws when a Buildvana version of the repository is above the target version, unless `force` is set.
+    // A version that is not a literal is not compared, because the update leaves it alone. The schema reference
+    // of buildvana.jsonc is not compared either, because it selects no package.
+    // The message starts with `targetDescription`, which says where the target version came from.
     private static void EnsureNoUnforcedDowngrade(
         NuGetVersion? manifestVersion,
         NuGetVersion? sdkVersion,
@@ -311,7 +314,6 @@ internal sealed partial class SelfVersionService
             return;
         }
 
-        // Oxford-comma list from three phrases on: two read fine joined bare, five joined with "and" do not.
         var offenders = newerVersions.Count <= 2
             ? string.Join(" and ", newerVersions)
             : $"{string.Join(", ", newerVersions.GetRange(0, newerVersions.Count - 1))}, and {newerVersions[^1]}";
@@ -321,20 +323,11 @@ internal sealed partial class SelfVersionService
             + $"or pass --force to downgrade to {targetText}.");
     }
 
-    // Pins the target version in the tool manifest through the dotnet CLI, which rewrites the manifest and
-    // downloads the version in one go — hand-editing the manifest would leave the pin unrestored. The choice
-    // between update and install is keyed on entry presence, mirroring the CLI's own contract: update rewrites
-    // an existing entry, and install adds one. (An entry with an unusable version never reaches this point;
-    // EnsureUsableManifestEntry rejects it up front. An entry is therefore present exactly when it has a version,
-    // and the code tests the version.) The manifest itself is created with `dotnet new
-    // tool-manifest`, in the home directory, when there is none. Left to `dotnet tool install`, the CLI picks
-    // the directory by its own markers — a `.git` directory anywhere above, then a solution file — which can be
-    // an ancestor of the home directory. --tool-manifest names the file for the same reason. The template writes
-    // the file in the working directory from the .NET SDK 10 on, and the check after the run is there in case a
-    // later SDK writes elsewhere: the CLI would fail on the --tool-manifest path and leave a file bv refuses.
-    // The CLI runs even when the manifest already pins the target: self-update is delegation-exempt, so the
-    // pinned version need not be the one running, or even be present on the machine — and with --to this run
-    // is the promised existence check. The dotnet CLI takes an already-pinned version in stride.
+    // Updates the tool manifest through the .NET CLI, which also downloads the target version. An edit of the
+    // file alone would not download it.
+    // The .NET CLI runs also when the manifest holds the target version already. `bv self-update` is exempt from
+    // delegation, so the running bv need not be the bv version of the manifest, and the machine may not have
+    // that version. With --to and --repair, this run is also the one check that the target version exists.
     private async Task<string> UpdateToolManifestAsync(
         BvManifestEntry manifestEntry,
         NuGetVersion target,
@@ -344,12 +337,17 @@ internal sealed partial class SelfVersionService
         var currentVersion = manifestEntry.Version;
         var isUnchanged = currentVersion is not null && VersionComparer.VersionRelease.Equals(currentVersion, target);
 
-        // The dotnet CLI has a downgrade guard of its own: `tool update` refuses to move a tool to a lower
-        // version unless --allow-downgrade is passed. A downgrade only reaches this point forced (see
-        // EnsureNoUnforcedDowngrade), so pass the flag exactly when bv has itself authorized the downgrade,
-        // leaving the CLI's guard armed on every other path.
+        // `dotnet tool update` refuses to lower the version of a tool without --allow-downgrade.
+        // EnsureNoUnforcedDowngrade has thrown already for a downgrade without --force, so the user asked for
+        // every downgrade that reaches this point.
         var isDowngrade = currentVersion is not null && VersionComparer.VersionRelease.Compare(currentVersion, target) > 0;
         var manifestPath = _home.GetFullPath(ToolManifest.FileName);
+
+        // Without a manifest, `dotnet tool install` creates one in a directory of its choice. It looks for a
+        // `.git` directory in the directories above, then for a solution file, so it can pick a parent of the
+        // home directory. `dotnet new tool-manifest` creates the file in the working directory, from the
+        // .NET SDK 10 on. The check after the run is for an SDK that creates the file elsewhere, as the SDKs
+        // before version 10 did under `.config`.
         if (!File.Exists(manifestPath))
         {
             await RunDotNetAsync(["new", "tool-manifest"], cancellationToken).ConfigureAwait(false);
@@ -360,6 +358,10 @@ internal sealed partial class SelfVersionService
             }
         }
 
+        // `tool update` replaces an entry, and `tool install` adds one. EnsureUsableManifestEntry has rejected an
+        // entry without a valid version, so a null `currentVersion` means that the manifest has no bv entry.
+        // --tool-manifest names the file, so that the .NET CLI does not look for a manifest above the home
+        // directory.
         string[] args = isDowngrade ? ["tool", "update", ToolPackageId, "--version", targetText, "--allow-downgrade"]
             : currentVersion is not null ? ["tool", "update", ToolPackageId, "--version", targetText]
             : ["tool", "install", ToolPackageId, "--version", targetText];
@@ -369,9 +371,10 @@ internal sealed partial class SelfVersionService
             : $"{ToolPackageId}: {currentVersion.ToNormalizedString()} -> {targetText} (tool manifest)";
     }
 
-    // A handed-off run finds the manifest already at the target, because the bv that handed off moved it
-    // there: the summary line reports that move, from the pin that bv found, instead of "unchanged". An
-    // empty value says the manifest had no bv entry, and a value that is not a version is ignored.
+    // In a handed-off run, the tool manifest holds the target version already, because the bv that handed the
+    // run off moved it. `_handedOffFrom` holds the version that the manifest had before, so the line reports
+    // the move that the other bv made. An empty value means that the manifest had no bv entry. A value that is
+    // not a version gives the "unchanged" line.
     private string ManifestLineWhenUnchanged(NuGetVersion target)
     {
         var targetText = target.ToNormalizedString();
@@ -416,9 +419,6 @@ internal sealed partial class SelfVersionService
             : $"{SdkPackageId}: {targetText} ({GlobalJsonFileName}, added)";
     }
 
-    // Rewrites the version segment of the configuration file's $schema URL in place, when the URL has the
-    // well-known shape; a hand-rolled or absent reference is reported, not touched. Runs on whichever candidate
-    // the home directory holds; no file at all means nothing to update or validate.
     private string? UpdateConfigSchemaReference(NuGetVersion target)
     {
         var path = _config.Path;
@@ -449,11 +449,10 @@ internal sealed partial class SelfVersionService
         return line;
     }
 
-    // The configuration file's content may predate this bv's model; loading it with this version's validating
-    // loader turns the drift into actionable diagnostics. Problems are warnings, not errors: the file keeps
-    // working for the commands that do not read it, and the user decides how to migrate it.
-    // The file has just been rewritten, so this reads it afresh rather than through the provider, whose parse
-    // (if a command in this run asked for one) predates the rewrite.
+    // The content of buildvana.jsonc may predate the configuration model of the running bv, so the load can
+    // fail. A failure is a warning here, because the user decides how to migrate the file.
+    // The load does not go through `_config`. The provider may hold a parse of the file from before the update
+    // rewrote the schema reference.
     private void ReportConfigValidationProblems(string path, string fileName)
     {
         try
@@ -470,8 +469,8 @@ internal sealed partial class SelfVersionService
         }
     }
 
-    // Reads the pinned SDK version from global.json. A null version comes with a reason phrase for messages;
-    // note that the returned version, when present, is not guaranteed to parse as a NuGetVersion.
+    // A null Version comes with a MissingReason, which is a clause for a message. A Version that is not null
+    // may still be an invalid version.
     private (string? Version, string MissingReason) ReadBuildvanaSdkVersion()
     {
         var path = GlobalJsonPath;
@@ -495,8 +494,6 @@ internal sealed partial class SelfVersionService
             : (null, $"{GlobalJsonFileName} does not have a {SdkPackageId} version under '{MsbuildSdksPropertyName}'");
     }
 
-    // Rewrites the global.json pin to the given version, creating the file, the msbuild-sdks section, or the
-    // Buildvana.Sdk entry as needed.
     private void WriteBuildvanaSdkVersion(string version)
     {
         var path = GlobalJsonPath;
@@ -520,7 +517,9 @@ internal sealed partial class SelfVersionService
         if (sdks.ContainsKey(SdkPackageId))
         {
             var rewritten = _jsonHelper.RewriteStringValues(path, (propertyPath, _) => IsSdkVersionPath(propertyPath) ? version : null);
-            BuildFailedException.ThrowIfNot(rewritten, $"{path} has a '{MsbuildSdksPropertyName}.{SdkPackageId}' property that is not a string.");
+            BuildFailedException.ThrowIfNot(
+                rewritten,
+                $"{path} has a '{MsbuildSdksPropertyName}.{SdkPackageId}' property that is not a string.");
             _reporter.Detail($"Updated {GlobalJsonFileName}: used {SdkPackageId} version {version}.");
             return;
         }

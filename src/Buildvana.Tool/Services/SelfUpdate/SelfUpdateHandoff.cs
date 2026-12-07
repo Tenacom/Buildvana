@@ -17,27 +17,24 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.SelfUpdate;
 
 /// <summary>
-/// Hands the rest of a <c>bv self-update</c> run to the target version, once the tool manifest pins it.
+/// Hands the rest of a <c>bv self-update</c> run off to the target version.
 /// </summary>
 /// <remarks>
-/// <para>The target version knows its own configuration model and its own family pin rules, so it is the one
-/// that updates <c>global.json</c>, the family pins, and the schema reference. The handed-off run is
-/// <c>dotnet tool run bv -- &lt;global options&gt; --nologo self-update --to &lt;target&gt;</c>, plus
-/// <c>--force</c> when this run had it, in the home directory, with inherited standard streams. Its target
-/// equals its own version, so it runs in place and never hands off again. Only <c>--to</c> and
-/// <c>--force</c> cross the handoff, so a target that predates the other options still accepts the command
-/// line.</para>
-/// <para><c>--nologo</c> is always passed: this run printed the logo already, and the line this class reports
-/// names the version that takes over.</para>
-/// <para>The previous bv pin travels in <see cref="FromEnvVar"/>, so that the handed-off run reports the
-/// manifest move it did not make itself. A target that predates the variable ignores it.</para>
+/// <para>The target version has its own configuration model and its own rules for finding Buildvana versions,
+/// and the running bv may predate both. The running bv therefore updates the tool manifest alone, and the
+/// target version makes the rest of the update.</para>
 /// </remarks>
 internal sealed class SelfUpdateHandoff
 {
     /// <summary>
-    /// The environment variable set on the handed-off run, carrying the bv version the tool manifest pinned
-    /// before this run moved it. Its value is empty when the manifest had no bv entry.
+    /// Represents the name of the environment variable that the handed-off run gets. Its value is the bv version
+    /// that the tool manifest had before the running bv moved it, or an empty string when the manifest had no bv
+    /// entry.
     /// </summary>
+    /// <remarks>
+    /// <para>The summary of the handed-off run reports that move from the value, because the run did not make
+    /// the move itself.</para>
+    /// </remarks>
     public const string FromEnvVar = "BV_SELF_UPDATE_FROM";
 
     private const string NologoOption = "--nologo";
@@ -51,9 +48,10 @@ internal sealed class SelfUpdateHandoff
     /// Initializes a new instance of the <see cref="SelfUpdateHandoff"/> class.
     /// </summary>
     /// <param name="reporter">The reporter to log to.</param>
-    /// <param name="home">The provider of the home directory, where the handed-off run runs.</param>
-    /// <param name="processRunner">The process runner used to run the target version.</param>
-    /// <param name="globalOptions">The global options of this run, as command-line tokens, to forward.</param>
+    /// <param name="home">The provider of the home directory, where the handed-off run starts.</param>
+    /// <param name="processRunner">The process runner that runs the target version.</param>
+    /// <param name="globalOptions">The global options of the running bv, as command-line tokens. The handed-off
+    /// run gets them too.</param>
     public SelfUpdateHandoff(
         IReporter reporter,
         IHomeDirectoryProvider home,
@@ -71,14 +69,21 @@ internal sealed class SelfUpdateHandoff
     }
 
     /// <summary>
-    /// Runs <c>bv self-update</c> on the target version, which the tool manifest pins by now.
+    /// Asynchronously runs <c>bv self-update</c> on the target version, in the home directory, with the standard
+    /// streams of the running bv.
     /// </summary>
+    /// <remarks>
+    /// <para>The tool manifest must hold the target version already, because <c>dotnet tool run</c> runs the bv
+    /// version of the tool manifest.</para>
+    /// </remarks>
     /// <param name="target">The target version.</param>
-    /// <param name="force">Whether this run allowed a downgrade.</param>
-    /// <param name="previousVersion">The bv version the manifest pinned before this run, or <see langword="null"/>
-    /// when it had no bv entry.</param>
+    /// <param name="force"><see langword="true"/> to pass <c>--force</c> to the handed-off run; otherwise,
+    /// <see langword="false"/>.</param>
+    /// <param name="previousVersion">The bv version that the tool manifest had before the running bv moved it, or
+    /// <see langword="null"/> when the manifest had no bv entry.</param>
     /// <param name="cancellationToken">A token that, when signalled, kills the handed-off run.</param>
-    /// <returns>The exit code of the handed-off run.</returns>
+    /// <returns>A task that represents the asynchronous operation. The task result is the exit code of the
+    /// handed-off run.</returns>
     /// <exception cref="BuildFailedException">The handed-off run could not be started.</exception>
     public Task<int> RunAsync(
         NuGetVersion target,
@@ -90,6 +95,10 @@ internal sealed class SelfUpdateHandoff
         var targetText = target.ToNormalizedString();
         _reporter.Notice($"Handing off to {ToolManifest.BvPackageId} {targetText}, now pinned in this repository's tool manifest.");
 
+        // The running bv has printed the logo already, so the handed-off run always gets --nologo.
+        // Of the options of `self-update`, it gets --to and --force alone. A target version that predates the
+        // other options then accepts the command line. The handed-off run gets its own version with --to, so
+        // it does not hand off again.
         var hasNologo = _globalOptions.Any(static token => string.Equals(token, NologoOption, StringComparison.OrdinalIgnoreCase));
         IEnumerable<string> globalOptions = hasNologo ? _globalOptions : [.. _globalOptions, NologoOption];
         IEnumerable<string> options = force ? ["--to", targetText, "--force"] : ["--to", targetText];
