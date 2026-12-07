@@ -24,9 +24,9 @@ One name per thing, in every kind of prose: documentation, chat, commit messages
 | The commands `clean`, `restore`, `build`, `test`, and `pack`, which run in that order              | build pipeline      | build commands, pipeline commands                  |
 | The arguments after `--` that `bv restore`, `bv build`, `bv test`, or `bv pack` passes to `dotnet` | forwarded arguments | pass-through arguments, extra arguments            |
 | A `dotnet-tools.json` file, the .NET local tool manifest                                           | tool manifest       | the manifest, local tool manifest                  |
-| Running an invocation through the `bv` version that `dotnet-tools.json` pins                       | delegation          |                                                    |
-| The `bv` version that `dotnet-tools.json` pins                                                     | pinned `bv`         | the manifest version, the local `bv`               |
-| The check that `global.json` pins Buildvana SDK at the version of the running `bv`                 | SDK version check   | version check, SDK check                           |
+| Running an invocation through the local `bv`                                                       | delegation          |                                                    |
+| The `bv` that the tool manifest has an entry for, a .NET local tool                                | local `bv`          | pinned `bv`, the manifest version                  |
+| The check that `global.json` has Buildvana SDK at the version of the running `bv`                  | SDK version check   | version check, SDK check                           |
 | A single version of a dependency, written out literally, that `bv dependencies` manages            | pin                 | managed pin                                        |
 | A version that `bv dependencies` does not manage, such as a version range                          | unmanaged version   | unmanaged pin                                      |
 | `bv`, `Buildvana.Sdk`, or `Buildvana.Runtime`                                                      | Buildvana package   | family package, family member                      |
@@ -48,5 +48,16 @@ One name per thing, in every kind of prose: documentation, chat, commit messages
 The CI platforms are GitHub Actions, GitLab CI, Gitea Actions, Forgejo Actions, Generic CI, and Local.
 
 A Buildvana version is not a pin, because `bv dependencies` does not manage it. `bv self-update` moves every Buildvana version of a repository at once. Write "version of Buildvana" where that order suits the sentence better.
+
+Do not write the verb "to pin" about a dependency, and do not write "pinned". "Pin" is a noun here. In common use, the verb covers every version that a file fixes, an unmanaged version and a Buildvana version included. A reader who meets "the pinned version" of such a dependency takes it for a pin.
+
+Another verb says what a file does, and the object of the verb decides which one:
+
+- When the object is a package, with or without its version, the file "has" it. Example: "the tool manifest has `bv` 2.1.42-preview".
+- When the object is a version alone, the file "states" it. Example: "the version that `global.json` states for Buildvana SDK".
+
+The tool manifest and `global.json` may also "have an entry for" a package. An MSBuild file has an item, and a file-based app has a directive, so "entry" does not fit them.
+
+"Transitive pinning" stays, because it is the name NuGet gives to a feature.
 
 `buildvana.jsonc` stands for either spelling because the name reminds the reader that comments and trailing commas are accepted. The page about the configuration file says that `buildvana.json` is accepted too.
