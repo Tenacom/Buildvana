@@ -5,3 +5,12 @@ x-type: guide
 ---
 
 Coming soon.
+
+<!-- TODO: Propose the `x-questions` of this page from these tasks of the reader:
+- see the pins;
+- update everything, one package, or one scope;
+- see what an update would change;
+- set or lower a version by hand;
+- fail a CI run on a stale pin;
+- remove an unused pin.
+-->
