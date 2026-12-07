@@ -19,7 +19,7 @@ internal sealed class SelfUpdateTargetResolverTests
         var source = new FakePackageVersionSource().Knows("bv", ["2.1.45-preview"]);
         var request = new SelfUpdateRequest { To = NuGetVersion.Parse("2.1.43-preview") };
 
-        var target = await Resolve(source, request, Pin("2.1.41-preview")).ConfigureAwait(false);
+        var target = await Resolve(source, request, Entry("2.1.41-preview")).ConfigureAwait(false);
 
         await Assert.That(target.Version).IsEqualTo(NuGetVersion.Parse("2.1.43-preview"));
         await Assert.That(target.Description).Contains("--to");
@@ -28,12 +28,12 @@ internal sealed class SelfUpdateTargetResolverTests
     }
 
     [Test]
-    public async Task Resolve_WithRepair_TakesTheManifestPin_AndAsksNoSource()
+    public async Task Resolve_WithRepair_TakesTheBvVersionOfTheManifest_AndAsksNoSource()
     {
         var source = new FakePackageVersionSource().Knows("bv", ["2.1.45-preview"]);
         var request = new SelfUpdateRequest { Repair = true };
 
-        var target = await Resolve(source, request, Pin("2.1.43-preview")).ConfigureAwait(false);
+        var target = await Resolve(source, request, Entry("2.1.43-preview")).ConfigureAwait(false);
 
         await Assert.That(target.Version).IsEqualTo(NuGetVersion.Parse("2.1.43-preview"));
         await Assert.That(target.Description).Contains("tool manifest");
@@ -58,11 +58,11 @@ internal sealed class SelfUpdateTargetResolverTests
 
     // The default rule: the latest stable at or above the pin wins, however many prereleases sit above it.
     [Test]
-    public async Task Resolve_ByDefault_WithPrereleasePin_TakesTheLatestStableAtOrAboveIt()
+    public async Task Resolve_ByDefault_WithPrereleaseReference_TakesTheLatestStableAtOrAboveIt()
     {
         var source = new FakePackageVersionSource().Knows("bv", ["2.1.10", "2.2.1-preview", "2.2.7", "2.3.1-preview"]);
 
-        var target = await Resolve(source, SelfUpdateRequest.Default, Pin("2.2.1-preview")).ConfigureAwait(false);
+        var target = await Resolve(source, SelfUpdateRequest.Default, Entry("2.2.1-preview")).ConfigureAwait(false);
 
         await Assert.That(target.Version).IsEqualTo(NuGetVersion.Parse("2.2.7"));
         await Assert.That(target.Description).IsEqualTo("The latest bv on the package sources is 2.2.7");
@@ -70,32 +70,32 @@ internal sealed class SelfUpdateTargetResolverTests
     }
 
     [Test]
-    public async Task Resolve_ByDefault_WithPrereleasePin_AndNoStableAtOrAboveIt_TakesTheLatestPrerelease()
+    public async Task Resolve_ByDefault_WithPrereleaseReference_AndNoStableAtOrAboveIt_TakesTheLatestPrerelease()
     {
         var source = new FakePackageVersionSource().Knows("bv", ["2.1.10", "2.2.1-preview", "2.2.4-preview", "2.3.1-preview"]);
 
-        var target = await Resolve(source, SelfUpdateRequest.Default, Pin("2.2.1-preview")).ConfigureAwait(false);
+        var target = await Resolve(source, SelfUpdateRequest.Default, Entry("2.2.1-preview")).ConfigureAwait(false);
 
         await Assert.That(target.Version).IsEqualTo(NuGetVersion.Parse("2.3.1-preview"));
     }
 
     [Test]
-    public async Task Resolve_ByDefault_WithStablePin_TakesTheLatestStable()
+    public async Task Resolve_ByDefault_WithStableReference_TakesTheLatestStable()
     {
         var source = new FakePackageVersionSource().Knows("bv", ["2.1.8", "2.1.10", "2.2.5-preview"]);
 
-        var target = await Resolve(source, SelfUpdateRequest.Default, Pin("2.1.8")).ConfigureAwait(false);
+        var target = await Resolve(source, SelfUpdateRequest.Default, Entry("2.1.8")).ConfigureAwait(false);
 
         await Assert.That(target.Version).IsEqualTo(NuGetVersion.Parse("2.1.10"));
     }
 
     // A stable pin never moves to a prerelease by itself: that takes --preview.
     [Test]
-    public async Task Resolve_ByDefault_WithStablePin_AndOnlyPrereleasesAboveIt_StaysOnThePin()
+    public async Task Resolve_ByDefault_WithStableReference_AndOnlyPrereleasesAboveIt_StaysOnIt()
     {
         var source = new FakePackageVersionSource().Knows("bv", ["2.1.8", "2.2.5-preview"]);
 
-        var target = await Resolve(source, SelfUpdateRequest.Default, Pin("2.1.8")).ConfigureAwait(false);
+        var target = await Resolve(source, SelfUpdateRequest.Default, Entry("2.1.8")).ConfigureAwait(false);
 
         await Assert.That(target.Version).IsEqualTo(NuGetVersion.Parse("2.1.8"));
         await Assert.That(target.Description).IsEqualTo("The latest bv on the package sources is 2.1.8");
@@ -104,11 +104,11 @@ internal sealed class SelfUpdateTargetResolverTests
     // A pin above everything the sources list is a repository ahead of its sources, not a downgrade: the
     // pin stays, and the description says why.
     [Test]
-    public async Task Resolve_ByDefault_WithPinAboveEveryListedVersion_StaysOnThePin()
+    public async Task Resolve_ByDefault_WithReferenceAboveEveryListedVersion_StaysOnIt()
     {
         var source = new FakePackageVersionSource().Knows("bv", ["2.1.10", "2.2.7"]);
 
-        var target = await Resolve(source, SelfUpdateRequest.Default, Pin("2.3.0-preview")).ConfigureAwait(false);
+        var target = await Resolve(source, SelfUpdateRequest.Default, Entry("2.3.0-preview")).ConfigureAwait(false);
 
         await Assert.That(target.Version).IsEqualTo(NuGetVersion.Parse("2.3.0-preview"));
         await Assert.That(target.Description)
@@ -143,18 +143,18 @@ internal sealed class SelfUpdateTargetResolverTests
     {
         var source = new FakePackageVersionSource().Knows("bv", ["2.1.8"], ["2.1.9"]);
 
-        var target = await Resolve(source, SelfUpdateRequest.Default, Pin("2.1.8")).ConfigureAwait(false);
+        var target = await Resolve(source, SelfUpdateRequest.Default, Entry("2.1.8")).ConfigureAwait(false);
 
         await Assert.That(target.Version).IsEqualTo(NuGetVersion.Parse("2.1.8"));
     }
 
     [Test]
-    public async Task Resolve_WithPreview_WithPrereleasePin_TakesTheLatestVersionOfAll()
+    public async Task Resolve_WithPreview_WithPrereleaseReference_TakesTheLatestVersionOfAll()
     {
         var source = new FakePackageVersionSource().Knows("bv", ["2.2.1-preview", "2.2.7", "2.3.1-preview"]);
         var request = new SelfUpdateRequest { Preview = true };
 
-        var target = await Resolve(source, request, Pin("2.2.1-preview")).ConfigureAwait(false);
+        var target = await Resolve(source, request, Entry("2.2.1-preview")).ConfigureAwait(false);
 
         await Assert.That(target.Version).IsEqualTo(NuGetVersion.Parse("2.3.1-preview"));
         await Assert.That(target.Description)
@@ -162,23 +162,23 @@ internal sealed class SelfUpdateTargetResolverTests
     }
 
     [Test]
-    public async Task Resolve_WithPreview_WithStablePin_MovesToAPrerelease()
+    public async Task Resolve_WithPreview_WithStableReference_MovesToAPrerelease()
     {
         var source = new FakePackageVersionSource().Knows("bv", ["2.1.8", "2.2.5-preview"]);
         var request = new SelfUpdateRequest { Preview = true };
 
-        var target = await Resolve(source, request, Pin("2.1.8")).ConfigureAwait(false);
+        var target = await Resolve(source, request, Entry("2.1.8")).ConfigureAwait(false);
 
         await Assert.That(target.Version).IsEqualTo(NuGetVersion.Parse("2.2.5-preview"));
     }
 
     [Test]
-    public async Task Resolve_WithPreview_WithPinAboveEveryListedVersion_StaysOnThePin()
+    public async Task Resolve_WithPreview_WithReferenceAboveEveryListedVersion_StaysOnIt()
     {
         var source = new FakePackageVersionSource().Knows("bv", ["2.1.8", "2.2.5-preview"]);
         var request = new SelfUpdateRequest { Preview = true };
 
-        var target = await Resolve(source, request, Pin("2.3.0-preview")).ConfigureAwait(false);
+        var target = await Resolve(source, request, Entry("2.3.0-preview")).ConfigureAwait(false);
 
         await Assert.That(target.Version).IsEqualTo(NuGetVersion.Parse("2.3.0-preview"));
     }
@@ -189,7 +189,7 @@ internal sealed class SelfUpdateTargetResolverTests
         var source = new FakePackageVersionSource { Sources = [] };
 
         await Assert
-            .That(async () => _ = await Resolve(source, SelfUpdateRequest.Default, Pin("2.1.8")).ConfigureAwait(false))
+            .That(async () => _ = await Resolve(source, SelfUpdateRequest.Default, Entry("2.1.8")).ConfigureAwait(false))
             .Throws<BuildFailedException>()
             .WithMessageContaining("No package source is configured", StringComparison.Ordinal);
     }
@@ -202,7 +202,7 @@ internal sealed class SelfUpdateTargetResolverTests
         var source = new FakePackageVersionSource { Sources = ["nuget.org", "private"] };
 
         var exception = await Assert
-            .That(async () => _ = await Resolve(source, SelfUpdateRequest.Default, Pin("2.1.8")).ConfigureAwait(false))
+            .That(async () => _ = await Resolve(source, SelfUpdateRequest.Default, Entry("2.1.8")).ConfigureAwait(false))
             .Throws<BuildFailedException>();
         Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
 
@@ -210,11 +210,11 @@ internal sealed class SelfUpdateTargetResolverTests
         await Assert.That(exception.Message).Contains("nuget.org, private");
     }
 
-    private static BvManifestEntry Pin(string version) => new(true, version, NuGetVersion.Parse(version));
+    private static BvManifestEntry Entry(string version) => new(true, version, NuGetVersion.Parse(version));
 
     private static Task<SelfUpdateTarget> Resolve(
         FakePackageVersionSource source,
         SelfUpdateRequest request,
-        BvManifestEntry pin)
-        => new SelfUpdateTargetResolver(source, NuGetVersion.Parse(OwnVersion)).ResolveAsync(request, pin);
+        BvManifestEntry manifestEntry)
+        => new SelfUpdateTargetResolver(source, NuGetVersion.Parse(OwnVersion)).ResolveAsync(request, manifestEntry);
 }

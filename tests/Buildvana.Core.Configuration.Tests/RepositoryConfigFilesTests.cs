@@ -68,9 +68,9 @@ internal sealed class RepositoryConfigFilesTests
         var next = await SchemaReferenceOfAsync(NextFileName).ConfigureAwait(false);
         await Assert.That(next).IsEqualTo(SchemaUrlFor("main"));
 
-        var pinnedVersion = await PinnedToolVersionAsync().ConfigureAwait(false);
+        var localBvVersion = await LocalBvVersionAsync().ConfigureAwait(false);
         var current = await SchemaReferenceOfAsync(CurrentFileName).ConfigureAwait(false);
-        await Assert.That(current).IsEqualTo(SchemaUrlFor(pinnedVersion));
+        await Assert.That(current).IsEqualTo(SchemaUrlFor(localBvVersion));
     }
 
     // The committed example is a build artifact under review: it drifts the moment the model changes, and
@@ -160,7 +160,7 @@ internal sealed class RepositoryConfigFilesTests
         return file[SchemaMemberName]?.GetValue<string>();
     }
 
-    private static async Task<string> PinnedToolVersionAsync()
+    private static async Task<string> LocalBvVersionAsync()
     {
         var manifest = await ReadJsonAsync(ToolManifestFileName).ConfigureAwait(false);
         var version = await Assert.That(manifest["tools"]?[ToolPackageId]?["version"]).IsNotNull();

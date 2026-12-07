@@ -175,7 +175,7 @@ internal sealed class DelegationServiceTests
     // The dotnet CLI matches manifest keys case-insensitively (it lowercases them into package IDs), so a
     // differently-cased bv entry still pins bv and must delegate like any other.
     [Test]
-    public async Task TryDelegate_WithDifferentlyCasedManifestKey_ReadsThePin()
+    public async Task TryDelegate_WithDifferentlyCasedManifestKey_ReadsTheEntry()
     {
         using var home = new TempHome();
         MarkAsHome(home);
@@ -194,7 +194,7 @@ internal sealed class DelegationServiceTests
     }
 
     [Test]
-    public async Task TryDelegate_WithMatchingPin_FromPackageCache_RunsInPlace()
+    public async Task TryDelegate_WithMatchingManifestEntry_FromPackageCache_RunsInPlace()
     {
         using var home = CreateDelegatableHome(OwnVersion);
         var runner = new FakeProcessRunner();
@@ -212,7 +212,7 @@ internal sealed class DelegationServiceTests
     [Test]
     [Arguments(InstallLayout.ToolStore)]
     [Arguments(InstallLayout.Unknown)]
-    public async Task TryDelegate_WithMatchingPin_FromNonLocalLayout_DelegatesSilently(InstallLayout layout)
+    public async Task TryDelegate_WithMatchingManifestEntry_FromNonLocalLayout_DelegatesSilently(InstallLayout layout)
     {
         using var home = CreateDelegatableHome(OwnVersion);
         var runner = new FakeProcessRunner();
@@ -230,9 +230,11 @@ internal sealed class DelegationServiceTests
     [Arguments("2.1.40-preview", InstallLayout.PackageCache)]
     [Arguments("2.1.42-preview", InstallLayout.ToolStore)]
     [Arguments("2.1.42-preview", InstallLayout.Unknown)]
-    public async Task TryDelegate_WithMismatchedPin_DelegatesAndPrintsInfoLine(string pin, InstallLayout layout)
+    public async Task TryDelegate_WithMismatchedManifestEntry_DelegatesAndPrintsInfoLine(
+        string version,
+        InstallLayout layout)
     {
-        using var home = CreateDelegatableHome(pin);
+        using var home = CreateDelegatableHome(version);
         var runner = new FakeProcessRunner();
         var output = new StringWriter();
         var service = CreateService(runner, output);
@@ -241,11 +243,11 @@ internal sealed class DelegationServiceTests
 
         await Assert.That(result).IsEqualTo(0);
         await Assert.That(runner.InheritedStdioRuns.Count).IsEqualTo(1);
-        await Assert.That(output.ToString()).Contains($"Delegating to bv {pin}");
+        await Assert.That(output.ToString()).Contains($"Delegating to bv {version}");
     }
 
     [Test]
-    public async Task TryDelegate_RestoresThenRunsPinnedBvWithOriginalArguments()
+    public async Task TryDelegate_RestoresThenRunsLocalBvWithOriginalArguments()
     {
         using var home = CreateDelegatableHome("2.1.40-preview");
         var runner = new FakeProcessRunner { OnRunWithInheritedStdio = static (_, _) => 42 };
@@ -282,7 +284,7 @@ internal sealed class DelegationServiceTests
     // The pinned bv is already installed: `dotnet tool run` needs no restore, so none must run — the common
     // delegated invocation costs a single process spawn.
     [Test]
-    public async Task TryDelegate_WithPinnedVersionInstalled_SkipsRestore()
+    public async Task TryDelegate_WithLocalBvInstalled_SkipsRestore()
     {
         using var home = CreateDelegatableHome("2.1.40-preview");
         var runner = new FakeProcessRunner();
@@ -410,7 +412,7 @@ internal sealed class DelegationServiceTests
         File.WriteAllText(Path.Combine(gitDirectory.FullName, "HEAD"), "ref: refs/heads/main\n");
     }
 
-    private static TempHome CreateDelegatableHome(string pinnedVersion)
+    private static TempHome CreateDelegatableHome(string localBvVersion)
     {
         var home = new TempHome();
         MarkAsHome(home);
@@ -420,7 +422,7 @@ internal sealed class DelegationServiceTests
               "isRoot": true,
               "tools": {
                 "bv": {
-                  "version": "{{pinnedVersion}}",
+                  "version": "{{localBvVersion}}",
                   "commands": [
                     "bv"
                   ]

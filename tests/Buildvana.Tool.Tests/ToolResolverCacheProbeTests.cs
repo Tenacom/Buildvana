@@ -8,7 +8,7 @@ using NuGet.Versioning;
 
 internal sealed class ToolResolverCacheProbeTests
 {
-    private static readonly NuGetVersion Pin = NuGetVersion.Parse("2.1.40-preview");
+    private static readonly NuGetVersion ToolVersion = NuGetVersion.Parse("2.1.40-preview");
 
     [Test]
     public async Task IsInstalled_WithMatchingEntryPointingAtExistingExecutable_ReturnsTrue()
@@ -17,7 +17,7 @@ internal sealed class ToolResolverCacheProbeTests
         WriteCacheFile(home, CacheText("2.1.40-preview", CreateExecutableFile(home)));
         var probe = new ToolResolverCacheProbe(CacheDirectory(home));
 
-        await Assert.That(probe.IsInstalled("bv", Pin)).IsTrue();
+        await Assert.That(probe.IsInstalled("bv", ToolVersion)).IsTrue();
     }
 
     // NuGet compares release labels case-insensitively, so the probe must too.
@@ -28,7 +28,7 @@ internal sealed class ToolResolverCacheProbeTests
         WriteCacheFile(home, CacheText("2.1.40-PREVIEW", CreateExecutableFile(home)));
         var probe = new ToolResolverCacheProbe(CacheDirectory(home));
 
-        await Assert.That(probe.IsInstalled("bv", Pin)).IsTrue();
+        await Assert.That(probe.IsInstalled("bv", ToolVersion)).IsTrue();
     }
 
     [Test]
@@ -37,7 +37,7 @@ internal sealed class ToolResolverCacheProbeTests
         using var home = new TempHome();
         var probe = new ToolResolverCacheProbe(CacheDirectory(home));
 
-        await Assert.That(probe.IsInstalled("bv", Pin)).IsFalse();
+        await Assert.That(probe.IsInstalled("bv", ToolVersion)).IsFalse();
     }
 
     [Test]
@@ -47,7 +47,7 @@ internal sealed class ToolResolverCacheProbeTests
         WriteCacheFile(home, CacheText("2.1.39-preview", CreateExecutableFile(home)));
         var probe = new ToolResolverCacheProbe(CacheDirectory(home));
 
-        await Assert.That(probe.IsInstalled("bv", Pin)).IsFalse();
+        await Assert.That(probe.IsInstalled("bv", ToolVersion)).IsFalse();
     }
 
     // A cache entry can outlive its package files (e.g. after `dotnet nuget locals global-packages --clear`);
@@ -59,7 +59,7 @@ internal sealed class ToolResolverCacheProbeTests
         WriteCacheFile(home, CacheText("2.1.40-preview", Path.Combine(home.RootPath, "no-such-file.dll")));
         var probe = new ToolResolverCacheProbe(CacheDirectory(home));
 
-        await Assert.That(probe.IsInstalled("bv", Pin)).IsFalse();
+        await Assert.That(probe.IsInstalled("bv", ToolVersion)).IsFalse();
     }
 
     [Test]
@@ -72,7 +72,7 @@ internal sealed class ToolResolverCacheProbeTests
         WriteCacheFile(home, content);
         var probe = new ToolResolverCacheProbe(CacheDirectory(home));
 
-        await Assert.That(probe.IsInstalled("bv", Pin)).IsFalse();
+        await Assert.That(probe.IsInstalled("bv", ToolVersion)).IsFalse();
     }
 
     // Reads process-global environment state.

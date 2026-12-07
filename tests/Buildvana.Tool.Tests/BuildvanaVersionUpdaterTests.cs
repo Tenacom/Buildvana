@@ -113,7 +113,7 @@ internal sealed class BuildvanaVersionUpdaterTests
     // The splice must be surgical: comments, attribute order, quoting style, and the non-family pin all
     // survive byte for byte, with only the family pin's version text replaced.
     [Test]
-    public async Task UpdateVersions_RewritesLiteralPins_PreservingEverythingElse()
+    public async Task UpdateVersions_RewritesLiteralVersions_PreservingEverythingElse()
     {
         using var home = new TempHome();
         const string before = """
@@ -165,7 +165,7 @@ internal sealed class BuildvanaVersionUpdaterTests
     }
 
     [Test]
-    public async Task UpdateVersions_LeavesNonLiteralAndEqualPinsAlone()
+    public async Task UpdateVersions_LeavesNonLiteralAndEqualVersionsAlone()
     {
         using var home = new TempHome();
         const string before = """
@@ -363,7 +363,7 @@ internal sealed class BuildvanaVersionUpdaterTests
     // MSBuild compares item names case-insensitively, so a group naming a built-in type adds nothing, and
     // the built-in types are not scanned twice.
     [Test]
-    public async Task FindVersions_WithAGroupNamingABuiltInItemType_ReportsEachPinOnce()
+    public async Task FindVersions_WithAGroupNamingABuiltInItemType_ReportsEachVersionOnce()
     {
         using var home = new TempHome();
         const string content = """

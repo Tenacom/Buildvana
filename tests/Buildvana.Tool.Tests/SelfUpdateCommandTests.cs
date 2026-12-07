@@ -192,12 +192,12 @@ internal sealed class SelfUpdateCommandTests
             NuGetVersion.Parse(OwnVersion));
     }
 
-    private static void WriteGlobalJson(TempHome home, string pin)
+    private static void WriteGlobalJson(TempHome home, string sdkVersion)
     {
         var content = $$"""
             {
               "msbuild-sdks": {
-                "Buildvana.Sdk": "{{pin}}"
+                "Buildvana.Sdk": "{{sdkVersion}}"
               }
             }
 

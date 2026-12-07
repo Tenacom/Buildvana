@@ -19,10 +19,10 @@ internal sealed class SelfVersionServiceTests
     [Arguments("2.1.41-preview", "2.1.41-preview")]
     [Arguments("2.1.41-preview+g0123abc", "2.1.41-preview")]
     [Arguments("2.1.41-preview", "2.1.41-preview+g0123abc")]
-    public async Task EnsureSdkVersionMatch_WithMatchingPin_Passes(string ownVersion, string pin)
+    public async Task EnsureSdkVersionMatch_WithMatchingSdkVersion_Passes(string ownVersion, string sdkVersion)
     {
         using var home = new TempHome();
-        WriteGlobalJson(home, pin);
+        WriteGlobalJson(home, sdkVersion);
         var service = CreateService(home, ownVersion);
 
         await Assert.That(service.EnsureSdkVersionMatch).ThrowsNothing();
@@ -32,15 +32,15 @@ internal sealed class SelfVersionServiceTests
     [Arguments("2.1.40-preview")]
     [Arguments("2.1.42-preview")]
     [Arguments("2.1.41")]
-    public async Task EnsureSdkVersionMatch_WithMismatchedPin_FailsNamingBothVersionsAndTheFix(string pin)
+    public async Task EnsureSdkVersionMatch_WithMismatchedSdkVersion_FailsNamingBothVersionsAndTheFix(string sdkVersion)
     {
         using var home = new TempHome();
-        WriteGlobalJson(home, pin);
+        WriteGlobalJson(home, sdkVersion);
         var service = CreateService(home, "2.1.41-preview");
 
         var exception = Assert.Throws<BuildFailedException>(service.EnsureSdkVersionMatch);
 
-        await Assert.That(exception.Message).Contains(pin);
+        await Assert.That(exception.Message).Contains(sdkVersion);
         await Assert.That(exception.Message).Contains("2.1.41-preview");
         await Assert.That(exception.Message).Contains("dotnet bv self-update --repair");
     }
@@ -70,7 +70,7 @@ internal sealed class SelfVersionServiceTests
     }
 
     [Test]
-    public async Task EnsureSdkVersionMatch_WithoutPinEntry_Fails()
+    public async Task EnsureSdkVersionMatch_WithoutBuildvanaSdkEntry_Fails()
     {
         using var home = new TempHome();
         home.WriteFile("global.json", """{ "msbuild-sdks": { "Microsoft.Build.NoTargets": "3.7.134" } }""");
@@ -82,7 +82,7 @@ internal sealed class SelfVersionServiceTests
     }
 
     [Test]
-    public async Task EnsureSdkVersionMatch_WithUnparseablePin_Fails()
+    public async Task EnsureSdkVersionMatch_WithUnparseableSdkVersion_Fails()
     {
         using var home = new TempHome();
         WriteGlobalJson(home, "not-a-version");
@@ -101,11 +101,11 @@ internal sealed class SelfVersionServiceTests
     [Arguments("2.1.41-preview", "2.1.41-preview+g0123abc")]
     public async Task UpdateRepository_WhenEverythingCurrent_RunsToolUpdateButChangesNoFile(
         string ownVersion,
-        string pin)
+        string version)
     {
         using var home = new TempHome();
-        WriteGlobalJson(home, pin);
-        WriteToolManifest(home, pin);
+        WriteGlobalJson(home, version);
+        WriteToolManifest(home, version);
         var before = home.ReadFile("global.json");
         var runner = new FakeProcessRunner();
         var service = CreateService(home, ownVersion, runner);
@@ -125,7 +125,7 @@ internal sealed class SelfVersionServiceTests
     // A half-updated repository can have the manifest already at the --to version while the rest lags;
     // the existence check must still happen before the lagging files are written.
     [Test]
-    public async Task UpdateRepository_WithToVersionMatchingManifestPin_StillRunsToolUpdate()
+    public async Task UpdateRepository_WithToVersionMatchingTheManifest_StillRunsToolUpdate()
     {
         using var home = new TempHome();
         WriteGlobalJson(home, "2.1.41-preview");
@@ -144,7 +144,7 @@ internal sealed class SelfVersionServiceTests
     }
 
     [Test]
-    public async Task UpdateRepository_WithOlderManifestPin_RunsDotnetToolUpdate()
+    public async Task UpdateRepository_WithOlderManifestEntry_RunsDotnetToolUpdate()
     {
         using var home = new TempHome();
         WriteGlobalJson(home, "2.1.41-preview");
@@ -258,21 +258,21 @@ internal sealed class SelfVersionServiceTests
     [Test]
     [Arguments("2.1.40-preview")]
     [Arguments("not-a-version")]
-    public async Task UpdateRepository_WithOlderOrInvalidSdkPin_RewritesPinInPlace(string pin)
+    public async Task UpdateRepository_WithOlderOrInvalidSdkVersion_RewritesItInPlace(string sdkVersion)
     {
         using var home = new TempHome();
-        WriteGlobalJson(home, pin);
+        WriteGlobalJson(home, sdkVersion);
         WriteToolManifest(home, "2.1.41-preview");
         var service = CreateService(home, "2.1.41-preview");
 
         var summary = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
         await Assert.That(home.ReadFile("global.json")).IsEqualTo(GlobalJsonText("2.1.41-preview"));
-        await Assert.That(summary.GlobalJsonLine).IsEqualTo($"Buildvana.Sdk: {pin} -> 2.1.41-preview (global.json)");
+        await Assert.That(summary.GlobalJsonLine).IsEqualTo($"Buildvana.Sdk: {sdkVersion} -> 2.1.41-preview (global.json)");
     }
 
     [Test]
-    public async Task UpdateRepository_WithoutPinEntry_AddsPin()
+    public async Task UpdateRepository_WithoutBuildvanaSdkEntry_AddsIt()
     {
         using var home = new TempHome();
         const string content = """
@@ -370,14 +370,14 @@ internal sealed class SelfVersionServiceTests
     [Arguments("2.1.42-preview", "2.1.41-preview", "tool manifest")]
     [Arguments("2.1.41-preview", "2.1.42-preview", "global.json")]
     [Arguments("2.1.42-preview", "2.1.42-preview", "tool manifest")]
-    public async Task UpdateRepository_WithNewerPin_FailsWithoutForce(
-        string manifestPin,
-        string sdkPin,
+    public async Task UpdateRepository_WithNewerBuildvanaVersion_FailsWithoutForce(
+        string bvVersion,
+        string sdkVersion,
         string offender)
     {
         using var home = new TempHome();
-        WriteGlobalJson(home, sdkPin);
-        WriteToolManifest(home, manifestPin);
+        WriteGlobalJson(home, sdkVersion);
+        WriteToolManifest(home, bvVersion);
         var before = home.ReadFile("global.json");
         var runner = new FakeProcessRunner();
         var service = CreateService(home, "2.1.41-preview", runner);
@@ -398,7 +398,7 @@ internal sealed class SelfVersionServiceTests
     // The default target is at or above the manifest pin, so only another pin can be newer than it. The
     // message then opens with where the target came from.
     [Test]
-    public async Task UpdateRepository_ByDefault_WithNewerSdkPin_FailsWithoutForce()
+    public async Task UpdateRepository_ByDefault_WithNewerSdkVersion_FailsWithoutForce()
     {
         using var home = new TempHome();
         WriteGlobalJson(home, "2.1.42-preview");
@@ -419,7 +419,7 @@ internal sealed class SelfVersionServiceTests
     // Three or more newer pins are listed with commas and a final "and", so the message stays readable
     // however many pins a repository declares.
     [Test]
-    public async Task UpdateRepository_WithThreeNewerPins_ListsThemReadably()
+    public async Task UpdateRepository_WithThreeNewerBuildvanaVersions_ListsThemReadably()
     {
         using var home = new TempHome();
         WriteGlobalJson(home, "2.1.42-preview");
@@ -444,7 +444,7 @@ internal sealed class SelfVersionServiceTests
     }
 
     [Test]
-    public async Task UpdateRepository_WithNewerPins_AndForce_Downgrades()
+    public async Task UpdateRepository_WithNewerBuildvanaVersions_AndForce_Downgrades()
     {
         using var home = new TempHome();
         WriteGlobalJson(home, "2.1.42-preview");
@@ -466,7 +466,7 @@ internal sealed class SelfVersionServiceTests
     // --allow-downgrade keys on the actual direction of the manifest change, not on --force: a forced update
     // whose manifest pin is older is a plain upgrade, and the CLI's own downgrade guard must stay armed for it.
     [Test]
-    public async Task UpdateRepository_WithForce_AndOlderManifestPin_UpdatesWithoutAllowDowngrade()
+    public async Task UpdateRepository_WithForce_AndOlderManifestEntry_UpdatesWithoutAllowDowngrade()
     {
         using var home = new TempHome();
         WriteGlobalJson(home, "2.1.42-preview");
@@ -484,7 +484,7 @@ internal sealed class SelfVersionServiceTests
     }
 
     [Test]
-    public async Task UpdateRepository_WithToVersion_StampsThatVersionEverywhere()
+    public async Task UpdateRepository_WithToVersion_WritesThatVersionEverywhere()
     {
         using var home = new TempHome();
         WriteGlobalJson(home, "2.1.41-preview");
@@ -550,7 +550,7 @@ internal sealed class SelfVersionServiceTests
     // running bv's own version plays no part. A target other than the own version is pinned in the manifest
     // and then handed off: the files stay for the target version to update.
     [Test]
-    public async Task UpdateRepository_ByDefault_PinsTheLatestListedVersion_AndHandsOff()
+    public async Task UpdateRepository_ByDefault_MovesTheManifestToTheLatestListedVersion_AndHandsOff()
     {
         using var home = new TempHome();
         WriteGlobalJson(home, "2.1.40-preview");
@@ -677,7 +677,7 @@ internal sealed class SelfVersionServiceTests
     // The sources list a newer version, and a default run would hand off to it: a repair stays on the
     // manifest pin, which is the running bv, and aligns the rest.
     [Test]
-    public async Task UpdateRepository_WithRepair_MovesToTheManifestPin_AndAsksNoSource()
+    public async Task UpdateRepository_WithRepair_MovesToTheBvVersionOfTheManifest_AndAsksNoSource()
     {
         using var home = new TempHome();
         WriteGlobalJson(home, "2.1.40-preview");
@@ -1045,8 +1045,8 @@ internal sealed class SelfVersionServiceTests
     private static List<string> MessagesOf(CaptureReporter reporter, MessageLevel level)
         => [.. reporter.Messages.Where(m => m.Level == level).Select(static m => m.Message)];
 
-    private static void WriteGlobalJson(TempHome home, string pin)
-        => home.WriteFile("global.json", GlobalJsonText(pin));
+    private static void WriteGlobalJson(TempHome home, string sdkVersion)
+        => home.WriteFile("global.json", GlobalJsonText(sdkVersion));
 
     private static string SchemaConfigText(string version) => $$"""
         {
@@ -1055,13 +1055,13 @@ internal sealed class SelfVersionServiceTests
 
         """;
 
-    private static string GlobalJsonText(string pin) => $$"""
+    private static string GlobalJsonText(string sdkVersion) => $$"""
         {
           "sdk": {
             "version": "10.0.302"
           },
           "msbuild-sdks": {
-            "Buildvana.Sdk": "{{pin}}",
+            "Buildvana.Sdk": "{{sdkVersion}}",
             "Microsoft.Build.NoTargets": "3.7.134"
           }
         }
