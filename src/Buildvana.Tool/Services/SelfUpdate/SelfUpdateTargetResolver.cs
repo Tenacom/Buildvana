@@ -52,7 +52,7 @@ internal sealed class SelfUpdateTargetResolver
     /// Picks the target version of an update.
     /// </summary>
     /// <param name="request">What the invocation asks for.</param>
-    /// <param name="manifestPin">What the tool manifest says about bv.</param>
+    /// <param name="manifestEntry">What the tool manifest says about bv.</param>
     /// <param name="cancellationToken">A token that, when signalled, abandons the lookup.</param>
     /// <returns>The target version, with a clause saying where it came from.</returns>
     /// <exception cref="BuildFailedException"><paramref name="request"/> asks for a repair and the manifest has
@@ -60,11 +60,11 @@ internal sealed class SelfUpdateTargetResolver
     /// reached.</exception>
     public async Task<SelfUpdateTarget> ResolveAsync(
         SelfUpdateRequest request,
-        BvManifestPin manifestPin,
+        BvManifestEntry manifestEntry,
         CancellationToken cancellationToken = default)
     {
         Guard.IsNotNull(request);
-        Guard.IsNotNull(manifestPin);
+        Guard.IsNotNull(manifestEntry);
         if (request.To is { } stated)
         {
             return new SelfUpdateTarget(stated, $"The version given with --to is {stated.ToNormalizedString()}");
@@ -72,7 +72,7 @@ internal sealed class SelfUpdateTargetResolver
 
         if (request.Repair)
         {
-            return manifestPin.Version is { } pinned
+            return manifestEntry.Version is { } pinned
                 ? new SelfUpdateTarget(pinned, $"The tool manifest pins {ToolPackageId} {pinned.ToNormalizedString()}")
                 : throw new BuildFailedException(
                     $"--repair updates the repository to the {ToolPackageId} version the tool manifest pins, "
@@ -80,7 +80,7 @@ internal sealed class SelfUpdateTargetResolver
                     + $"Run '{ToolPackageId} self-update' without --repair to pin the latest version.");
         }
 
-        var reference = manifestPin.Version ?? _ownVersion;
+        var reference = manifestEntry.Version ?? _ownVersion;
         var candidates = await ReadCandidatesAsync(reference, cancellationToken).ConfigureAwait(false);
         var best = request.Preview ? Highest(candidates) : HighestByDefault(reference, candidates);
         if (best is not null)
@@ -92,7 +92,7 @@ internal sealed class SelfUpdateTargetResolver
         }
 
         var referenceText = reference.ToNormalizedString();
-        var origin = manifestPin.Version is null ? "This bv is version" : $"The tool manifest pins {ToolPackageId}";
+        var origin = manifestEntry.Version is null ? "This bv is version" : $"The tool manifest pins {ToolPackageId}";
         return new SelfUpdateTarget(reference, $"{origin} {referenceText}, and the package sources list nothing newer");
     }
 

@@ -96,7 +96,7 @@ internal static class ServiceCollectionExtensions
                 .AddSingleton<PostUpdateHookArgsFactory>()
                 .AddSingleton<BuildPipeline>()
                 .AddSingleton<SelfReferenceUpdater>()
-                .AddSingleton<FamilyPinUpdater>()
+                .AddSingleton<BuildvanaVersionUpdater>()
                 .AddSingleton<GlobalJsonPinReader>()
                 .AddSingleton<ToolPinReader>()
                 .AddSingleton<DirectivePinReader>()
@@ -138,7 +138,7 @@ internal static class ServiceCollectionExtensions
                     sp.GetRequiredService<BuildvanaJsonConfigProvider>(),
                     sp.GetRequiredService<IJsonHelper>(),
                     sp.GetRequiredService<IProcessRunner>(),
-                    sp.GetRequiredService<FamilyPinUpdater>(),
+                    sp.GetRequiredService<BuildvanaVersionUpdater>(),
                     sp.GetRequiredService<SelfUpdateTargetResolver>(),
                     sp.GetRequiredService<SelfUpdateHandoff>(),
                     OwnVersion.Value,

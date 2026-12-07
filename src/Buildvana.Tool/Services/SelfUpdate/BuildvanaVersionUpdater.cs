@@ -44,7 +44,10 @@ namespace Buildvana.Tool.Services.SelfUpdate;
 /// types with a warning instead of failing — self-update is the tool that repairs a half-updated
 /// repository, so it must run on one whose configuration file predates it.</para>
 /// </remarks>
-internal sealed class FamilyPinUpdater(IHomeDirectoryProvider home, Lazy<BuildvanaConfig> config, IReporter reporter)
+internal sealed class BuildvanaVersionUpdater(
+    IHomeDirectoryProvider home,
+    Lazy<BuildvanaConfig> config,
+    IReporter reporter)
 {
     // Both the file-based-app scope and the item names come from the configuration, and reading it can warn.
     // Reading it once is what keeps a repository whose configuration file cannot be read from being warned
@@ -56,11 +59,11 @@ internal sealed class FamilyPinUpdater(IHomeDirectoryProvider home, Lazy<Buildva
     /// </summary>
     /// <returns>The pins found.</returns>
     /// <exception cref="BuildFailedException">A directory or file could not be read.</exception>
-    public IReadOnlyList<FamilyPin> DiscoverPins()
+    public IReadOnlyList<BuildvanaVersion> FindVersions()
     {
         var scope = ResolveScope();
         var itemTypes = ResolveItemTypes();
-        var pins = new List<FamilyPin>();
+        var versions = new List<BuildvanaVersion>();
         foreach (var relativePath in RepositoryFiles.CreateFinder(home).GetFiles())
         {
             var path = home.GetFullPath(relativePath);
@@ -70,7 +73,7 @@ internal sealed class FamilyPinUpdater(IHomeDirectoryProvider home, Lazy<Buildva
                 {
                     if (BuildvanaFamily.Contains(pin.Id))
                     {
-                        pins.Add(CreatePin(relativePath, pin.Id, pin.VersionText));
+                        versions.Add(CreateVersion(relativePath, pin.Id, pin.VersionText));
                     }
                 }
             }
@@ -80,31 +83,31 @@ internal sealed class FamilyPinUpdater(IHomeDirectoryProvider home, Lazy<Buildva
                 {
                     if (directive.VersionText is { } versionText && BuildvanaFamily.Contains(directive.Id))
                     {
-                        pins.Add(CreatePin(relativePath, directive.Id, versionText));
+                        versions.Add(CreateVersion(relativePath, directive.Id, versionText));
                     }
                 }
             }
         }
 
-        return pins;
+        return versions;
     }
 
     /// <summary>
     /// Stamps the target version into the repository's family pins and describes each given pin.
     /// </summary>
-    /// <param name="pins">The pins discovered by <see cref="DiscoverPins"/>. They select the files to edit
+    /// <param name="versions">The pins discovered by <see cref="FindVersions"/>. They select the files to edit
     /// and shape the summary; the rewrite itself re-reads each file and stamps every family pin found in it,
     /// so a subset of a file's pins cannot be stamped alone.</param>
     /// <param name="target">The version to stamp.</param>
     /// <returns>One display line per given pin, in the order given: what changed, what was already at the
     /// target version, and what was left alone because its version is not a literal.</returns>
     /// <exception cref="BuildFailedException">A file could not be read or written.</exception>
-    public IReadOnlyList<string> StampPins(IReadOnlyList<FamilyPin> pins, NuGetVersion target)
+    public IReadOnlyList<string> UpdateVersions(IReadOnlyList<BuildvanaVersion> versions, NuGetVersion target)
     {
-        Guard.IsNotNull(pins);
+        Guard.IsNotNull(versions);
         Guard.IsNotNull(target);
         var itemTypes = ResolveItemTypes();
-        foreach (var group in pins.GroupBy(static p => p.RelativePath))
+        foreach (var group in versions.GroupBy(static p => p.RelativePath))
         {
             var path = home.GetFullPath(group.Key);
             if (IsMsBuildFile(group.Key))
@@ -124,7 +127,7 @@ internal sealed class FamilyPinUpdater(IHomeDirectoryProvider home, Lazy<Buildva
             }
         }
 
-        return [.. pins.Select(pin => LineFor(pin, target))];
+        return [.. versions.Select(version => LineFor(version, target))];
     }
 
     private static bool IsMsBuildFile(string relativePath)
@@ -137,23 +140,23 @@ internal sealed class FamilyPinUpdater(IHomeDirectoryProvider home, Lazy<Buildva
 
     // The version parses only when its trimmed text is a literal version: surrounding whitespace, allowed in
     // a Version child element, is not part of the version.
-    private static FamilyPin CreatePin(string relativePath, string id, string versionText)
+    private static BuildvanaVersion CreateVersion(string relativePath, string id, string versionText)
     {
         var version = NuGetVersion.TryParse(versionText.Trim(), out var parsed) ? parsed : null;
-        return new FamilyPin(relativePath, id, versionText, version);
+        return new BuildvanaVersion(relativePath, id, versionText, version);
     }
 
-    private static string LineFor(FamilyPin pin, NuGetVersion target)
+    private static string LineFor(BuildvanaVersion version, NuGetVersion target)
     {
         var targetText = target.ToNormalizedString();
-        if (pin.Version is null)
+        if (version.Version is null)
         {
-            return $"{pin.Id}: {pin.VersionText.Trim()} ({pin.RelativePath}, left alone)";
+            return $"{version.Id}: {version.VersionText.Trim()} ({version.RelativePath}, left alone)";
         }
 
-        return VersionComparer.VersionRelease.Equals(pin.Version, target)
-            ? $"{pin.Id}: {targetText} ({pin.RelativePath}, unchanged)"
-            : $"{pin.Id}: {pin.Version.ToNormalizedString()} -> {targetText} ({pin.RelativePath})";
+        return VersionComparer.VersionRelease.Equals(version.Version, target)
+            ? $"{version.Id}: {targetText} ({version.RelativePath}, unchanged)"
+            : $"{version.Id}: {version.Version.ToNormalizedString()} -> {targetText} ({version.RelativePath})";
     }
 
     // A configuration file this bv cannot read degrades discovery to the built-in scope and item types

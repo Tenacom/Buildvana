@@ -85,15 +85,15 @@ internal sealed class DelegationService(
             return null;
         }
 
-        // A manifest under .config stops the run outright. ReadBvPin fails on it too, but a failure inside the
+        // A manifest under .config stops the run outright. ReadBvEntry fails on it too, but a failure inside the
         // try below is printed as a warning and this bv runs in place, leaving the dotnet CLI to keep writing
         // bv's pin into a file bv never reads.
         ToolManifest.EnsureNoLegacyManifest(homeDirectory);
 
-        BvManifestPin manifestPin;
+        BvManifestEntry manifestEntry;
         try
         {
-            manifestPin = ToolManifest.ReadBvPin(jsonHelper, homeDirectory);
+            manifestEntry = ToolManifest.ReadBvEntry(jsonHelper, homeDirectory);
         }
         catch (BuildFailedException e)
         {
@@ -101,18 +101,18 @@ internal sealed class DelegationService(
             return null;
         }
 
-        if (manifestPin.Version is not { } pin)
+        if (manifestEntry.Version is not { } pin)
         {
             // An entry the dotnet CLI itself could not use deserves a word; no entry at all is just a
             // repository that does not pin bv, which is not worth narrating.
-            if (!manifestPin.HasEntry)
+            if (!manifestEntry.HasEntry)
             {
                 return null;
             }
 
-            var problem = manifestPin.VersionText is null
+            var problem = manifestEntry.VersionText is null
                 ? "has no version"
-                : $"pins version '{manifestPin.VersionText}', which is not a valid version";
+                : $"pins version '{manifestEntry.VersionText}', which is not a valid version";
             await output.WriteLineAsync($"Warning: delegation skipped, the tool manifest's {ToolManifest.BvPackageId} entry {problem}.").ConfigureAwait(false);
 
             return null;

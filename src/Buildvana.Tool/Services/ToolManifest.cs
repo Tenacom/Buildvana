@@ -65,7 +65,7 @@ internal static class ToolManifest
     /// <returns>What the manifest says about bv; a missing manifest reads as no entry.</returns>
     /// <exception cref="BuildFailedException">The manifest exists but cannot be read or parsed, or a manifest sits
     /// under <c>.config</c>.</exception>
-    public static BvManifestPin ReadBvPin(IJsonHelper jsonHelper, string homeDirectory)
+    public static BvManifestEntry ReadBvEntry(IJsonHelper jsonHelper, string homeDirectory)
     {
         Guard.IsNotNull(jsonHelper);
         Guard.IsNotNullOrEmpty(homeDirectory);
@@ -74,20 +74,20 @@ internal static class ToolManifest
         var path = Path.Combine(homeDirectory, FileName);
         if (!File.Exists(path))
         {
-            return new BvManifestPin(HasEntry: false, VersionText: null, Version: null);
+            return new BvManifestEntry(HasEntry: false, VersionText: null, Version: null);
         }
 
         var manifest = jsonHelper.LoadObject(path);
         var toolNode = manifest["tools"] is JsonObject tools ? FindBvEntry(tools) : null;
         if (toolNode is not JsonObject toolEntry)
         {
-            return new BvManifestPin(HasEntry: false, VersionText: null, Version: null);
+            return new BvManifestEntry(HasEntry: false, VersionText: null, Version: null);
         }
 
         string? versionText = null;
         _ = toolEntry["version"] is JsonValue versionValue && versionValue.TryGetValue(out versionText);
         var version = NuGetVersion.TryParse(versionText, out var parsed) ? parsed : null;
-        return new BvManifestPin(HasEntry: true, versionText, version);
+        return new BvManifestEntry(HasEntry: true, versionText, version);
     }
 
     /// <summary>

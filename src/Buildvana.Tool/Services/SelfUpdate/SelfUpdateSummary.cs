@@ -11,7 +11,7 @@ namespace Buildvana.Tool.Services.SelfUpdate;
 /// </summary>
 /// <param name="ToolManifestLine">What happened to the bv pin in the tool manifest.</param>
 /// <param name="GlobalJsonLine">What happened to the Buildvana SDK pin in <c>global.json</c>.</param>
-/// <param name="FamilyPinLines">What happened to each family pin declared in the repository's own files —
+/// <param name="OtherFileLines">What happened to each family pin declared in the repository's own files —
 /// one line per pin found, the unchanged and left-alone ones included, so the user can check that every
 /// intended pin was discovered. Empty when there is none.</param>
 /// <param name="ConfigFileLine">What happened to the configuration file's schema reference, or
@@ -19,5 +19,5 @@ namespace Buildvana.Tool.Services.SelfUpdate;
 internal sealed record SelfUpdateSummary(
     string ToolManifestLine,
     string GlobalJsonLine,
-    IReadOnlyList<string> FamilyPinLines,
+    IReadOnlyList<string> OtherFileLines,
     string? ConfigFileLine);

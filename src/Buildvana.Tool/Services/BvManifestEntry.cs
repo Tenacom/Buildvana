@@ -6,7 +6,7 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services;
 
 /// <summary>
-/// What a repository's .NET tool manifest says about bv, as read by <see cref="ToolManifest.ReadBvPin"/>.
+/// What a repository's .NET tool manifest says about bv, as read by <see cref="ToolManifest.ReadBvEntry"/>.
 /// </summary>
 /// <remarks>
 /// The three states the members encode — no entry, an entry without a usable version, and a usable pin — matter
@@ -19,4 +19,4 @@ namespace Buildvana.Tool.Services;
 /// the entry has no version string.</param>
 /// <param name="Version">The pinned version, or <see langword="null"/> when <paramref name="VersionText"/> is
 /// missing or does not parse as a version.</param>
-internal sealed record BvManifestPin(bool HasEntry, string? VersionText, NuGetVersion? Version);
+internal sealed record BvManifestEntry(bool HasEntry, string? VersionText, NuGetVersion? Version);

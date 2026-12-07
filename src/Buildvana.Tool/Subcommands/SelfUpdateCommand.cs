@@ -36,7 +36,7 @@ internal sealed class SelfUpdateCommand(SelfVersionService selfVersion, SelfUpda
         // regardless of verbosity, like the report of `bv version show`.
         console.WriteLine(summary.ToolManifestLine);
         console.WriteLine(summary.GlobalJsonLine);
-        foreach (var line in summary.FamilyPinLines)
+        foreach (var line in summary.OtherFileLines)
         {
             console.WriteLine(line);
         }

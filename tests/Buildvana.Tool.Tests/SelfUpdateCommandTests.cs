@@ -181,7 +181,7 @@ internal sealed class SelfUpdateCommandTests
             new BuildvanaJsonConfigProvider(home.Provider),
             new JsonHelper(),
             runner,
-            new FamilyPinUpdater(
+            new BuildvanaVersionUpdater(
                 home.Provider,
                 new Lazy<BuildvanaConfig>(static () => new BuildvanaConfig()),
                 NullReporter.Instance),

@@ -9,10 +9,10 @@ using Buildvana.Runtime;
 using Buildvana.Tool.Services.SelfUpdate;
 using NuGet.Versioning;
 
-internal sealed class FamilyPinUpdaterTests
+internal sealed class BuildvanaVersionUpdaterTests
 {
     [Test]
-    public async Task DiscoverPins_FindsFamilyPinsAcrossFileKinds()
+    public async Task FindVersions_FindsBuildvanaVersionsAcrossFileKinds()
     {
         using var home = new TempHome();
         const string packagesProps = """
@@ -45,11 +45,11 @@ internal sealed class FamilyPinUpdaterTests
         WriteHook(home, "hook.cs", hook);
         var updater = CreateUpdater(home);
 
-        var pins = updater.DiscoverPins();
+        var versions = updater.FindVersions();
 
         // Walk order: depth-first, each directory's entries ordinally sorted. The versionless directive and
         // the non-family ids contribute nothing.
-        var rendered = pins.Select(static p => $"{p.RelativePath}|{p.Id}|{p.VersionText}|{p.Version?.ToNormalizedString()}");
+        var rendered = versions.Select(static p => $"{p.RelativePath}|{p.Id}|{p.VersionText}|{p.Version?.ToNormalizedString()}");
         await Assert.That(rendered).IsEquivalentTo([
             ".buildvana/hooks/hook.cs|Buildvana.Sdk|2.1.40-preview|2.1.40-preview",
             ".buildvana/hooks/hook.cs|Buildvana.Runtime|2.1.40-preview|2.1.40-preview",
@@ -60,7 +60,7 @@ internal sealed class FamilyPinUpdaterTests
     }
 
     [Test]
-    public async Task DiscoverPins_SkipsExcludedAndGitignoredDirectories()
+    public async Task FindVersions_SkipsExcludedAndGitignoredDirectories()
     {
         using var home = new TempHome();
         const string project = """
@@ -80,17 +80,17 @@ internal sealed class FamilyPinUpdaterTests
 
         var updater = CreateUpdater(home);
 
-        var pins = updater.DiscoverPins();
+        var versions = updater.FindVersions();
 
-        await Assert.That(pins.Count).IsEqualTo(1);
-        await Assert.That(pins[0].RelativePath).IsEqualTo("Root.csproj");
+        await Assert.That(versions.Count).IsEqualTo(1);
+        await Assert.That(versions[0].RelativePath).IsEqualTo("Root.csproj");
     }
 
     [Test]
     [Arguments("$(BuildvanaVersion)")]
     [Arguments("[2.1.40-preview]")]
     [Arguments("2.1.*")]
-    public async Task DiscoverPins_WithNonLiteralVersion_LeavesVersionNull(string versionText)
+    public async Task FindVersions_WithNonLiteralVersion_LeavesVersionNull(string versionText)
     {
         using var home = new TempHome();
         var project = $"""
@@ -103,17 +103,17 @@ internal sealed class FamilyPinUpdaterTests
         home.WriteFile("Directory.Packages.props", project);
         var updater = CreateUpdater(home);
 
-        var pins = updater.DiscoverPins();
+        var versions = updater.FindVersions();
 
-        await Assert.That(pins.Count).IsEqualTo(1);
-        await Assert.That(pins[0].VersionText).IsEqualTo(versionText);
-        await Assert.That(pins[0].Version).IsNull();
+        await Assert.That(versions.Count).IsEqualTo(1);
+        await Assert.That(versions[0].VersionText).IsEqualTo(versionText);
+        await Assert.That(versions[0].Version).IsNull();
     }
 
     // The splice must be surgical: comments, attribute order, quoting style, and the non-family pin all
     // survive byte for byte, with only the family pin's version text replaced.
     [Test]
-    public async Task StampPins_RewritesLiteralPins_PreservingEverythingElse()
+    public async Task UpdateVersions_RewritesLiteralPins_PreservingEverythingElse()
     {
         using var home = new TempHome();
         const string before = """
@@ -127,9 +127,9 @@ internal sealed class FamilyPinUpdaterTests
             """;
         home.WriteFile("App.csproj", before);
         var updater = CreateUpdater(home);
-        var pins = updater.DiscoverPins();
+        var versions = updater.FindVersions();
 
-        var lines = updater.StampPins(pins, NuGetVersion.Parse("2.1.41-preview"));
+        var lines = updater.UpdateVersions(versions, NuGetVersion.Parse("2.1.41-preview"));
 
         await Assert.That(home.ReadFile("App.csproj"))
             .IsEqualTo(before.Replace("2.1.40-preview", "2.1.41-preview", StringComparison.Ordinal));
@@ -139,7 +139,7 @@ internal sealed class FamilyPinUpdaterTests
     // MSBuild does not trim a Version child element's text, so the raw value includes the surrounding
     // whitespace; the stamp replaces the version alone and keeps the whitespace.
     [Test]
-    public async Task StampPins_WithVersionChildElement_PreservesSurroundingWhitespace()
+    public async Task UpdateVersions_WithVersionChildElement_PreservesSurroundingWhitespace()
     {
         using var home = new TempHome();
         const string before = """
@@ -155,9 +155,9 @@ internal sealed class FamilyPinUpdaterTests
             """;
         home.WriteFile("Directory.Packages.props", before);
         var updater = CreateUpdater(home);
-        var pins = updater.DiscoverPins();
+        var versions = updater.FindVersions();
 
-        var lines = updater.StampPins(pins, NuGetVersion.Parse("2.1.41-preview"));
+        var lines = updater.UpdateVersions(versions, NuGetVersion.Parse("2.1.41-preview"));
 
         await Assert.That(home.ReadFile("Directory.Packages.props"))
             .IsEqualTo(before.Replace("2.1.40-preview", "2.1.41-preview", StringComparison.Ordinal));
@@ -165,7 +165,7 @@ internal sealed class FamilyPinUpdaterTests
     }
 
     [Test]
-    public async Task StampPins_LeavesNonLiteralAndEqualPinsAlone()
+    public async Task UpdateVersions_LeavesNonLiteralAndEqualPinsAlone()
     {
         using var home = new TempHome();
         const string before = """
@@ -178,9 +178,9 @@ internal sealed class FamilyPinUpdaterTests
             """;
         home.WriteFile("Directory.Packages.props", before);
         var updater = CreateUpdater(home);
-        var pins = updater.DiscoverPins();
+        var versions = updater.FindVersions();
 
-        var lines = updater.StampPins(pins, NuGetVersion.Parse("2.1.41-preview"));
+        var lines = updater.UpdateVersions(versions, NuGetVersion.Parse("2.1.41-preview"));
 
         await Assert.That(home.ReadFile("Directory.Packages.props")).IsEqualTo(before);
         await Assert.That(lines).IsEquivalentTo([
@@ -191,7 +191,7 @@ internal sealed class FamilyPinUpdaterTests
 
     // The version literal in the app's own code is the acid test: only directive versions may change.
     [Test]
-    public async Task StampPins_RewritesDirectiveVersionsOnly()
+    public async Task UpdateVersions_RewritesDirectiveVersionsOnly()
     {
         using var home = new TempHome();
         const string before = """
@@ -204,9 +204,9 @@ internal sealed class FamilyPinUpdaterTests
             """;
         WriteHook(home, "hook.cs", before);
         var updater = CreateUpdater(home);
-        var pins = updater.DiscoverPins();
+        var versions = updater.FindVersions();
 
-        var lines = updater.StampPins(pins, NuGetVersion.Parse("2.1.41-preview"));
+        var lines = updater.UpdateVersions(versions, NuGetVersion.Parse("2.1.41-preview"));
 
         const string after = """
             #!/usr/bin/env dotnet
@@ -226,7 +226,7 @@ internal sealed class FamilyPinUpdaterTests
     // Only .cs files within the file-based-app scope are read: a directive-bearing file elsewhere is out of
     // scope by the user's own statement, and reading every .cs file would scale discovery with the source tree.
     [Test]
-    public async Task DiscoverPins_ReadsOnlyCSharpFilesWithinScope()
+    public async Task FindVersions_ReadsOnlyCSharpFilesWithinScope()
     {
         using var home = new TempHome();
         const string app = """
@@ -238,15 +238,15 @@ internal sealed class FamilyPinUpdaterTests
         WriteHook(home, "hook.cs", app);
         var updater = CreateUpdater(home);
 
-        var pins = updater.DiscoverPins();
+        var versions = updater.FindVersions();
 
-        await Assert.That(pins.Count).IsEqualTo(1);
-        await Assert.That(pins[0].RelativePath).IsEqualTo(".buildvana/hooks/hook.cs");
+        await Assert.That(versions.Count).IsEqualTo(1);
+        await Assert.That(versions[0].RelativePath).IsEqualTo(".buildvana/hooks/hook.cs");
     }
 
     // The resolved configuration states the scope; a pattern it adds brings the matching files in.
     [Test]
-    public async Task DiscoverPins_WithConfiguredPatterns_ExtendsTheScope()
+    public async Task FindVersions_WithConfiguredPatterns_ExtendsTheScope()
     {
         using var home = new TempHome();
         const string app = """
@@ -259,17 +259,17 @@ internal sealed class FamilyPinUpdaterTests
         home.WriteFile(Path.Combine("tools", "tool.cs"), app);
         var updater = CreateUpdater(home, new BuildvanaConfig { FileBasedApps = ["/tools/"] });
 
-        var pins = updater.DiscoverPins();
+        var versions = updater.FindVersions();
 
-        await Assert.That(pins.Count).IsEqualTo(1);
-        await Assert.That(pins[0].RelativePath).IsEqualTo("tools/tool.cs");
+        await Assert.That(versions.Count).IsEqualTo(1);
+        await Assert.That(versions[0].RelativePath).IsEqualTo("tools/tool.cs");
     }
 
     // The factory emits the built-in patterns after the configured ones, and in gitignore syntax the last
     // matching pattern wins — so a configured negation of the hooks scope is inert. The factory composes
     // the scope here, so the test covers the whole path from stated configuration to discovery.
     [Test]
-    public async Task DiscoverPins_WithConfiguredNegationOfHooksScope_StillReadsHooks()
+    public async Task FindVersions_WithConfiguredNegationOfHooksScope_StillReadsHooks()
     {
         using var home = new TempHome();
         const string app = """
@@ -281,16 +281,16 @@ internal sealed class FamilyPinUpdaterTests
         var json = new BuildvanaJsonConfig { FileBasedApps = ["!.buildvana/hooks/"] };
         var updater = CreateUpdater(home, BuildvanaConfigFactory.Create(json, null));
 
-        var pins = updater.DiscoverPins();
+        var versions = updater.FindVersions();
 
-        await Assert.That(pins.Count).IsEqualTo(1);
-        await Assert.That(pins[0].RelativePath).IsEqualTo(".buildvana/hooks/hook.cs");
+        await Assert.That(versions.Count).IsEqualTo(1);
+        await Assert.That(versions[0].RelativePath).IsEqualTo(".buildvana/hooks/hook.cs");
     }
 
     // Self-update is the tool that repairs a half-updated repository, so a configuration file this bv
     // cannot read degrades the scope to the built-in default with a warning instead of killing the update.
     [Test]
-    public async Task DiscoverPins_WhenConfigurationUnreadable_FallsBackToHooksScopeAndWarns()
+    public async Task FindVersions_WhenConfigurationUnreadable_FallsBackToHooksScopeAndWarns()
     {
         using var home = new TempHome();
         const string app = """
@@ -301,15 +301,15 @@ internal sealed class FamilyPinUpdaterTests
         home.WriteFile("stray.cs", app);
         WriteHook(home, "hook.cs", app);
         var reporter = new CaptureReporter();
-        var updater = new FamilyPinUpdater(
+        var updater = new BuildvanaVersionUpdater(
             home.Provider,
             new Lazy<BuildvanaConfig>(static () => throw new BuildFailedException("unreadable")),
             reporter);
 
-        var pins = updater.DiscoverPins();
+        var versions = updater.FindVersions();
 
-        await Assert.That(pins.Count).IsEqualTo(1);
-        await Assert.That(pins[0].RelativePath).IsEqualTo(".buildvana/hooks/hook.cs");
+        await Assert.That(versions.Count).IsEqualTo(1);
+        await Assert.That(versions[0].RelativePath).IsEqualTo(".buildvana/hooks/hook.cs");
         var warnings = reporter.Messages.Where(static m => m.Level == MessageLevel.Warning).ToList();
         await Assert.That(warnings.Count).IsEqualTo(1);
         await Assert.That(warnings[0].Message).Contains(".buildvana/hooks");
@@ -318,7 +318,7 @@ internal sealed class FamilyPinUpdaterTests
     // A repository that pins packages under an item name of its own declares it as an additional pin group.
     // A family pin written that way is one like any other, so discovery and stamping both reach it.
     [Test]
-    public async Task DiscoverAndStampPins_ReachFamilyPinsUnderAConfiguredItemName()
+    public async Task FindAndUpdateVersions_ReachBuildvanaVersionsUnderAConfiguredItemName()
     {
         using var home = new TempHome();
         const string before = """
@@ -332,8 +332,8 @@ internal sealed class FamilyPinUpdaterTests
         home.WriteFile("PackageVersions.props", before);
         var updater = CreateUpdater(home, ConfigWithGroupItemName("BV_PackageVersion"));
 
-        var pins = updater.DiscoverPins();
-        var lines = updater.StampPins(pins, NuGetVersion.Parse("2.1.41-preview"));
+        var versions = updater.FindVersions();
+        var lines = updater.UpdateVersions(versions, NuGetVersion.Parse("2.1.41-preview"));
 
         await Assert.That(home.ReadFile("PackageVersions.props"))
             .IsEqualTo(before.Replace("2.1.40-preview", "2.1.41-preview", StringComparison.Ordinal));
@@ -343,7 +343,7 @@ internal sealed class FamilyPinUpdaterTests
 
     // Without the group, the same file declares nothing self-update knows how to read.
     [Test]
-    public async Task DiscoverPins_WithoutTheGroup_DoesNotSeeAConfiguredItemName()
+    public async Task FindVersions_WithoutTheGroup_DoesNotSeeAConfiguredItemName()
     {
         using var home = new TempHome();
         const string content = """
@@ -355,15 +355,15 @@ internal sealed class FamilyPinUpdaterTests
             """;
         home.WriteFile("PackageVersions.props", content);
 
-        var pins = CreateUpdater(home).DiscoverPins();
+        var versions = CreateUpdater(home).FindVersions();
 
-        await Assert.That(pins.Count).IsEqualTo(0);
+        await Assert.That(versions.Count).IsEqualTo(0);
     }
 
     // MSBuild compares item names case-insensitively, so a group naming a built-in type adds nothing, and
     // the built-in types are not scanned twice.
     [Test]
-    public async Task DiscoverPins_WithAGroupNamingABuiltInItemType_ReportsEachPinOnce()
+    public async Task FindVersions_WithAGroupNamingABuiltInItemType_ReportsEachPinOnce()
     {
         using var home = new TempHome();
         const string content = """
@@ -376,9 +376,9 @@ internal sealed class FamilyPinUpdaterTests
         home.WriteFile("Directory.Packages.props", content);
         var updater = CreateUpdater(home, ConfigWithGroupItemName("packageversion"));
 
-        var pins = updater.DiscoverPins();
+        var versions = updater.FindVersions();
 
-        await Assert.That(pins.Count).IsEqualTo(1);
+        await Assert.That(versions.Count).IsEqualTo(1);
     }
 
     private static BuildvanaConfig ConfigWithGroupItemName(string itemName)
@@ -394,7 +394,7 @@ internal sealed class FamilyPinUpdaterTests
         return BuildvanaConfigFactory.Create(json, null);
     }
 
-    private static FamilyPinUpdater CreateUpdater(TempHome home, BuildvanaConfig? config = null)
+    private static BuildvanaVersionUpdater CreateUpdater(TempHome home, BuildvanaConfig? config = null)
         => new(
             home.Provider,
             new Lazy<BuildvanaConfig>(() => config ?? new BuildvanaConfig()),

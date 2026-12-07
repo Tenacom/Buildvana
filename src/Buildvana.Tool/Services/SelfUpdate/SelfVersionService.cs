@@ -48,7 +48,7 @@ internal sealed partial class SelfVersionService
     private readonly BuildvanaJsonConfigProvider _config;
     private readonly IJsonHelper _jsonHelper;
     private readonly IProcessRunner _processRunner;
-    private readonly FamilyPinUpdater _familyPins;
+    private readonly BuildvanaVersionUpdater _versionUpdater;
     private readonly SelfUpdateTargetResolver _targetResolver;
     private readonly SelfUpdateHandoff _handoff;
     private readonly NuGetVersion _ownVersion;
@@ -62,7 +62,7 @@ internal sealed partial class SelfVersionService
     /// <param name="config">The provider of the configuration file whose schema reference is rewritten.</param>
     /// <param name="jsonHelper">The JSON helper used to read and rewrite versions.</param>
     /// <param name="processRunner">The process runner used to invoke <c>dotnet tool update</c>.</param>
-    /// <param name="familyPins">The finder and stamper of the family pins declared in the repository's own files.</param>
+    /// <param name="versionUpdater">The finder and stamper of the family pins declared in the repository's own files.</param>
     /// <param name="targetResolver">The picker of the version an update moves the repository to.</param>
     /// <param name="handoff">The runner of the target version, for an update whose target is not this bv.</param>
     /// <param name="ownVersion">The version of the running bv.</param>
@@ -75,7 +75,7 @@ internal sealed partial class SelfVersionService
         BuildvanaJsonConfigProvider config,
         IJsonHelper jsonHelper,
         IProcessRunner processRunner,
-        FamilyPinUpdater familyPins,
+        BuildvanaVersionUpdater versionUpdater,
         SelfUpdateTargetResolver targetResolver,
         SelfUpdateHandoff handoff,
         NuGetVersion ownVersion,
@@ -86,7 +86,7 @@ internal sealed partial class SelfVersionService
         Guard.IsNotNull(config);
         Guard.IsNotNull(jsonHelper);
         Guard.IsNotNull(processRunner);
-        Guard.IsNotNull(familyPins);
+        Guard.IsNotNull(versionUpdater);
         Guard.IsNotNull(targetResolver);
         Guard.IsNotNull(handoff);
         Guard.IsNotNull(ownVersion);
@@ -95,7 +95,7 @@ internal sealed partial class SelfVersionService
         _config = config;
         _jsonHelper = jsonHelper;
         _processRunner = processRunner;
-        _familyPins = familyPins;
+        _versionUpdater = versionUpdater;
         _targetResolver = targetResolver;
         _handoff = handoff;
         _ownVersion = ownVersion;
@@ -135,17 +135,17 @@ internal sealed partial class SelfVersionService
                 $"SDK version check failed: {missingReason}. This bv is version {OwnVersionText}. {fix}");
         }
 
-        if (!NuGetVersion.TryParse(version, out var pinnedVersion))
+        if (!NuGetVersion.TryParse(version, out var sdkVersion))
         {
             throw new BuildFailedException(
                 $"SDK version check failed: the {SdkPackageId} version in {GlobalJsonFileName} ('{version}') is not a valid version. "
                 + $"This bv is version {OwnVersionText}. {fix}");
         }
 
-        if (!VersionComparer.VersionRelease.Equals(pinnedVersion, _ownVersion))
+        if (!VersionComparer.VersionRelease.Equals(sdkVersion, _ownVersion))
         {
             throw new BuildFailedException(
-                $"SDK version check failed: {GlobalJsonFileName} has {SdkPackageId} {pinnedVersion.ToNormalizedString()}, "
+                $"SDK version check failed: {GlobalJsonFileName} has {SdkPackageId} {sdkVersion.ToNormalizedString()}, "
                 + $"but this bv is version {OwnVersionText}. {fix}");
         }
 
@@ -163,7 +163,7 @@ internal sealed partial class SelfVersionService
     /// there is no bv entry yet, after <c>dotnet new tool-manifest</c> when there is no manifest at all), which
     /// also downloads the version so the next <c>dotnet bv</c> invocation can run it. The <c>global.json</c>
     /// pin is rewritten in place, creating the file or the <c>msbuild-sdks</c> section as needed. Family pins found by
-    /// <see cref="FamilyPinUpdater"/> — package items in MSBuild-syntax files, versioned directives in
+    /// <see cref="BuildvanaVersionUpdater"/> — package items in MSBuild-syntax files, versioned directives in
     /// file-based apps — are spliced in place, except those whose version is not a literal (a property
     /// reference, a range, a floating version), which are reported and left alone. The configuration file's
     /// schema reference is rewritten only when it matches the well-known
@@ -194,53 +194,53 @@ internal sealed partial class SelfVersionService
         CancellationToken cancellationToken = default)
     {
         Guard.IsNotNull(request);
-        var manifestPin = ToolManifest.ReadBvPin(_jsonHelper, _home.HomeDirectory);
-        EnsureUsableManifestEntry(manifestPin);
+        var manifestEntry = ToolManifest.ReadBvEntry(_jsonHelper, _home.HomeDirectory);
+        EnsureUsableManifestEntry(manifestEntry);
         var (target, targetDescription) = await _targetResolver
-            .ResolveAsync(request, manifestPin, cancellationToken)
+            .ResolveAsync(request, manifestEntry, cancellationToken)
             .ConfigureAwait(false);
-        var (sdkPinText, _) = ReadBuildvanaSdkVersion();
-        NuGetVersion? sdkPin = null;
-        if (sdkPinText is not null && NuGetVersion.TryParse(sdkPinText, out var parsedSdkPin))
+        var (sdkVersionText, _) = ReadBuildvanaSdkVersion();
+        NuGetVersion? sdkVersion = null;
+        if (sdkVersionText is not null && NuGetVersion.TryParse(sdkVersionText, out var parsedSdkVersion))
         {
-            sdkPin = parsedSdkPin;
+            sdkVersion = parsedSdkVersion;
         }
 
-        var familyPins = _familyPins.DiscoverPins();
-        EnsureNoUnforcedDowngrade(manifestPin.Version, sdkPin, familyPins, target, targetDescription, request.Force);
+        var buildvanaVersions = _versionUpdater.FindVersions();
+        EnsureNoUnforcedDowngrade(manifestEntry.Version, sdkVersion, buildvanaVersions, target, targetDescription, request.Force);
 
         // Manifest first: pinning it spawns the dotnet CLI, the one step with an external actor, so a failure
         // there leaves the repository untouched. A failed file write after it leaves the manifest already
         // pinned — a state a rerun reports as "unchanged" while retrying the writes, so the window self-heals.
-        var toolManifestLine = await PinToolManifestAsync(manifestPin, target, cancellationToken).ConfigureAwait(false);
+        var toolManifestLine = await UpdateToolManifestAsync(manifestEntry, target, cancellationToken).ConfigureAwait(false);
         if (!VersionComparer.VersionRelease.Equals(target, _ownVersion))
         {
             var exitCode = await _handoff
-                .RunAsync(target, request.Force, manifestPin.Version, cancellationToken)
+                .RunAsync(target, request.Force, manifestEntry.Version, cancellationToken)
                 .ConfigureAwait(false);
             return SelfUpdateResult.HandedOff(exitCode);
         }
 
-        var globalJsonLine = UpdateGlobalJson(sdkPinText, sdkPin, target);
-        var familyPinLines = _familyPins.StampPins(familyPins, target);
+        var globalJsonLine = UpdateGlobalJson(sdkVersionText, sdkVersion, target);
+        var otherFileLines = _versionUpdater.UpdateVersions(buildvanaVersions, target);
         var configFileLine = UpdateConfigSchemaReference(target);
-        return SelfUpdateResult.InPlace(new SelfUpdateSummary(toolManifestLine, globalJsonLine, familyPinLines, configFileLine));
+        return SelfUpdateResult.InPlace(new SelfUpdateSummary(toolManifestLine, globalJsonLine, otherFileLines, configFileLine));
     }
 
     // The dotnet CLI reads the manifest with the same version parser bv uses, so an entry whose version bv
     // cannot parse is an entry no `dotnet tool` verb can rewrite either — the CLI fails reading the manifest
     // before it gets to the entry. The only way forward is fixing the file by hand, so say so up front instead
     // of forwarding a confusing CLI error.
-    private static void EnsureUsableManifestEntry(BvManifestPin manifestPin)
+    private static void EnsureUsableManifestEntry(BvManifestEntry manifestEntry)
     {
-        if (!manifestPin.HasEntry || manifestPin.Version is not null)
+        if (!manifestEntry.HasEntry || manifestEntry.Version is not null)
         {
             return;
         }
 
-        var problem = manifestPin.VersionText is null
+        var problem = manifestEntry.VersionText is null
             ? "has no version"
-            : $"pins version '{manifestPin.VersionText}', which is not a valid version";
+            : $"pins version '{manifestEntry.VersionText}', which is not a valid version";
         throw new BuildFailedException(
             $"Cannot update this repository: the {ToolPackageId} entry in {ToolManifest.FileName} {problem}. "
             + $"Fix or remove the entry, then run '{ToolPackageId} self-update' again.");
@@ -261,7 +261,7 @@ internal sealed partial class SelfVersionService
         UserFile.WriteAllText(path, content.ReplaceLineEndings("\n") + "\n");
     }
 
-    private static bool IsPinPath(IReadOnlyList<string> propertyPath)
+    private static bool IsSdkVersionPath(IReadOnlyList<string> propertyPath)
         => propertyPath is [MsbuildSdksPropertyName, SdkPackageId];
 
     // The update never downgrades silently: a --to or --repair run in a repository whose pins went past the
@@ -274,9 +274,9 @@ internal sealed partial class SelfVersionService
     // non-literal family pin is never stamped. When any covered pin is newer the update throws right here,
     // before anything is touched.
     private static void EnsureNoUnforcedDowngrade(
-        NuGetVersion? manifestPin,
-        NuGetVersion? sdkPin,
-        IReadOnlyList<FamilyPin> familyPins,
+        NuGetVersion? manifestVersion,
+        NuGetVersion? sdkVersion,
+        IReadOnlyList<BuildvanaVersion> buildvanaVersions,
         NuGetVersion target,
         string targetDescription,
         bool force)
@@ -287,34 +287,34 @@ internal sealed partial class SelfVersionService
         }
 
         var targetText = target.ToNormalizedString();
-        var newerPins = new List<string>();
-        if (manifestPin is not null && VersionComparer.VersionRelease.Compare(manifestPin, target) > 0)
+        var newerVersions = new List<string>();
+        if (manifestVersion is not null && VersionComparer.VersionRelease.Compare(manifestVersion, target) > 0)
         {
-            newerPins.Add($"the tool manifest pins {ToolPackageId} {manifestPin.ToNormalizedString()}");
+            newerVersions.Add($"the tool manifest pins {ToolPackageId} {manifestVersion.ToNormalizedString()}");
         }
 
-        if (sdkPin is not null && VersionComparer.VersionRelease.Compare(sdkPin, target) > 0)
+        if (sdkVersion is not null && VersionComparer.VersionRelease.Compare(sdkVersion, target) > 0)
         {
-            newerPins.Add($"{GlobalJsonFileName} pins {SdkPackageId} {sdkPin.ToNormalizedString()}");
+            newerVersions.Add($"{GlobalJsonFileName} pins {SdkPackageId} {sdkVersion.ToNormalizedString()}");
         }
 
-        foreach (var pin in familyPins)
+        foreach (var version in buildvanaVersions)
         {
-            if (pin.Version is not null && VersionComparer.VersionRelease.Compare(pin.Version, target) > 0)
+            if (version.Version is not null && VersionComparer.VersionRelease.Compare(version.Version, target) > 0)
             {
-                newerPins.Add($"{pin.RelativePath} pins {pin.Id} {pin.Version.ToNormalizedString()}");
+                newerVersions.Add($"{version.RelativePath} pins {version.Id} {version.Version.ToNormalizedString()}");
             }
         }
 
-        if (newerPins.Count == 0)
+        if (newerVersions.Count == 0)
         {
             return;
         }
 
         // Oxford-comma list from three phrases on: two read fine joined bare, five joined with "and" do not.
-        var offenders = newerPins.Count <= 2
-            ? string.Join(" and ", newerPins)
-            : $"{string.Join(", ", newerPins.GetRange(0, newerPins.Count - 1))}, and {newerPins[^1]}";
+        var offenders = newerVersions.Count <= 2
+            ? string.Join(" and ", newerVersions)
+            : $"{string.Join(", ", newerVersions.GetRange(0, newerVersions.Count - 1))}, and {newerVersions[^1]}";
         throw new BuildFailedException(
             $"{targetDescription}, but {offenders}: updating would be a downgrade. "
             + $"Run 'dotnet {ToolPackageId} self-update --to <version>' with a version at or above every pin, "
@@ -335,20 +335,20 @@ internal sealed partial class SelfVersionService
     // The CLI runs even when the manifest already pins the target: self-update is delegation-exempt, so the
     // pinned version need not be the one running, or even be present on the machine — and with --to this run
     // is the promised existence check. The dotnet CLI takes an already-pinned version in stride.
-    private async Task<string> PinToolManifestAsync(
-        BvManifestPin manifestPin,
+    private async Task<string> UpdateToolManifestAsync(
+        BvManifestEntry manifestEntry,
         NuGetVersion target,
         CancellationToken cancellationToken)
     {
         var targetText = target.ToNormalizedString();
-        var currentPin = manifestPin.Version;
-        var isUnchanged = currentPin is not null && VersionComparer.VersionRelease.Equals(currentPin, target);
+        var currentVersion = manifestEntry.Version;
+        var isUnchanged = currentVersion is not null && VersionComparer.VersionRelease.Equals(currentVersion, target);
 
         // The dotnet CLI has a downgrade guard of its own: `tool update` refuses to move a tool to a lower
         // version unless --allow-downgrade is passed. A downgrade only reaches this point forced (see
         // EnsureNoUnforcedDowngrade), so pass the flag exactly when bv has itself authorized the downgrade,
         // leaving the CLI's guard armed on every other path.
-        var isDowngrade = currentPin is not null && VersionComparer.VersionRelease.Compare(currentPin, target) > 0;
+        var isDowngrade = currentVersion is not null && VersionComparer.VersionRelease.Compare(currentVersion, target) > 0;
         var manifestPath = _home.GetFullPath(ToolManifest.FileName);
         if (!File.Exists(manifestPath))
         {
@@ -361,12 +361,12 @@ internal sealed partial class SelfVersionService
         }
 
         string[] args = isDowngrade ? ["tool", "update", ToolPackageId, "--version", targetText, "--allow-downgrade"]
-            : currentPin is not null ? ["tool", "update", ToolPackageId, "--version", targetText]
+            : currentVersion is not null ? ["tool", "update", ToolPackageId, "--version", targetText]
             : ["tool", "install", ToolPackageId, "--version", targetText];
         await RunDotNetAsync([.. args, "--tool-manifest", ToolManifest.FileName], cancellationToken).ConfigureAwait(false);
-        return currentPin is null ? $"{ToolPackageId}: {targetText} (tool manifest, added)"
+        return currentVersion is null ? $"{ToolPackageId}: {targetText} (tool manifest, added)"
             : isUnchanged ? ManifestLineWhenUnchanged(target)
-            : $"{ToolPackageId}: {currentPin.ToNormalizedString()} -> {targetText} (tool manifest)";
+            : $"{ToolPackageId}: {currentVersion.ToNormalizedString()} -> {targetText} (tool manifest)";
     }
 
     // A handed-off run finds the manifest already at the target, because the bv that handed off moved it
@@ -385,9 +385,9 @@ internal sealed partial class SelfVersionService
             return $"{ToolPackageId}: {targetText} (tool manifest, added)";
         }
 
-        if (NuGetVersion.TryParse(_handedOffFrom, out var previousPin) && !VersionComparer.VersionRelease.Equals(previousPin, target))
+        if (NuGetVersion.TryParse(_handedOffFrom, out var previous) && !VersionComparer.VersionRelease.Equals(previous, target))
         {
-            return $"{ToolPackageId}: {previousPin.ToNormalizedString()} -> {targetText} (tool manifest)";
+            return $"{ToolPackageId}: {previous.ToNormalizedString()} -> {targetText} (tool manifest)";
         }
 
         return $"{ToolPackageId}: {targetText} (tool manifest, unchanged)";
@@ -402,17 +402,17 @@ internal sealed partial class SelfVersionService
             onStderr: line => _reporter.ChildError(line, null),
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    private string UpdateGlobalJson(string? currentPinText, NuGetVersion? currentPin, NuGetVersion target)
+    private string UpdateGlobalJson(string? currentVersionText, NuGetVersion? currentVersion, NuGetVersion target)
     {
         var targetText = target.ToNormalizedString();
-        if (currentPin is not null && VersionComparer.VersionRelease.Equals(currentPin, target))
+        if (currentVersion is not null && VersionComparer.VersionRelease.Equals(currentVersion, target))
         {
             return $"{SdkPackageId}: {targetText} ({GlobalJsonFileName}, unchanged)";
         }
 
         WriteBuildvanaSdkVersion(targetText);
-        return currentPinText is not null
-            ? $"{SdkPackageId}: {currentPinText} -> {targetText} ({GlobalJsonFileName})"
+        return currentVersionText is not null
+            ? $"{SdkPackageId}: {currentVersionText} -> {targetText} ({GlobalJsonFileName})"
             : $"{SdkPackageId}: {targetText} ({GlobalJsonFileName}, added)";
     }
 
@@ -486,12 +486,12 @@ internal sealed partial class SelfVersionService
             return (null, $"{GlobalJsonFileName} has no '{MsbuildSdksPropertyName}' section");
         }
 
-        string? pin = null;
-        var hasPin = sdks.TryGetPropertyValue(SdkPackageId, out var pinNode)
-            && pinNode is JsonValue pinValue
-            && pinValue.TryGetValue(out pin);
-        return hasPin
-            ? (pin, string.Empty)
+        string? version = null;
+        var hasVersion = sdks.TryGetPropertyValue(SdkPackageId, out var versionNode)
+            && versionNode is JsonValue versionValue
+            && versionValue.TryGetValue(out version);
+        return hasVersion
+            ? (version, string.Empty)
             : (null, $"{GlobalJsonFileName} does not have a {SdkPackageId} version under '{MsbuildSdksPropertyName}'");
     }
 
@@ -519,7 +519,7 @@ internal sealed partial class SelfVersionService
 
         if (sdks.ContainsKey(SdkPackageId))
         {
-            var rewritten = _jsonHelper.RewriteStringValues(path, (propertyPath, _) => IsPinPath(propertyPath) ? version : null);
+            var rewritten = _jsonHelper.RewriteStringValues(path, (propertyPath, _) => IsSdkVersionPath(propertyPath) ? version : null);
             BuildFailedException.ThrowIfNot(rewritten, $"{path} has a '{MsbuildSdksPropertyName}.{SdkPackageId}' property that is not a string.");
             _reporter.Detail($"Updated {GlobalJsonFileName}: used {SdkPackageId} version {version}.");
             return;

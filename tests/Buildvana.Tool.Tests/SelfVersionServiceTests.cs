@@ -718,7 +718,7 @@ internal sealed class SelfVersionServiceTests
     // One line per found family pin, the left-alone one included: the summary is how the user checks that
     // every intended pin was discovered.
     [Test]
-    public async Task UpdateRepository_StampsFamilyPins()
+    public async Task UpdateRepository_UpdatesBuildvanaVersions()
     {
         using var home = new TempHome();
         WriteGlobalJson(home, "2.1.40-preview");
@@ -748,7 +748,7 @@ internal sealed class SelfVersionServiceTests
             .IsEqualTo(project.Replace("2.1.40-preview", "2.1.41-preview", StringComparison.Ordinal));
         await Assert.That(home.ReadFile(hookPath))
             .IsEqualTo(hook.Replace("2.1.40-preview", "2.1.41-preview", StringComparison.Ordinal));
-        await Assert.That(summary.FamilyPinLines).IsEquivalentTo([
+        await Assert.That(summary.OtherFileLines).IsEquivalentTo([
             "Buildvana.Runtime: 2.1.40-preview -> 2.1.41-preview (.buildvana/hooks/hook.cs)",
             "Buildvana.Runtime: 2.1.40-preview -> 2.1.41-preview (App.csproj)",
             "Buildvana.Sdk: $(BuildvanaVersion) (App.csproj, left alone)",
@@ -756,7 +756,7 @@ internal sealed class SelfVersionServiceTests
     }
 
     [Test]
-    public async Task UpdateRepository_WithNewerFamilyPin_FailsWithoutForce()
+    public async Task UpdateRepository_WithNewerBuildvanaVersion_FailsWithoutForce()
     {
         using var home = new TempHome();
         WriteGlobalJson(home, "2.1.41-preview");
@@ -1016,7 +1016,7 @@ internal sealed class SelfVersionServiceTests
             new BuildvanaJsonConfigProvider(home.Provider),
             new JsonHelper(),
             runner,
-            new FamilyPinUpdater(
+            new BuildvanaVersionUpdater(
                 home.Provider,
                 new Lazy<BuildvanaConfig>(static () => new BuildvanaConfig()),
                 effectiveReporter),

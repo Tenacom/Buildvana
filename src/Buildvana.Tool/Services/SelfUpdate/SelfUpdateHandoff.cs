@@ -75,7 +75,7 @@ internal sealed class SelfUpdateHandoff
     /// </summary>
     /// <param name="target">The target version.</param>
     /// <param name="force">Whether this run allowed a downgrade.</param>
-    /// <param name="previousPin">The bv version the manifest pinned before this run, or <see langword="null"/>
+    /// <param name="previousVersion">The bv version the manifest pinned before this run, or <see langword="null"/>
     /// when it had no bv entry.</param>
     /// <param name="cancellationToken">A token that, when signalled, kills the handed-off run.</param>
     /// <returns>The exit code of the handed-off run.</returns>
@@ -83,7 +83,7 @@ internal sealed class SelfUpdateHandoff
     public Task<int> RunAsync(
         NuGetVersion target,
         bool force,
-        NuGetVersion? previousPin,
+        NuGetVersion? previousVersion,
         CancellationToken cancellationToken)
     {
         Guard.IsNotNull(target);
@@ -96,7 +96,7 @@ internal sealed class SelfUpdateHandoff
         return _processRunner.RunWithInheritedStdioAsync(
             DotNetMuxer.Path,
             ["tool", "run", ToolManifest.BvPackageId, "--", .. globalOptions, "self-update", .. options],
-            environment: new Dictionary<string, string?> { [FromEnvVar] = previousPin?.ToNormalizedString() ?? string.Empty },
+            environment: new Dictionary<string, string?> { [FromEnvVar] = previousVersion?.ToNormalizedString() ?? string.Empty },
             workingDirectory: _home.HomeDirectory,
             cancellationToken: cancellationToken);
     }

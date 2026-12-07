@@ -6,7 +6,7 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.SelfUpdate;
 
 /// <summary>
-/// A family pin found by <see cref="FamilyPinUpdater"/> in one of the repository's own files: where it is
+/// A family pin found by <see cref="BuildvanaVersionUpdater"/> in one of the repository's own files: where it is
 /// declared, its package id, and its version as written and as parsed.
 /// </summary>
 /// <param name="RelativePath">The declaring file's path, relative to the home directory, with <c>/</c> as the
@@ -16,4 +16,4 @@ namespace Buildvana.Tool.Services.SelfUpdate;
 /// <param name="Version">The parsed version, or <see langword="null"/> when the trimmed
 /// <paramref name="VersionText"/> is not a literal version — a property reference, a range, a floating
 /// version.</param>
-internal sealed record FamilyPin(string RelativePath, string Id, string VersionText, NuGetVersion? Version);
+internal sealed record BuildvanaVersion(string RelativePath, string Id, string VersionText, NuGetVersion? Version);

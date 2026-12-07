@@ -144,7 +144,7 @@ internal sealed class DelegationServiceTests
         await Assert.That(output.ToString()).Contains("delegation skipped");
     }
 
-    // A bv entry the dotnet CLI itself could not use (see ToolManifest.ReadBvPin) reads as "no pin", but
+    // A bv entry the dotnet CLI itself could not use (see ToolManifest.ReadBvEntry) reads as "no pin", but
     // deserves a warning — the repository clearly meant to pin something.
     [Test]
     [Arguments(

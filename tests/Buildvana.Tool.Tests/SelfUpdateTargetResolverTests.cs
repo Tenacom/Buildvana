@@ -11,7 +11,7 @@ internal sealed class SelfUpdateTargetResolverTests
 {
     private const string OwnVersion = "2.1.41-preview";
 
-    private static BvManifestPin NoEntry => new(false, null, null);
+    private static BvManifestEntry NoEntry => new(false, null, null);
 
     [Test]
     public async Task Resolve_WithTo_TakesTheVersionGiven_AndAsksNoSource()
@@ -210,11 +210,11 @@ internal sealed class SelfUpdateTargetResolverTests
         await Assert.That(exception.Message).Contains("nuget.org, private");
     }
 
-    private static BvManifestPin Pin(string version) => new(true, version, NuGetVersion.Parse(version));
+    private static BvManifestEntry Pin(string version) => new(true, version, NuGetVersion.Parse(version));
 
     private static Task<SelfUpdateTarget> Resolve(
         FakePackageVersionSource source,
         SelfUpdateRequest request,
-        BvManifestPin pin)
+        BvManifestEntry pin)
         => new SelfUpdateTargetResolver(source, NuGetVersion.Parse(OwnVersion)).ResolveAsync(request, pin);
 }
