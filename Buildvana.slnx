@@ -40,6 +40,7 @@
     <File Path="docs/04-sdk/02-constants-syntax.md" />
     <File Path="docs/04-sdk/03-internal-use-properties.md" />
     <File Path="docs/04-sdk/04-diagnostics.md" />
+    <File Path="docs/04-sdk/06-added-packages.md" />
     <File Path="docs/04-sdk/_folder.yml" />
   </Folder>
   <Folder Name="/- Documentation/docs/04-sdk/05-modules/">

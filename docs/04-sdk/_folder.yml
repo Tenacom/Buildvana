@@ -1,2 +1,3 @@
 title: Buildvana SDK
 description: The configuration, the diagnostics, and the modules of Buildvana SDK.
+x-reader: "A developer who builds a project with Buildvana SDK. The reader wants to use Buildvana SDK well. The reader also wants to know how it works with the MSBuild files of the project, and with the SDK that the project specifies."
