@@ -126,7 +126,7 @@ The procedure decides which pages a folder holds. It writes no body text.
 8. Stop.
 
 - A page that exists stays where it is until the pages that replace it are written.
-- A page that the design rewrites under its own name gets its contract when it is rewritten. Record the contract in the handoff until then, because a page with `x-type` counts as written under these rules.
+- A page that the design rewrites under its own name gets its contract when it is rewritten. Until then, record the contract in a `TODO` comment at the top of the page, because a page with `x-type` counts as written under these rules.
 - The names and the number prefixes follow "File names" in `skills/docs/pages.md`, and the layout file.
 
 ## Write a page
