@@ -296,6 +296,10 @@ An XML comment describes a member as its caller meets it. It does not mirror the
 
 - An `<exception>` element lists each case a caller can produce, in the caller's terms.
 - One check in the code may cover several cases. `length > text.Length - start` rejects a `start` after the end of the text, and a range that ends after it. The comment lists both.
+- An XML comment says what its own type or member is or does. It does not say what another type or member is or does, because the reader finds that in the documentation of the other one.
+- An XML comment says what a member does, and not how. How belongs in a code comment, and only when "Code comments" calls for one.
+- A fact about how stays in the XML comment when a caller needs it to use the member correctly. An example is the algorithm of a hash that code outside the project computes again.
+- An XML comment does not explain terminology. The documentation explains it.
 
 The wording follows the [API writing guidelines](https://github.com/dotnet/dotnet-api-docs/wiki) of the .NET API reference, which give the BCL documentation its uniform sentences. The wiki has a page for each kind of summary, parameter, and return value. Read the page of an element before writing an element of a kind the code next to it does not have. Where a sentence of the guidelines breaks a rule of `output-styles/simple-tech.md`, the guidelines win.
 
