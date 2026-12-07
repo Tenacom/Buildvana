@@ -38,7 +38,7 @@ internal sealed record GlobalSettings(
     [property: Description("Skip the Buildvana SDK version check performed by commands that use the SDK.")]
     bool SkipSdkCheck,
     [property: BvOption("--skip-delegation")]
-    [property: Description("Run this exact bv instead of delegating to the version pinned in the repository's tool manifest.")]
+    [property: Description("Run this exact bv instead of delegating to the bv version that the repository's tool manifest states.")]
     bool SkipDelegation,
     [property: BvOption("--version")]
     [property: Description("Print the bv version and exit.")]

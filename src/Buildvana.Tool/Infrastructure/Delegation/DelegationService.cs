@@ -111,7 +111,7 @@ internal sealed class DelegationService(
 
             var problem = manifestEntry.VersionText is null
                 ? "has no version"
-                : $"pins version '{manifestEntry.VersionText}', which is not a valid version";
+                : $"states version '{manifestEntry.VersionText}', which is not a valid version";
             await output.WriteLineAsync($"Warning: delegation skipped, the tool manifest's {ToolManifest.BvPackageId} entry {problem}.").ConfigureAwait(false);
 
             return null;
