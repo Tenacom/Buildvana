@@ -2,6 +2,14 @@
 title: Dependency management
 ---
 
+<!-- TODO: Remove this page when the five pages of `dependencies/` are written.
+`lint-docs.cs` then reports each relative link to this page, in the pages under `docs/` and in "Unreleased changes" of `CHANGELOG.md`.
+The same commit changes what the tool does not report:
+- the link to this page in `.claude/rules/common/buildvana.md`, and the three sentences of that file with the verb "to pin";
+- the URL in `SidecarWriter.cs`, which becomes the URL of `dependencies/04-transitive-overrides.md` on the documentation site;
+- the entry of this page in `Buildvana.slnx`.
+-->
+
 `bv dependencies` inspects and updates the dependencies of a repository.
 Those are the .NET SDK version, the MSBuild project SDKs, the .NET local tools, and the NuGet package pins.
 A _pin_ is an exact version recorded in one of the files the command manages.
