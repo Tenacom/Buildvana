@@ -287,6 +287,7 @@ Write as few code comments as possible. The reader of a comment is a programmer 
 - Write a comment only where the code would otherwise look wrong: odd, useless, or illogical.
 - A comment names only what is in the code next to it, or a fact about the domain, the BCL, or a library the code uses.
 - A comment does not record how the code was written: an attempt that was dropped, a diagnostic that an earlier version produced, an alternative that lost.
+- A comment sits above the code it explains. Split a long comment above a method that explains several parts of the body, and put each part above its code.
 
 The reader has the file and nothing else. A comment about code that is not in the file explains nothing.
 

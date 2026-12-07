@@ -200,6 +200,7 @@ An alert is a block that sets a note, or a warning, apart from the prose. The pl
 Every platform renders them, as "Alerts" under "Git hosts" says. No tool checks these rules:
 
 - Use alerts in GitHub's syntax, and with GitHub's meanings.
+- Use no alert of another type, such as `> [!INFO]`. Each platform, and each generator of a site, renders an unknown type in its own way.
 - Write the type in uppercase, with nothing else on its line. The platforms differ on both.
 - Do not write a bold "NOTE:" inside a blockquote.
 - An alert holds one paragraph, as a general rule. It may hold more when its content needs them.

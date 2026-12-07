@@ -10,6 +10,8 @@ The second reader is the maintainer, who reviews every rule file. A rule that th
 
 Write a rule file at the pace of a person, as "Pace" in `output-styles/simple-tech.md` says.
 
+A rule file may not follow "Pace" yet. Rewrite it under "Pace" when work touches it. Do not start a sweep over every rule file.
+
 ## A rule and its reason
 
 - State each rule once, in one list.

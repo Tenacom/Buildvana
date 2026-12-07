@@ -87,11 +87,13 @@ The repository has no `docs/README.md`, because the site has a navigation and ne
 A subfolder that holds pages has a file named `_folder.yml`. The file describes the folder to the generator, and to a session.
 
 - `title` is the name of the folder in the navigation.
-- `description` says what the folder holds. It is not a list of the pages.
+- `description` says what the folder holds. It is not a list of the pages. The site shows it nowhere, so its reader is a session, or a person who reads the repository.
 - `slug`, when present, is the path of the folder in the site. Without it, the generator takes the path from the title.
 - The file may hold three keys of the contract, as "Keys from a folder" in `skills/docs/pages.md` says.
 
 No folder takes the path `preview` in the site, because the preview part is there.
+
+A folder and a page next to it may have the same title. The generator then builds the page as `<title>.html`, and the pages of the folder under `<title>/`.
 
 `lint-docs.cs` checks that a subfolder with pages has a `_folder.yml` with a `title`, and that no folder takes the path `preview`.
 

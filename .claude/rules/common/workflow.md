@@ -111,6 +111,8 @@ A code session is every other session. A session that solves an issue is the usu
 
 - The session works on `main`, with no issue and no PR. I read every draft of a page in the session, so a review after it would find nothing new.
 - I accept a page before its commit, as the skill says. The message of the commit follows "Commit messages" below.
+- The subject of the commit that writes a planned page starts with "Write". "Rewrite" is for a page that was written before.
+- The session may commit a change to code, when the change leaves the logic alone. A rename is an example, and so is a diagnostic with two messages that becomes two diagnostics. A page often shows that a name or a message is wrong, and the page then waits for the code.
 - Do not push, unless I ask.
 
 ### A code session
