@@ -1,0 +1,6 @@
+title: Guides
+description: The guides of the fixture.
+x-type: guide
+x-reader: "A user who knows the basics: commands, and options."
+x-instructions:
+  - guides.md

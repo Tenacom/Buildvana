@@ -5,3 +5,4 @@ scratchpad/*
 !scratchpad/Common.props
 !scratchpad/.editorconfig
 handoff/
+!tools/fixtures/**/obj/

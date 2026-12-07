@@ -33,9 +33,10 @@ Every file under `hosts/` is portable. "Host files" in `rules/common/git-host.md
 - `tools/lint-commit.cs`: commit-message check, run on the draft before every commit. Its `bannedWords` and `announcingVerbs` arrays come from past commits of the repository the tool was written in. They apply anywhere, and `tools/ProjectFacts.cs` extends them.
 - `tools/lint-docs.cs`: documentation check, the first phase of `inspect.cs`. Its `fenceTags` array is the list in `rules/common/documentation.md`, and its `pageTypes` array is the list in `skills/docs/pages.md`. The URL of the documentation site and the platform of the Git host come from `tools/ProjectFacts.cs`. With `--design`, it prints the design of `docs/`.
 - `tools/lint-docs-ids.cs`: check of a reference page against the code, for the ids of the items the page lists, such as diagnostic ids. Its arguments give the form of an id, the page, and the source directories. An instruction file of the page holds the command, and `inspect.cs` does not run the tool.
+- `tools/fixtures/`: the fixtures of `lint-docs.cs` and `lint-docs-ids.cs`. A fixture is a small directory tree on which a tool reports known findings. `README.md` there gives the command and the count of findings of each.
 - `scratchpad/`: scratch directory for temporary files, commit messages included. Its `Common.props` turns StyleCop and code style enforcement off for scratch code, and states every property it relies on. Everything else in the directory is gitignored.
 - `settings.json`: the output style and the tool permissions that apply before the classifier. Nothing repo-specific in it.
-- `.gitignore`: keeps `settings.local.json`, `worktrees/`, `agent-memory-local/`, `handoff/`, and the contents of `scratchpad/` out of git. Nothing repo-specific in it.
+- `.gitignore`: keeps `settings.local.json`, `worktrees/`, `agent-memory-local/`, `handoff/`, and the contents of `scratchpad/` out of git. It keeps the `obj` directory of a fixture in git, against the `.gitignore` of the home directory. Nothing repo-specific in it.
 
 ### Project-specific: rewrite when copied
 
