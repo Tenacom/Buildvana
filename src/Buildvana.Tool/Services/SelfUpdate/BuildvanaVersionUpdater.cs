@@ -175,8 +175,8 @@ internal sealed class BuildvanaVersionUpdater(
         catch (BuildFailedException)
         {
             reporter.Warning(
-                "The configuration file could not be read; file-based apps are searched only under "
-                + $"{WellKnownPaths.HooksDirectory}, and package pins only under the built-in item types.");
+                "buildvana.jsonc could not be read; file-based apps are searched only under "
+                + $"{WellKnownPaths.HooksDirectory}, and Buildvana versions only under the built-in item types.");
             return new BuildvanaConfig();
         }
     }

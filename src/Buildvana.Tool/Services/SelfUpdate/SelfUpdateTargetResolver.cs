@@ -84,11 +84,11 @@ internal sealed class SelfUpdateTargetResolver
         if (request.Repair)
         {
             return manifestEntry.Version is { } pinned
-                ? new SelfUpdateTarget(pinned, $"The tool manifest pins {ToolPackageId} {pinned.ToNormalizedString()}")
+                ? new SelfUpdateTarget(pinned, $"The tool manifest has {ToolPackageId} {pinned.ToNormalizedString()}")
                 : throw new BuildFailedException(
-                    $"--repair updates the repository to the {ToolPackageId} version the tool manifest pins, "
+                    $"--repair updates the repository to the {ToolPackageId} version that the tool manifest states, "
                     + $"but {ToolManifest.FileName} has no {ToolPackageId} entry. "
-                    + $"Run '{ToolPackageId} self-update' without --repair to pin the latest version.");
+                    + $"Run '{ToolPackageId} self-update' without --repair to update the repository to the latest version.");
         }
 
         var reference = manifestEntry.Version ?? _ownVersion;
@@ -103,7 +103,7 @@ internal sealed class SelfUpdateTargetResolver
         }
 
         var referenceText = reference.ToNormalizedString();
-        var origin = manifestEntry.Version is null ? "This bv is version" : $"The tool manifest pins {ToolPackageId}";
+        var origin = manifestEntry.Version is null ? "This bv is version" : $"The tool manifest has {ToolPackageId}";
         return new SelfUpdateTarget(reference, $"{origin} {referenceText}, and the package sources list nothing newer");
     }
 

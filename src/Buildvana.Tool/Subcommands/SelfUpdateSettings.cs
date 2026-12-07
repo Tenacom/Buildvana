@@ -21,7 +21,7 @@ internal sealed class SelfUpdateSettings
     /// version.
     /// </summary>
     [BvOption("--force")]
-    [Description("Update the repository's pins even when they are newer than the target version (downgrade).")]
+    [Description("Update the repository's Buildvana versions even when they are newer than the target version (downgrade).")]
     public bool Force { get; init; }
 
     /// <summary>
@@ -37,7 +37,7 @@ internal sealed class SelfUpdateSettings
     /// asked.
     /// </summary>
     [BvOption("--repair")]
-    [Description("Update the repository to the bv version the tool manifest pins, without asking the package sources.")]
+    [Description("Update the repository to the bv version that the tool manifest states, without asking the package sources.")]
     public bool Repair { get; init; }
 
     /// <summary>

@@ -11,8 +11,8 @@ using Spectre.Console;
 namespace Buildvana.Tool.Subcommands;
 
 [ImplementsCommand("self-update", settingsType: typeof(SelfUpdateSettings))]
-[Description("Update the repository's Buildvana pins (tool manifest, global.json, package pins, app directives, "
-    + "configuration schema reference) to a single version: the latest version on the package sources, "
+[Description("Update the repository's Buildvana versions (tool manifest, global.json, MSBuild files, file-based apps, "
+    + "schema reference of buildvana.jsonc) to a single version: the latest version on the package sources, "
     + "or the one --preview, --repair, or --to picks. "
     + "Unlike a canonical self-update, it changes the repository, never this binary.")]
 internal sealed class SelfUpdateCommand(SelfVersionService selfVersion, SelfUpdateSettings settings, IAnsiConsole console) : IBvCommand

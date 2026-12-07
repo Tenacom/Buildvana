@@ -412,7 +412,7 @@ internal sealed class SelfVersionServiceTests
         Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
 
         await Assert.That(exception.Message).StartsWith("The latest bv on the package sources is 2.1.41-preview, but ");
-        await Assert.That(exception.Message).Contains("global.json pins Buildvana.Sdk 2.1.42-preview");
+        await Assert.That(exception.Message).Contains("global.json has Buildvana.Sdk 2.1.42-preview");
         await Assert.That(runner.Runs.Count).IsEqualTo(0);
     }
 
@@ -438,8 +438,8 @@ internal sealed class SelfVersionServiceTests
             .That(async () => _ = await UpdateInPlaceAsync(service, To("2.1.41-preview")).ConfigureAwait(false))
             .Throws<BuildFailedException>()
             .WithMessageContaining(
-                "the tool manifest pins bv 2.1.42-preview, global.json pins Buildvana.Sdk 2.1.42-preview, "
-                + "and Directory.Packages.props pins Buildvana.Runtime 2.1.42-preview",
+                "the tool manifest has bv 2.1.42-preview, global.json has Buildvana.Sdk 2.1.42-preview, "
+                + "and Directory.Packages.props has Buildvana.Runtime 2.1.42-preview",
                 StringComparison.Ordinal);
     }
 
@@ -778,7 +778,7 @@ internal sealed class SelfVersionServiceTests
             .Throws<BuildFailedException>();
         Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
 
-        await Assert.That(exception.Message).Contains("Directory.Packages.props pins Buildvana.Runtime 2.1.42-preview");
+        await Assert.That(exception.Message).Contains("Directory.Packages.props has Buildvana.Runtime 2.1.42-preview");
         await Assert.That(exception.Message).Contains("downgrade");
         await Assert.That(runner.Runs.Count).IsEqualTo(0);
         await Assert.That(home.ReadFile("Directory.Packages.props")).IsEqualTo(project);

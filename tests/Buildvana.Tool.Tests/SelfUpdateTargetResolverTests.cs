@@ -113,7 +113,7 @@ internal sealed class SelfUpdateTargetResolverTests
 
         await Assert.That(target.Version).IsEqualTo(NuGetVersion.Parse("2.3.0-preview"));
         await Assert.That(target.Description)
-            .IsEqualTo("The tool manifest pins bv 2.3.0-preview, and the package sources list nothing newer");
+            .IsEqualTo("The tool manifest has bv 2.3.0-preview, and the package sources list nothing newer");
     }
 
     [Test]

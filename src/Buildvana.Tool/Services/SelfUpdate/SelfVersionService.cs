@@ -248,7 +248,7 @@ internal sealed partial class SelfVersionService
 
         var problem = manifestEntry.VersionText is null
             ? "has no version"
-            : $"pins version '{manifestEntry.VersionText}', which is not a valid version";
+            : $"states version '{manifestEntry.VersionText}', which is not a valid version";
         throw new BuildFailedException(
             $"Cannot update this repository: the {ToolPackageId} entry in {ToolManifest.FileName} {problem}. "
             + $"Fix or remove the entry, then run '{ToolPackageId} self-update' again.");
@@ -293,19 +293,19 @@ internal sealed partial class SelfVersionService
         var newerVersions = new List<string>();
         if (manifestVersion is not null && VersionComparer.VersionRelease.Compare(manifestVersion, target) > 0)
         {
-            newerVersions.Add($"the tool manifest pins {ToolPackageId} {manifestVersion.ToNormalizedString()}");
+            newerVersions.Add($"the tool manifest has {ToolPackageId} {manifestVersion.ToNormalizedString()}");
         }
 
         if (sdkVersion is not null && VersionComparer.VersionRelease.Compare(sdkVersion, target) > 0)
         {
-            newerVersions.Add($"{GlobalJsonFileName} pins {SdkPackageId} {sdkVersion.ToNormalizedString()}");
+            newerVersions.Add($"{GlobalJsonFileName} has {SdkPackageId} {sdkVersion.ToNormalizedString()}");
         }
 
         foreach (var version in buildvanaVersions)
         {
             if (version.Version is not null && VersionComparer.VersionRelease.Compare(version.Version, target) > 0)
             {
-                newerVersions.Add($"{version.RelativePath} pins {version.Id} {version.Version.ToNormalizedString()}");
+                newerVersions.Add($"{version.RelativePath} has {version.Id} {version.Version.ToNormalizedString()}");
             }
         }
 
@@ -319,7 +319,7 @@ internal sealed partial class SelfVersionService
             : $"{string.Join(", ", newerVersions.GetRange(0, newerVersions.Count - 1))}, and {newerVersions[^1]}";
         throw new BuildFailedException(
             $"{targetDescription}, but {offenders}: updating would be a downgrade. "
-            + $"Run 'dotnet {ToolPackageId} self-update --to <version>' with a version at or above every pin, "
+            + $"Run 'dotnet {ToolPackageId} self-update --to <version>' with a version at or above every Buildvana version, "
             + $"or pass --force to downgrade to {targetText}.");
     }
 
