@@ -6,7 +6,7 @@ One name per thing, in every kind of prose: documentation, chat, commit messages
 
 | Thing                                                                                              | Name                | Not                                                |
 | -------------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------- |
-| The project, and the family of packages                                                            | Buildvana           | the Buildvana project                              |
+| The project, and the CLI tool and MSBuild SDK when acting as one                                   | Buildvana           | the Buildvana project                              |
 | The MSBuild SDK                                                                                    | Buildvana SDK       | the SDK; `Buildvana.Sdk`, except as the package id |
 | The CLI tool                                                                                       | `bv`                | the tool, Buildvana CLI tool, the Buildvana tool   |
 | The shared library package                                                                         | `Buildvana.Runtime` | the runtime                                        |
