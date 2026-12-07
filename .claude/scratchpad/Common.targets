@@ -1,0 +1,14 @@
+<Project>
+
+  <!--
+    The Common.props next to this file turns central package management off.
+    A package reference without a version then fails the restore with NU1015.
+    The Common.targets of a home directory may add such a reference to every project.
+    This file removes each one. A Remove of an item that does not exist does nothing,
+    so this file works in any repository.
+  -->
+  <ItemGroup>
+    <PackageReference Remove="JetBrains.Annotations.Sources" />
+  </ItemGroup>
+
+</Project>

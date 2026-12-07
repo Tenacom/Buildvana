@@ -3,6 +3,7 @@ worktrees/
 agent-memory-local/
 scratchpad/*
 !scratchpad/Common.props
+!scratchpad/Common.targets
 !scratchpad/.editorconfig
 handoff/
 !tools/fixtures/**/obj/
