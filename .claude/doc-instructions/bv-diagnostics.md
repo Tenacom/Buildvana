@@ -60,5 +60,3 @@ A message may carry a value, such as the id of a package. These rules say how a 
 - A message that `bv` takes whole from a library is one such phrase, as in `_(the reason the JSON parser gives)_`.
 
 "Ranges" on the page tells the reader what the italics and the parentheses stand for. Keep that sentence when the section changes.
-
-A diagnostic may have a second message. The table holds one message, and a paragraph below the table quotes the other in a code span, as the page does for BV1203.
