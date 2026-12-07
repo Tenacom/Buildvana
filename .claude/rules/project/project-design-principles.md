@@ -18,6 +18,14 @@ This rule is about user-visible portability. A platform adapter that exists by d
 
 The lesson covers anything `bv` needs at runtime: identity, tokens, feed URLs. The configuration file is the one override mechanism. Do not add a second one that would compete with it.
 
+## One message per diagnostic
+
+A diagnostic id has one message. A case that needs another message gets an id of its own.
+
+A value that a message carries, such as the id of a package, does not make a second message.
+
+The pages that list the diagnostics have one row per id, with its message. An id with two messages would have one row for two cases, and a reader who searches for the id could not tell them apart.
+
 ## Conformance with the toolchain we belong to
 
 Buildvana is a component of a .NET toolchain. Where that toolchain has settled a question of behavior, we settle it the same way, instead of deciding it on the merits. Examples:

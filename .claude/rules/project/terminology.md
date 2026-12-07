@@ -4,6 +4,8 @@ This file is specific to this repository. Rewrite it when `.claude` is copied to
 
 One name per thing, in every kind of prose: documentation, chat, commit messages, issues, and code comments. `output-styles/simple-tech.md` states the rule. This file holds the names. When a thing has no name here, add one before using it in a second place.
 
+A change of this file starts no sweep. A text written after the change follows it. A text written before the change keeps its words until work touches its file, and takes the names of this file then.
+
 | Thing                                                                                              | Name                | Not                                                |
 | -------------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------- |
 | The project, and the CLI tool and MSBuild SDK when acting as one                                   | Buildvana           | the Buildvana project                              |
@@ -26,6 +28,7 @@ One name per thing, in every kind of prose: documentation, chat, commit messages
 | A `dotnet-tools.json` file, the .NET local tool manifest                                           | tool manifest       | the manifest, local tool manifest                  |
 | Running an invocation through the local `bv`                                                       | delegation          |                                                    |
 | The `bv` that the tool manifest has an entry for, a .NET local tool                                | local `bv`          | pinned `bv`, the manifest version                  |
+| The transfer of a `bv self-update` run to the target version                                       | handoff             | delegation                                         |
 | The check that `global.json` has Buildvana SDK at the version of the running `bv`                  | SDK version check   | version check, SDK check                           |
 | A single version of a dependency, written out literally, that `bv dependencies` manages            | pin                 | managed pin                                        |
 | A version that `bv dependencies` does not manage, such as a version range                          | unmanaged version   | unmanaged pin                                      |
@@ -59,5 +62,7 @@ Another verb says what a file does, and the object of the verb decides which one
 The tool manifest and `global.json` may also "have an entry for" a package. An MSBuild file has an item, and a file-based app has a directive, so "entry" does not fit them.
 
 "Transitive pinning" stays, because it is the name NuGet gives to a feature.
+
+A handoff is not delegation. `bv self-update` never delegates, and `--skip-delegation` does not stop a handoff.
 
 `buildvana.jsonc` stands for either spelling because the name reminds the reader that comments and trailing commas are accepted. The page about the configuration file says that `buildvana.json` is accepted too.

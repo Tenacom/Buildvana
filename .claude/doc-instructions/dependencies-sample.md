@@ -13,6 +13,8 @@ This file says what the sample holds, how to run `bv` in it, and how to change i
 - Every report that a page of the folder shows comes from a run in the sample.
 - A page shows a block of a report whole, from its heading to its last line. It does not join lines that the report does not print together.
 - A session has no terminal, so `bv` breaks a report line at column 80. A page shows such a line unbroken.
+- The prose quotes each reason that a report prints, such as "exact version match". A reader who searches a page for the words of a report then finds their explanation.
+- No page says which projects of the sample turn central package management off. The reader maintains the projects of a repository, and knows which of them do.
 
 ## What the sample holds
 
@@ -46,6 +48,8 @@ Each version is there for one case. A row that names no project is about a file 
 | `bv` and `Buildvana.Sdk`                                    | The Buildvana versions, which no report shows                              |
 
 One kind of version that `bv` does not manage is missing: text that NuGet reads as neither a version nor a range. A restore rejects such a version, and the sample must restore.
+
+The sample holds no `Update` item yet. A version that an `Update` item applies is not a pin, and the pages list it among the versions that `bv` does not manage. Until issue 431 of `Tenacom/Buildvana` is fixed, a report gives the reason `not a literal` for such a version. Add an `Update` item, with its row in the table, once a report gives the reason `Update item`.
 
 The sample holds no vulnerable transitive package yet. The session that writes the "Transitive overrides" guide adds one.
 
