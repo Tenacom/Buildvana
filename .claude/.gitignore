@@ -6,4 +6,7 @@ scratchpad/*
 !scratchpad/Common.targets
 !scratchpad/.editorconfig
 handoff/
+
+# The fixture of lint-docs-ids.cs holds a file under obj, which proves that the tool skips that directory.
+# The .gitignore of the home directory ignores every obj directory, so the line below tracks the one of a fixture.
 !tools/fixtures/**/obj/
