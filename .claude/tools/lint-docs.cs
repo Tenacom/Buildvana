@@ -391,8 +391,8 @@ foreach (var file in files)
                 releasedSection = inUnreleased ? string.Empty : shownSection;
             }
 
-            // A bullet under "Unreleased changes" is one sentence, so it holds no nested list, and the breaking
-            // changes of a subsection come before its other bullets. A heading starts a subsection.
+            // A bullet under "Unreleased changes" holds no nested list, and the breaking changes of a subsection
+            // come before its other bullets. A heading starts a subsection.
             if (heading.Success)
             {
                 plainBulletSeen = false;

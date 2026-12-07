@@ -18,10 +18,22 @@ A bullet does not summarize the PR. It does not say how the change is produced: 
 
 ## The form of a bullet
 
-- A bullet is one sentence. It has no nested list and no second sentence.
 - A bullet names what changed, with an identifier: a command, a property, a file, a diagnostic id.
 - A bullet does not say "now", because every bullet describes a change.
 - A bullet about a member says what the member does, and leaves out the condition under which the member acts. The condition and the edge cases belong in the documentation of the member. Write "`Trim` removes white space from both ends of a string", not "of a string that is not empty".
+- A bullet has no nested list.
+
+## The length of a bullet
+
+A bullet is one sentence, or two.
+
+The first sentence says what changed. A reader who stops there knows the change.
+
+The second sentence is optional. It says what the reader must know to act on the change, such as what the change replaces.
+
+- The second sentence goes on a continuation line, as "Lines" in `documentation.md` says for a list item.
+- Do not join the two sentences into one to save a line. One sentence that carries several identifiers and the relations between them costs the reader more than two plain sentences.
+- A bullet has no third sentence. A bullet that needs one says too much, and the rest belongs in the page that the bullet links.
 
 ## Which types and members get a bullet
 
@@ -40,7 +52,7 @@ Methods are related when one sentence says what all of them do. Suppose a releas
 
 ## Links in a bullet
 
-- Link the page under `docs/` that describes the feature inline, on the phrase that names the feature. Do not add a trailing "See X.", which would be a second sentence.
+- Link the page under `docs/` that describes the feature inline, on the phrase that names the feature. Do not add a trailing "See X.", because the second sentence of a bullet is for a fact.
 - The link names the Markdown file, by relative path, also in a repository with a documentation site. The tag of the release keeps the file, and a later build of the site may drop the page.
 - No bullet links the documentation site, the API reference included, for the same reason. A bullet names a type or a member in a code span, without a link.
 
@@ -63,6 +75,8 @@ The note is one paragraph, one or more alerts, or a paragraph followed by alerts
 ```markdown
 - **BREAKING CHANGE**: `Parser.Parse` no longer accepts a leading `+` sign.
 - `Parser.TryParse` accepts [a thousands separator](docs/parsing.md#separators).
+- `Parser.Parse` reports PRS002 for an empty string.
+  PRS001 covered this case before.
 ```
 
 ## What a tool checks
@@ -74,4 +88,6 @@ The note is one paragraph, one or more alerts, or a paragraph followed by alerts
 - the breaking changes of a subsection come before its plain bullets;
 - no released section holds a relative link.
 
-No tool checks any rule of this file outside these four.
+The check of "Lines" in `documentation.md` holds for a bullet too. It reports a second sentence that is not on a continuation line.
+
+No tool checks any other rule of this file.
