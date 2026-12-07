@@ -6,10 +6,10 @@ using System;
 namespace Buildvana.Tool.Services;
 
 /// <summary>
-/// The closed list of packages released in lockstep as the Buildvana family: the bv tool, the Buildvana SDK,
-/// and the Buildvana.Runtime library. <c>bv self-update</c> stamps one version into every family pin it
-/// reads. The readers of <c>bv deps</c> leave family ids out, except the <c>bv</c> entry of a tool manifest
-/// below the home directory. Both commands key on this list.
+/// The closed list of the Buildvana packages, which are released together at one version: bv, Buildvana SDK,
+/// and Buildvana.Runtime. <c>bv self-update</c> moves every Buildvana version it finds to one version. The
+/// readers of <c>bv deps</c> leave the ids of the list out, except the <c>bv</c> entry of a tool manifest below
+/// the home directory. Both commands use this list.
 /// </summary>
 /// <remarks>
 /// Membership is deliberately a closed list, not a <c>Buildvana.*</c> prefix match: a third-party package
@@ -35,11 +35,11 @@ internal static class BuildvanaFamily
     private static readonly string[] PackageIds = [ToolPackageId, SdkPackageId, RuntimePackageId];
 
     /// <summary>
-    /// Determines whether a package id belongs to the family. NuGet package ids are case-insensitive, and so
-    /// is this test.
+    /// Determines whether a package id is the id of a Buildvana package. NuGet package ids are case-insensitive,
+    /// and so is this test.
     /// </summary>
     /// <param name="packageId">The package id to test.</param>
-    /// <returns><see langword="true"/> if <paramref name="packageId"/> is a family member; otherwise,
-    /// <see langword="false"/>.</returns>
+    /// <returns><see langword="true"/> if <paramref name="packageId"/> is the id of a Buildvana package;
+    /// otherwise, <see langword="false"/>.</returns>
     public static bool Contains(string packageId) => PackageIds.Contains(packageId, StringComparer.OrdinalIgnoreCase);
 }

@@ -93,8 +93,8 @@ internal sealed class SelfVersionServiceTests
             .WithMessageContaining("not-a-version", StringComparison.Ordinal);
     }
 
-    // No file changes, but the dotnet CLI still runs: a matching manifest pin proves neither that the
-    // version is obtainable nor that it is downloaded, and the tool update step is what proves both.
+    // No file changes, but the dotnet CLI still runs. A local bv at the target version proves neither that the
+    // version is obtainable nor that it is downloaded. The tool update step proves both.
     [Test]
     [Arguments("2.1.41-preview", "2.1.41-preview")]
     [Arguments("2.1.41-preview+g0123abc", "2.1.41-preview")]
@@ -233,7 +233,7 @@ internal sealed class SelfVersionServiceTests
     }
 
     // The dotnet CLI matches manifest keys case-insensitively (it lowercases them into package IDs), so a
-    // differently-cased bv entry is still an existing entry: the pin must go through `dotnet tool update`,
+    // differently-cased bv entry is still an existing entry. The update must go through `dotnet tool update`,
     // not `dotnet tool install`.
     [Test]
     public async Task UpdateRepository_WithDifferentlyCasedManifestKey_RunsDotnetToolUpdate()
@@ -395,8 +395,8 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(home.ReadFile("global.json")).IsEqualTo(before);
     }
 
-    // The default target is at or above the manifest pin, so only another pin can be newer than it. The
-    // message then opens with where the target came from.
+    // The default target is at or above the version of the local bv, so only another Buildvana version can be
+    // newer than it. The message then opens with where the target came from.
     [Test]
     public async Task UpdateRepository_ByDefault_WithNewerSdkVersion_FailsWithoutForce()
     {
@@ -416,8 +416,8 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(runner.Runs.Count).IsEqualTo(0);
     }
 
-    // Three or more newer pins are listed with commas and a final "and", so the message stays readable
-    // however many pins a repository declares.
+    // Three or more newer Buildvana versions are listed with commas and a final "and", so the message stays
+    // readable however many of them a repository states.
     [Test]
     public async Task UpdateRepository_WithThreeNewerBuildvanaVersions_ListsThemReadably()
     {
@@ -463,8 +463,8 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(summary.ToolManifestLine).IsEqualTo("bv: 2.1.42-preview -> 2.1.41-preview (tool manifest)");
     }
 
-    // --allow-downgrade keys on the actual direction of the manifest change, not on --force: a forced update
-    // whose manifest pin is older is a plain upgrade, and the CLI's own downgrade guard must stay armed for it.
+    // --allow-downgrade follows the direction of the manifest change, and not --force. A forced update from an
+    // older version of the local bv is a plain upgrade, so the downgrade guard of the dotnet CLI must stay on.
     [Test]
     public async Task UpdateRepository_WithForce_AndOlderManifestEntry_UpdatesWithoutAllowDowngrade()
     {
@@ -505,8 +505,8 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(summary.GlobalJsonLine).IsEqualTo("Buildvana.Sdk: 2.1.41-preview -> 2.1.43-preview (global.json)");
     }
 
-    // The downgrade guard compares pins to the target version, not to the running bv, and when --to set the
-    // target the message must say which version was asked for.
+    // The downgrade guard compares the Buildvana versions to the target version, not to the running bv. When
+    // --to set the target, the message must say which version was asked for.
     [Test]
     public async Task UpdateRepository_WithOlderToVersion_FailsWithoutForce_NamingTheToVersion()
     {
@@ -546,9 +546,10 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(summary.ToolManifestLine).IsEqualTo("bv: 2.1.41-preview -> 2.1.40-preview (tool manifest)");
     }
 
-    // Without an option naming the target, the sources decide: the manifest pin is the reference, and the
-    // running bv's own version plays no part. A target other than the own version is pinned in the manifest
-    // and then handed off: the files stay for the target version to update.
+    // Without an option naming the target, the sources decide. The version of the local bv is the reference
+    // version, and the version of the running bv plays no part. When the target is not the version of the
+    // running bv, the run writes it to the tool manifest, and then hands off. The other files stay for the
+    // target version to update.
     [Test]
     public async Task UpdateRepository_ByDefault_MovesTheManifestToTheLatestListedVersion_AndHandsOff()
     {
@@ -652,7 +653,7 @@ internal sealed class SelfVersionServiceTests
     }
 
     // The handed-off run finds the manifest already at its own version. The line it prints for the manifest
-    // reports the move the handing-off bv made, from the pin that bv found.
+    // reports the move the handing-off bv made, from the version that bv found.
     [Test]
     [Arguments("2.1.40-preview", "bv: 2.1.40-preview -> 2.1.41-preview (tool manifest)")]
     [Arguments("", "bv: 2.1.41-preview (tool manifest, added)")]
@@ -674,8 +675,8 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(runner.InheritedStdioRuns.Count).IsEqualTo(0);
     }
 
-    // The sources list a newer version, and a default run would hand off to it: a repair stays on the
-    // manifest pin, which is the running bv, and aligns the rest.
+    // The sources list a newer version, and a default run would hand off to it. A repair stays on the version
+    // of the local bv, which is the running bv, and moves the other Buildvana versions to it.
     [Test]
     public async Task UpdateRepository_WithRepair_MovesToTheBvVersionOfTheManifest_AndAsksNoSource()
     {
@@ -715,8 +716,8 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(home.ReadFile("global.json")).IsEqualTo(before);
     }
 
-    // One line per found family pin, the left-alone one included: the summary is how the user checks that
-    // every intended pin was discovered.
+    // One line per Buildvana version that the run found, the one it left alone included. The summary is how the
+    // user checks that the run found every Buildvana version.
     [Test]
     public async Task UpdateRepository_UpdatesBuildvanaVersions()
     {
@@ -815,7 +816,7 @@ internal sealed class SelfVersionServiceTests
     }
 
     // The .NET SDK before version 10 created the manifest under .config, and the dotnet CLI would still write
-    // bv's pin there: the update must fail before the CLI runs, naming the move.
+    // the bv entry there. The update must fail before the CLI runs, naming the move.
     [Test]
     public async Task UpdateRepository_WithManifestUnderDotConfig_FailsBeforeChangingAnything()
     {
@@ -997,8 +998,8 @@ internal sealed class SelfVersionServiceTests
             .WithMessageContaining("Multiple", StringComparison.Ordinal);
     }
 
-    // The sources list the running bv's own version and nothing else, unless a test scripts them: the default
-    // target is then the own version for every pin at or below it, as it was before the sources had a say.
+    // The sources list the version of the running bv and nothing else, unless a test scripts them. The default
+    // target is then that version, for every local bv at or below it.
     private static SelfVersionService CreateService(
         TempHome home,
         string ownVersion,

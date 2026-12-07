@@ -23,7 +23,7 @@ internal sealed class SelfReferenceUpdaterTests
     }
 
     // The rewrite reads the manifest where bv reads it. A manifest under .config would be skipped, and the
-    // post-release commit would leave bv's own pin behind.
+    // post-release commit would leave the bv entry at the old version.
     [Test]
     public async Task UpdateReferences_WithManifestUnderDotConfig_Fails()
     {

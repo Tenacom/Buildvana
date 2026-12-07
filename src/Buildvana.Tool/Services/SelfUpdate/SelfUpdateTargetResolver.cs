@@ -16,8 +16,8 @@ namespace Buildvana.Tool.Services.SelfUpdate;
 /// Picks the target version of a <c>bv self-update</c> run.
 /// </summary>
 /// <remarks>
-/// <para>The resolver starts from a reference version. The reference version is the bv version of the tool
-/// manifest, or the version of the running bv when the manifest has no bv entry.</para>
+/// <para>The resolver starts from a reference version. The reference version is the version of the local bv, or
+/// the version of the running bv when the tool manifest has no bv entry.</para>
 /// <para>A candidate is a version of bv that the package sources list, at or above the reference version. The
 /// resolver never takes a version that a package source has delisted, because a delisted version is often a
 /// vulnerable one.</para>
@@ -27,7 +27,7 @@ namespace Buildvana.Tool.Services.SelfUpdate;
 /// prerelease moves to the first stable version that reaches it, whatever newer prereleases exist.</para>
 /// <para>With <c>--preview</c>, the resolver picks the latest candidate, stable or prerelease.</para>
 /// <para>When these rules give no version, the target version is the reference version itself.</para>
-/// <para>Two options state the target version. <c>--repair</c> takes the bv version of the tool manifest, and
+/// <para>Two options state the target version. <c>--repair</c> takes the version of the local bv, and
 /// <c>--to</c> takes the version that it gives. The resolver then asks no package source, and does not check
 /// that the version exists.</para>
 /// </remarks>

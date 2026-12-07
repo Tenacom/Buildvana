@@ -9,9 +9,9 @@ using System.Text.RegularExpressions;
 using Buildvana.Runtime;
 
 // release/post-release hook: promotes buildvana.next.jsonc over the configuration file, then keeps the
-// file's $schema URL pointing at the release tag of the version being released. The guard mirrors the
-// built-in self-reference rewrites: both edits follow the tool pin, so they move only when dogfooding
-// moves the rest.
+// file's $schema URL pointing at the release tag of the version being released. The guard is the one of
+// the built-in self-reference rewrites. Both edits go with the version of the local bv, so the hook makes
+// them only when the release moves that version.
 var hookArgs = PostReleaseHookArgs.Load();
 if (!hookArgs.Dogfooding)
 {
@@ -24,11 +24,11 @@ if (configFile is null)
     return;
 }
 
-// Promote the next configuration file before pinning the $schema URL below: the same commit moves the
-// tool pin to the version being released, so the file and the tool that reads it arrive together. The
-// next file sits beside the one it replaces, and is checked in, so a missing one is a broken tree:
-// File.Copy throws, the hook exits non-zero, and the release fails naming the path. Skipping instead
-// would revert the configuration file at the release after.
+// Promote the next configuration file before the edit of the $schema URL below. The same commit moves the
+// version of the local bv to the version being released, so the file and the bv that reads it arrive
+// together. The next file sits beside the one it replaces, and is checked in, so a missing one is a
+// broken tree: File.Copy throws, the hook exits non-zero, and the release fails naming the path. Skipping
+// instead would revert the configuration file at the release after.
 var configDirectory = Path.GetDirectoryName(configFile);
 Debug.Assert(configDirectory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
 var nextConfigFile = Path.Combine(configDirectory, "buildvana.next.jsonc");

@@ -56,10 +56,9 @@ internal static class Program
                 console.Profile.Capabilities.Ansi = globals.Color;
             }
 
-            // Delegation comes before everything else — the logo, --version, command resolution, argument
-            // validation, configuration loading: when the repository's tool manifest pins bv, every judgment
-            // about this invocation belongs to the pinned version, which prints its own logo and parses the
-            // arguments itself.
+            // Delegation comes before everything else: the logo, --version, command resolution, argument
+            // validation, and configuration loading. When the repository has a local bv, every judgment about
+            // this invocation belongs to it. The local bv prints its own logo, and parses the arguments itself.
             var delegatedExitCode = await TryDelegateAsync(args, parsed, globals).ConfigureAwait(false);
             if (delegatedExitCode is { } delegated)
             {

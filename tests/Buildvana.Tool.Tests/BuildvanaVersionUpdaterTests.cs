@@ -110,8 +110,8 @@ internal sealed class BuildvanaVersionUpdaterTests
         await Assert.That(versions[0].Version).IsNull();
     }
 
-    // The splice must be surgical: comments, attribute order, quoting style, and the non-family pin all
-    // survive byte for byte, with only the family pin's version text replaced.
+    // The update replaces the text of the Buildvana version alone. The comments, the attribute order, the
+    // quoting style, and the version of the other package survive byte for byte.
     [Test]
     public async Task UpdateVersions_RewritesLiteralVersions_PreservingEverythingElse()
     {
@@ -137,7 +137,7 @@ internal sealed class BuildvanaVersionUpdaterTests
     }
 
     // MSBuild does not trim a Version child element's text, so the raw value includes the surrounding
-    // whitespace; the stamp replaces the version alone and keeps the whitespace.
+    // whitespace. The update replaces the version alone and keeps the whitespace.
     [Test]
     public async Task UpdateVersions_WithVersionChildElement_PreservesSurroundingWhitespace()
     {
@@ -315,8 +315,8 @@ internal sealed class BuildvanaVersionUpdaterTests
         await Assert.That(warnings[0].Message).Contains(".buildvana/hooks");
     }
 
-    // A repository that pins packages under an item name of its own declares it as an additional pin group.
-    // A family pin written that way is one like any other, so discovery and stamping both reach it.
+    // A repository that keeps package versions under an item name of its own declares the name in an additional
+    // package group. FindVersions and UpdateVersions both reach a Buildvana version in such an item.
     [Test]
     public async Task FindAndUpdateVersions_ReachBuildvanaVersionsUnderAConfiguredItemName()
     {

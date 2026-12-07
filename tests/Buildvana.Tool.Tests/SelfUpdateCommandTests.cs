@@ -57,8 +57,8 @@ internal sealed class SelfUpdateCommandTests
         await Assert.That(console.Lines.Count).IsEqualTo(2);
     }
 
-    // With pins newer than the --to version, the update succeeds only when --force reaches the service — the
-    // performed downgrade is the observable proof of the wiring.
+    // With Buildvana versions newer than the --to version, the update succeeds only when --force reaches the
+    // service. The downgrade that the update makes proves the wiring.
     [Test]
     public async Task ExecuteAsync_ForwardsForceToTheUpdate()
     {
@@ -75,8 +75,8 @@ internal sealed class SelfUpdateCommandTests
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
     }
 
-    // The manifest pins a stable version, and the running bv is the one prerelease above it: a default run
-    // would stay on the stable pin and hand off, and only --preview makes this bv the target.
+    // The local bv is at a stable version, and the running bv is the one prerelease above it. A default run
+    // would stay on the stable version and hand off. Only --preview makes the running bv the target.
     [Test]
     public async Task ExecuteAsync_ForwardsPreviewToTheUpdate()
     {
@@ -93,8 +93,8 @@ internal sealed class SelfUpdateCommandTests
         await Assert.That(console.Output).Contains("bv: 2.1.40 -> 2.1.41-preview (tool manifest)");
     }
 
-    // The sources list 2.1.43-preview, so a default run would hand off to it: a repair stays on the manifest
-    // pin, which is the running bv, and asks no source.
+    // The sources list 2.1.43-preview, so a default run would hand off to it. A repair stays on the version of
+    // the local bv, which is the running bv, and asks no source.
     [Test]
     public async Task ExecuteAsync_ForwardsRepairToTheUpdate()
     {

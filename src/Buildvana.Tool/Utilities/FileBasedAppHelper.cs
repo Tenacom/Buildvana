@@ -30,10 +30,11 @@ internal static class FileBasedAppHelper
     /// does not exist (e.g. a fresh container where <c>~/.local/share</c> was never created). The SDK fails every
     /// file-based app build in that state, so no cache can exist; where the SDK throws, this method returns
     /// <see langword="null"/> instead, letting callers treat the condition as "nothing has ever been cached".</para>
-    /// <para>The path is computed locally, rather than obtained by evaluating the app's virtual project with
-    /// <c>dotnet build --getProperty:ArtifactsPath</c>, because evaluation imports Buildvana SDK wherever a
-    /// repository's <c>Directory.Build.props</c> does; callers (most notably <c>bv clean</c>) must keep working
-    /// when the pinned SDK is unrestorable or the repository is otherwise in a broken state.</para>
+    /// <para>The method computes the path itself. An evaluation of the virtual project of the app, with
+    /// <c>dotnet build --getProperty:ArtifactsPath</c>, would import Buildvana SDK wherever the
+    /// <c>Directory.Build.props</c> of a repository does. A caller such as <c>bv clean</c> must work also when
+    /// Buildvana SDK cannot be restored at the version that the repository states, or when the repository is
+    /// broken in another way.</para>
     /// </remarks>
     public static string? GetArtifactsDirectory(string path)
     {

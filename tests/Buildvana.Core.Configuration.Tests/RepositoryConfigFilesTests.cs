@@ -34,7 +34,7 @@ internal sealed class RepositoryConfigFilesTests
     // committed schema file is read here: a rebase moves the model, and every check below moves with it.
     private static readonly JsonObject Schema = (JsonObject)BuildvanaJsonConfigSchema.GenerateNode();
 
-    // The next file states settings the pinned bv rejects, so no bv run in this repository validates it. The
+    // The next file states settings the local bv rejects, so no bv run in this repository validates it. The
     // answer to "against which schema" is: against the model in this branch, which is what LoadFile builds
     // its schema from. A rebase moves the model, and the check moves with it.
     [Test]
@@ -60,7 +60,7 @@ internal sealed class RepositoryConfigFilesTests
 
     // The line the guard above excludes, and the line the whole split rests on. The next file states settings
     // no released bv accepts, so the schema it names is the one in main. The current file is read by the
-    // pinned bv, so the schema it names is the one that version shipped. Pin either at the other's value and
+    // local bv, so the schema it names is the one that version shipped. Pin either at the other's value and
     // every other test here still passes, while an editor validates the file against the wrong model.
     [Test]
     public async Task ConfigurationFiles_NameTheSchemaTheyAreReadBy()

@@ -17,26 +17,25 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Infrastructure.Delegation;
 
 /// <summary>
-/// Delegates an invocation of a non-local bv to the version pinned in the repository's tool manifest, the way
-/// the Angular CLI's global <c>ng</c> always hands over to a project-local install.
+/// Delegates an invocation to the local bv, when the running bv is not the local bv.
 /// </summary>
 /// <remarks>
-/// <para>The decision combines a version comparison with the detected <see cref="InstallLayout"/>: a version
-/// mismatch with the manifest pin always delegates (a manifest-run bv matches the pin by construction, so a
-/// mismatched bv cannot be the manifest's — and the delegated child, which does match, never delegates again);
-/// on a version match, only a confidently local bv (<see cref="InstallLayout.PackageCache"/>) runs in place,
-/// so that the manifest's install always runs no matter how bv was launched.</para>
-/// <para>Delegation hands the original arguments, unparsed and unvalidated, to <c>dotnet tool run bv</c> with
-/// inherited standard streams, forwarding the child's exit code. When the pinned version is not already
-/// installed — judged by <see cref="ToolResolverCacheProbe"/>, the same way <c>dotnet tool run</c> judges it —
-/// a <c>dotnet tool restore</c> runs first, its output streamed to <paramref name="output"/>; a failed restore
-/// degrades to a warning and the run is attempted anyway (see <see cref="RestoreToolsAsync"/>). The
-/// configuration file is likewise never read on this side: arguments and configuration may be valid for the
-/// pinned version and not for this one, and judging them is the pinned version's job.</para>
+/// <para>The service delegates when the version of the running bv differs from the version of the local bv. The
+/// local bv always runs at its own version, so a running bv at another version is not the local bv.</para>
+/// <para>When the two versions are equal, the running bv runs in place only with the
+/// <see cref="InstallLayout.PackageCache"/> layout. With any other layout the service delegates, so that the
+/// files of the local bv run however bv was started.</para>
+/// <para>The delegated run is <c>dotnet tool run bv</c>, with the arguments of the invocation, the standard
+/// streams of the running bv, and its exit code. The running bv does not parse the arguments, and does not read
+/// the configuration file. Both may be valid for the local bv and not for the running bv.</para>
+/// <para>When <see cref="ToolResolverCacheProbe"/> does not find the local bv installed, a
+/// <c>dotnet tool restore</c> runs first, and its output goes to <paramref name="output"/>. A failed restore is
+/// a warning, and the delegated run starts anyway.</para>
+/// <para>The global <c>ng</c> of the Angular CLI hands over to the install of a project in the same way.</para>
 /// </remarks>
 /// <param name="jsonHelper">The JSON helper used to read the tool manifest.</param>
 /// <param name="processRunner">The process runner used for <c>dotnet tool restore</c> and the delegated run.</param>
-/// <param name="resolverCacheProbe">The probe that tells whether the pinned version is already installed.</param>
+/// <param name="resolverCacheProbe">The probe that tells whether the local bv is installed.</param>
 /// <param name="ownVersion">The version of the running bv.</param>
 /// <param name="output">The writer for the delegation info line, warnings, and restore output, typically
 /// standard error: it is narration about how the command runs, not command output, and must not dirty a piped
@@ -54,15 +53,15 @@ internal sealed class DelegationService(
     /// </summary>
     public const string DelegatedEnvVar = "BV_DELEGATED";
 
-    // Commands that always run on the invoked bv. `self-update` picks the target version itself and, once the
-    // tool manifest pins it, hands the rest of the run to that version (see SelfUpdateHandoff). That handoff is
-    // the one transfer of the run: delegating first would let the pinned version, which may predate the
-    // command's options, pick the target instead, and a handed-off run would face this decision again.
+    // `self-update` always runs on the running bv. The command picks the target version itself. Once the tool
+    // manifest has bv at that version, the command hands the rest of the run off to it (see SelfUpdateHandoff).
+    // A delegation before that would let the local bv pick the target version, and the local bv may predate
+    // the options of the command. The handed-off run would also meet this decision again.
     private const string SelfUpdateCommandName = "self-update";
 
     /// <summary>
-    /// Delegates the invocation described by <paramref name="context"/> to the bv version pinned in the
-    /// repository's tool manifest, when there is one and this bv should not run in place.
+    /// Delegates the invocation that <paramref name="context"/> describes to the local bv, when the repository
+    /// has one and the running bv does not run in place.
     /// </summary>
     /// <param name="context">The invocation to consider for delegation.</param>
     /// <param name="cancellationToken">A token that, when signalled, terminates the ongoing operation.</param>
@@ -85,9 +84,9 @@ internal sealed class DelegationService(
             return null;
         }
 
-        // A manifest under .config stops the run outright. ReadBvEntry fails on it too, but a failure inside the
-        // try below is printed as a warning and this bv runs in place, leaving the dotnet CLI to keep writing
-        // bv's pin into a file bv never reads.
+        // A manifest under .config stops the run. ReadBvEntry fails on it too, but a failure inside the try below
+        // becomes a warning, and the running bv runs in place. The dotnet CLI would then keep writing the bv
+        // entry into a file that bv never reads.
         ToolManifest.EnsureNoLegacyManifest(homeDirectory);
 
         BvManifestEntry manifestEntry;
@@ -103,8 +102,8 @@ internal sealed class DelegationService(
 
         if (manifestEntry.Version is not { } pin)
         {
-            // An entry the dotnet CLI itself could not use deserves a word; no entry at all is just a
-            // repository that does not pin bv, which is not worth narrating.
+            // An entry that the dotnet CLI itself could not use gets a warning. A manifest with no bv entry
+            // gets none, because the repository has no local bv.
             if (!manifestEntry.HasEntry)
             {
                 return null;
@@ -142,11 +141,11 @@ internal sealed class DelegationService(
             cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    // Restores the manifest's tools so `dotnet tool run` can resolve the pinned bv, streaming the restore's
-    // output so a cold download does not look like a hang. A failed restore is a warning, not a dead end:
-    // `dotnet tool restore` attempts every tool in the manifest even when one fails, so an unrelated tool's
-    // unreachable feed must not block a bv whose own package did restore — and when bv itself is the missing
-    // one, the delegated run fails immediately with the CLI's own actionable message.
+    // Restores the tools of the manifest, so that `dotnet tool run` can resolve the local bv. The output of the
+    // restore is streamed, so that a download does not look like a hang. A failed restore is a warning.
+    // `dotnet tool restore` attempts every tool of the manifest, so the failure may be about another tool,
+    // while the package of bv did restore. When bv itself is missing, the delegated run fails at once, with
+    // the message of the dotnet CLI.
     private async Task RestoreToolsAsync(NuGetVersion pin, string homeDirectory, CancellationToken cancellationToken)
     {
         try

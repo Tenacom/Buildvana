@@ -127,7 +127,7 @@ internal sealed partial class SelfVersionService
     /// </exception>
     public void EnsureSdkVersionMatch()
     {
-        // --repair moves every Buildvana version to the bv version of the tool manifest. Without --repair,
+        // --repair moves every Buildvana version to the version of the local bv. Without --repair,
         // `bv self-update` would move the repository to the latest version instead.
         const string fix = $"Run 'dotnet {ToolPackageId} self-update --repair', or pass --skip-sdk-check to skip this check.";
 
@@ -326,7 +326,7 @@ internal sealed partial class SelfVersionService
     // Updates the tool manifest through the .NET CLI, which also downloads the target version. An edit of the
     // file alone would not download it.
     // The .NET CLI runs also when the manifest holds the target version already. `bv self-update` is exempt from
-    // delegation, so the running bv need not be the bv version of the manifest, and the machine may not have
+    // delegation, so the running bv need not be at the version of the local bv, and the machine may not have
     // that version. With --to and --repair, this run is also the one check that the target version exists.
     private async Task<string> UpdateToolManifestAsync(
         BvManifestEntry manifestEntry,

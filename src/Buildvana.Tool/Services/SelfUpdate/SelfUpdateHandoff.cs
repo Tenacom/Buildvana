@@ -73,8 +73,8 @@ internal sealed class SelfUpdateHandoff
     /// streams of the running bv.
     /// </summary>
     /// <remarks>
-    /// <para>The tool manifest must hold the target version already, because <c>dotnet tool run</c> runs the bv
-    /// version of the tool manifest.</para>
+    /// <para>The tool manifest must hold the target version already, because <c>dotnet tool run</c> runs the
+    /// local bv.</para>
     /// </remarks>
     /// <param name="target">The target version.</param>
     /// <param name="force"><see langword="true"/> to pass <c>--force</c> to the handed-off run; otherwise,

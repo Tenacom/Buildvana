@@ -56,7 +56,8 @@ internal sealed class SelfUpdateTargetResolverTests
         await Assert.That(source.Asked.Count).IsEqualTo(0);
     }
 
-    // The default rule: the latest stable at or above the pin wins, however many prereleases sit above it.
+    // The default rule: the latest stable version at or above the reference version wins, however many
+    // prereleases sit above it.
     [Test]
     public async Task Resolve_ByDefault_WithPrereleaseReference_TakesTheLatestStableAtOrAboveIt()
     {
@@ -89,7 +90,7 @@ internal sealed class SelfUpdateTargetResolverTests
         await Assert.That(target.Version).IsEqualTo(NuGetVersion.Parse("2.1.10"));
     }
 
-    // A stable pin never moves to a prerelease by itself: that takes --preview.
+    // A repository at a stable version never moves to a prerelease by itself. That move takes --preview.
     [Test]
     public async Task Resolve_ByDefault_WithStableReference_AndOnlyPrereleasesAboveIt_StaysOnIt()
     {
@@ -101,8 +102,8 @@ internal sealed class SelfUpdateTargetResolverTests
         await Assert.That(target.Description).IsEqualTo("The latest bv on the package sources is 2.1.8");
     }
 
-    // A pin above everything the sources list is a repository ahead of its sources, not a downgrade: the
-    // pin stays, and the description says why.
+    // A reference version above everything the sources list means a repository ahead of its sources, and no
+    // downgrade. The target is the reference version, and the description says why.
     [Test]
     public async Task Resolve_ByDefault_WithReferenceAboveEveryListedVersion_StaysOnIt()
     {

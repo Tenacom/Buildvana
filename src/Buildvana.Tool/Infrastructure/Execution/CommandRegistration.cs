@@ -15,8 +15,8 @@ namespace Buildvana.Tool.Infrastructure.Execution;
 /// <param name="CommandType">The class implementing the command.</param>
 /// <param name="ConsumesAllArguments">Whether the command forwards all of its arguments verbatim.</param>
 /// <param name="SettingsType">The command's <c>*Settings</c> type, or <see langword="null"/> if it has none.</param>
-/// <param name="UsesSdk">Whether the command uses the repository's pinned Buildvana SDK and must therefore
-/// pass the SDK version check before running.</param>
+/// <param name="UsesSdk">Whether the command uses Buildvana SDK at the version that <c>global.json</c> states, and
+/// must therefore pass the SDK version check before running.</param>
 internal sealed record CommandRegistration(
     IReadOnlyList<IReadOnlyList<string>> AliasPaths,
     Type CommandType,

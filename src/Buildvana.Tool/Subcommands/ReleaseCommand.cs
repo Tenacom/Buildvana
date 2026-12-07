@@ -298,10 +298,10 @@ internal sealed class ReleaseCommand(
             // Run the repo-owned post-release hook, if present. It runs whether or not dogfooding is
             // enabled; the files it changes are detected by snapshotting the working tree around it
             // and join the post-release commit alongside the self-reference rewrites.
-            // The hook must run before the self-reference update: it is a file-based app inside the
-            // repository tree, so building it resolves the in-tree version pins (e.g. the Buildvana.Sdk
-            // entry in global.json), and the packages produced by this release reach a feed only after
-            // publish. A hook that needs the new versions can read them from its args'
+            // The hook must run before the self-reference update. It is a file-based app inside the
+            // repository tree, so its build resolves the Buildvana versions that the tree states, such as
+            // the one of Buildvana SDK in global.json. The packages produced by this release reach a feed
+            // only after publish. A hook that needs the new versions can read them from its args'
             // Release properties instead of the rewritten files.
             var (postReleaseHookOutcome, postReleaseHookUpdates) = await git.TrackChangesAsync(
                 () => hookRunner.RunHookAsync(

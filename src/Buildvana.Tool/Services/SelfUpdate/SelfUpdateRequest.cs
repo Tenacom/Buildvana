@@ -32,7 +32,7 @@ internal sealed record SelfUpdateRequest
     public bool Preview { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the target version is the bv version of the tool manifest.
+    /// Gets a value indicating whether the target version is the version of the local bv.
     /// </summary>
     public bool Repair { get; init; }
 

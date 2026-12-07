@@ -66,8 +66,8 @@ internal sealed class SelfReferenceUpdater
     /// <see cref="Release.ServerRelease.AddPostReleaseCommit(string, string[])"/> to commit them
     /// into a separate post-release commit on top of the "Prepare release" commit.</returns>
     /// <exception cref="Buildvana.Core.BuildFailedException">The home directory keeps its tool manifest under
-    /// <c>.config</c>, where the rewrite would miss it and the post-release commit would leave bv's own pin
-    /// behind.</exception>
+    /// <c>.config</c>, where the rewrite would miss it and the post-release commit would leave the bv entry at
+    /// the old version.</exception>
     public IReadOnlyList<string> UpdateReferences(IReadOnlyDictionary<string, string> producedPackages)
     {
         Guard.IsNotNull(producedPackages);

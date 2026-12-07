@@ -57,8 +57,8 @@ internal sealed class DelegationServiceTests
         await Assert.That(runner.InheritedStdioRuns.Count).IsEqualTo(0);
     }
 
-    // A manifest under .config is a hard stop, not a skipped delegation: this bv would run in place while the
-    // dotnet CLI keeps writing bv's pin into a file bv never reads.
+    // A manifest under .config stops the run. A skipped delegation would let the running bv run in place, while
+    // the dotnet CLI keeps writing the bv entry into a file that bv never reads.
     [Test]
     public async Task TryDelegate_WithManifestUnderDotConfig_Fails()
     {
@@ -76,8 +76,8 @@ internal sealed class DelegationServiceTests
         await Assert.That(runner.InheritedStdioRuns.Count).IsEqualTo(0);
     }
 
-    // With a manifest in both places, the dotnet CLI reads the two as one and writes bv's pin into the .config
-    // one, and a move would fail on the existing file: the message asks for a merge.
+    // With a manifest in both places, the dotnet CLI reads the two as one, and writes the bv entry into the one
+    // under .config. A move would fail on the existing file, so the message asks for a merge.
     [Test]
     public async Task TryDelegate_WithManifestsInBothPlaces_FailsNamingTheMerge()
     {
@@ -144,8 +144,8 @@ internal sealed class DelegationServiceTests
         await Assert.That(output.ToString()).Contains("delegation skipped");
     }
 
-    // A bv entry the dotnet CLI itself could not use (see ToolManifest.ReadBvEntry) reads as "no pin", but
-    // deserves a warning — the repository clearly meant to pin something.
+    // A bv entry that the dotnet CLI itself could not use (see ToolManifest.ReadBvEntry) reads as no local bv.
+    // It gets a warning, because the repository meant to have a local bv.
     [Test]
     [Arguments(
         """{ "version": 1, "isRoot": true, "tools": { "bv": { "version": "not-a-version", "commands": [ "bv" ] } } }""",
@@ -173,7 +173,7 @@ internal sealed class DelegationServiceTests
     }
 
     // The dotnet CLI matches manifest keys case-insensitively (it lowercases them into package IDs), so a
-    // differently-cased bv entry still pins bv and must delegate like any other.
+    // differently-cased bv entry still counts, and the running bv must delegate as with any other.
     [Test]
     public async Task TryDelegate_WithDifferentlyCasedManifestKey_ReadsTheEntry()
     {
@@ -281,8 +281,8 @@ internal sealed class DelegationServiceTests
         await Assert.That(run.Environment?["BV_DELEGATED"]).IsEqualTo(OwnVersion);
     }
 
-    // The pinned bv is already installed: `dotnet tool run` needs no restore, so none must run — the common
-    // delegated invocation costs a single process spawn.
+    // The local bv is already installed. `dotnet tool run` needs no restore, so none must run. The usual
+    // delegation then costs one process.
     [Test]
     public async Task TryDelegate_WithLocalBvInstalled_SkipsRestore()
     {
@@ -297,7 +297,7 @@ internal sealed class DelegationServiceTests
         await Assert.That(runner.InheritedStdioRuns.Count).IsEqualTo(1);
     }
 
-    // A cache hit for a different version is not a hit for the pin: the restore must still run.
+    // A cache hit for another version is no hit for the version of the local bv, so the restore must still run.
     [Test]
     public async Task TryDelegate_WithDifferentVersionInstalled_RestoresFirst()
     {

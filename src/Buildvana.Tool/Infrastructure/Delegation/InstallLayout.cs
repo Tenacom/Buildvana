@@ -9,36 +9,35 @@ namespace Buildvana.Tool.Infrastructure.Delegation;
 /// <see cref="Unknown"/> for anything unrecognized; see each member for how the delegation decision treats it.
 /// </summary>
 /// <remarks>
-/// The layout matters only when the running bv's version equals the manifest pin — a mismatch always delegates.
-/// Equal versions do not guarantee equal bits: build metadata never participates in version comparison, so a
-/// locally built bv carries the same version as the published package it descends from (and a mutable private
-/// feed can even republish a version outright). Delegation's rule is that the manifest's restored install is the
-/// authority, so only <see cref="PackageCache"/> — the layout that means this process runs from the very files
-/// <c>dotnet tool run</c> would launch, identical by location rather than by version-number inference — may run
-/// in place on an equal version; every other layout yields.
+/// <para>The layout matters only when the version of the running bv equals the version of the local bv. With two
+/// different versions, the running bv always delegates.</para>
+/// <para>Equal versions do not mean equal files. A version comparison ignores build metadata, so a bv built from
+/// a working tree has the version of the published package it descends from. A private feed can also publish a
+/// version a second time.</para>
+/// <para>Only <see cref="PackageCache"/> therefore runs in place on an equal version. With that layout, the
+/// running bv executes from the files that <c>dotnet tool run</c> would start. Every other layout
+/// delegates.</para>
 /// </remarks>
 internal enum InstallLayout
 {
     /// <summary>
     /// bv executes from an extracted NuGet package (<c>…/bv/&lt;version&gt;/tools/&lt;tfm&gt;/&lt;rid&gt;/</c>),
-    /// the way manifest-run (<c>dotnet bv</c>) and <c>dnx</c>-run tools do. Treated as local: when its version
-    /// matches the repository's tool manifest pin, it runs in place — a manifest-run bv always matches the pin
-    /// by construction, and delegating here would add a pointless process hop to identical bits on every
-    /// <c>dotnet bv</c> invocation.
+    /// as a bv started with <c>dotnet bv</c> or with <c>dnx</c> does. When its version equals the version of the
+    /// local bv, it is the local bv, and it runs in place. A delegation would start the same files again.
     /// </summary>
     PackageCache,
 
     /// <summary>
-    /// bv executes from a tool store (<c>…/.store/bv/&lt;version&gt;/…</c>), the way global
-    /// (<c>dotnet tool install -g</c>) and <c>--tool-path</c> installs do. Confidently non-local: it always
-    /// delegates to the version pinned in the repository's tool manifest.
+    /// bv executes from a tool store (<c>…/.store/bv/&lt;version&gt;/…</c>), as a global install
+    /// (<c>dotnet tool install -g</c>) and a <c>--tool-path</c> install do. It is never the local bv, so it
+    /// always delegates.
     /// </summary>
     ToolStore,
 
     /// <summary>
-    /// The base directory matches no known layout. Treated as non-local — when in doubt, the repository's
-    /// pinned version wins; a mis-detected local bv wastes one process hop at worst, since the child never
-    /// re-delegates (it matches the manifest pin, and the recursion marker backstops even that).
+    /// The base directory matches no known layout. bv delegates, as it does from a tool store. When the running
+    /// bv was the local bv after all, the delegation costs one more process, and the delegated run never
+    /// delegates again.
     /// </summary>
     Unknown,
 }

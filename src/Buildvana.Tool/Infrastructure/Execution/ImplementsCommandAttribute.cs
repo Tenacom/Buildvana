@@ -41,9 +41,10 @@ internal sealed class ImplementsCommandAttribute : Attribute
     /// enumerates; <see langword="null"/> for commands with no options or arguments of their own.
     /// </param>
     /// <param name="usesSdk">
-    /// <see langword="true"/> if the command uses the repository's pinned Buildvana SDK — by running MSBuild
-    /// targets on solution projects, or anything else whose outcome depends on the <c>global.json</c> pin —
-    /// and must therefore pass the SDK version check before running; <see langword="false"/> otherwise.
+    /// <see langword="true"/> if the command uses Buildvana SDK at the version that <c>global.json</c> states, and
+    /// must therefore pass the SDK version check before running; otherwise, <see langword="false"/>. A command
+    /// uses it when it runs MSBuild targets on the projects of the solution, or when its outcome depends on that
+    /// version in another way.
     /// </param>
     /// <exception cref="ArgumentException"><paramref name="aliases"/> is empty or contains an empty alias.</exception>
     [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "Lowercase is the display form of command names, not a comparison normalization.")]
@@ -94,8 +95,8 @@ internal sealed class ImplementsCommandAttribute : Attribute
     public Type? SettingsType { get; }
 
     /// <summary>
-    /// Gets a value indicating whether the command uses the repository's pinned Buildvana SDK and must
-    /// therefore pass the SDK version check before running.
+    /// Gets a value indicating whether the command uses Buildvana SDK at the version that <c>global.json</c>
+    /// states, and must therefore pass the SDK version check before running.
     /// </summary>
     public bool UsesSdk { get; }
 }

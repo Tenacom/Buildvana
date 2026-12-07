@@ -17,7 +17,8 @@ namespace Buildvana.Tool.Subcommands;
 internal sealed class SelfUpdateSettings
 {
     /// <summary>
-    /// Gets a value indicating whether the update may downgrade pins that are newer than the target version.
+    /// Gets a value indicating whether the update may lower a Buildvana version that is newer than the target
+    /// version.
     /// </summary>
     [BvOption("--force")]
     [Description("Update the repository's pins even when they are newer than the target version (downgrade).")]
@@ -32,14 +33,16 @@ internal sealed class SelfUpdateSettings
     public bool Preview { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the target is the version the tool manifest pins, with no package source asked.
+    /// Gets a value indicating whether the target version is the version of the local bv, with no package source
+    /// asked.
     /// </summary>
     [BvOption("--repair")]
     [Description("Update the repository to the bv version the tool manifest pins, without asking the package sources.")]
     public bool Repair { get; init; }
 
     /// <summary>
-    /// Gets the version to stamp, or <see langword="null"/> when the command line names none.
+    /// Gets the target version as the command line gives it, or <see langword="null"/> when the command line names
+    /// none.
     /// </summary>
     [BvOption("--to <VERSION>")]
     [Description("Update the repository to this version, without asking the package sources.")]

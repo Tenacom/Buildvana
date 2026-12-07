@@ -18,9 +18,9 @@ namespace Buildvana.Tool.Services;
 /// </summary>
 /// <remarks>
 /// <para>The .NET SDK before version 10 created the manifest under a <c>.config</c> subdirectory, and the
-/// dotnet CLI still reads and writes it there. bv does not: it reads <c>dotnet-tools.json</c> in the home
-/// directory, and fails on a manifest under <c>.config</c> instead of ignoring it, because the CLI would keep
-/// writing bv's own pin into a file bv never reads. The failure names the move.</para>
+/// dotnet CLI still reads and writes it there. bv does not. It reads <c>dotnet-tools.json</c> in the home
+/// directory, and fails on a manifest under <c>.config</c>. If bv ignored that manifest, the CLI would keep
+/// writing the bv entry into a file that bv never reads. The failure names the move.</para>
 /// </remarks>
 internal static class ToolManifest
 {
@@ -49,12 +49,12 @@ internal static class ToolManifest
     /// dotnet CLI normalizes manifest keys through its <c>PackageId</c> type (which lowercases them), so a
     /// differently-cased entry is fully usable by <c>dotnet tool restore</c> and <c>tool run</c> and must be
     /// found here too.</para>
-    /// <para>Only the given home directory's own manifest is read — deliberately narrower than the dotnet CLI,
-    /// which walks up from the working directory merging manifests until one is marked <c>isRoot</c>. An
-    /// ancestor manifest's bv entry therefore pins bv for the CLI but not for bv itself: the repository's own
-    /// manifest is the pin bv manages, and both delegation and <c>bv self-update</c> key their decisions on it
-    /// alone. The dotnet CLI they spawn is pointed at this same manifest with <c>--tool-manifest</c>, so its
-    /// own upward walk from the home directory plays no part.</para>
+    /// <para>The method reads the manifest of the given home directory alone. The dotnet CLI reads more: it
+    /// walks up from the working directory, and merges manifests until one is marked <c>isRoot</c>. The bv
+    /// entry of a manifest in a parent directory therefore counts for the CLI, and not for bv.</para>
+    /// <para>Delegation and <c>bv self-update</c> decide on the manifest of the home directory alone, and its bv
+    /// entry is the one that <c>bv self-update</c> moves. Both start the dotnet CLI with
+    /// <c>--tool-manifest</c> and that manifest, so the upward walk of the CLI plays no part.</para>
     /// <para>A manifest under <c>.config</c> fails the read; see the class remarks.</para>
     /// <para>Version parseability is judged with <see cref="NuGetVersion.TryParse(string?, out NuGetVersion)"/> — the
     /// same call the dotnet CLI makes when it reads the manifest (see <c>ToolManifestEditor</c> in the

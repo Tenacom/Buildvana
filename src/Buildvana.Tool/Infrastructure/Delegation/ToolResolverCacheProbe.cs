@@ -9,16 +9,16 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Infrastructure.Delegation;
 
 /// <summary>
-/// Probes the .NET SDK's local-tool resolver cache to tell whether a manifest-pinned tool version is already
-/// installed — that is, whether <c>dotnet tool run</c> would resolve it without a prior <c>dotnet tool restore</c>.
+/// Probes the local-tool resolver cache of the .NET SDK for the version of a tool that a tool manifest states. A
+/// hit means that <c>dotnet tool run</c> resolves the tool without a <c>dotnet tool restore</c>.
 /// </summary>
 /// <remarks>
-/// <para><c>dotnet tool run</c> resolves a manifest-pinned tool exclusively through this cache: it loads the
-/// per-package file <c>&lt;dotnet home&gt;/.dotnet/toolResolverCache/1/&lt;package id&gt;</c>, looks for an
-/// entry matching the pinned version, and checks that the executable the entry points to still exists (see
-/// <c>LocalToolsCommandResolver</c> and <c>LocalToolsResolverCache</c> in the dotnet/sdk repository). Presence
-/// of the package in the NuGet global packages folder is neither necessary nor sufficient. This probe mirrors
-/// that check.</para>
+/// <para><c>dotnet tool run</c> resolves a tool of a tool manifest through this cache alone. It loads the
+/// per-package file <c>&lt;dotnet home&gt;/.dotnet/toolResolverCache/1/&lt;package id&gt;</c>, and looks for an
+/// entry with the version that the manifest states. It then checks that the executable of the entry still exists
+/// (see <c>LocalToolsCommandResolver</c> and <c>LocalToolsResolverCache</c> in the dotnet/sdk repository).
+/// Presence of the package in the NuGet global packages folder is neither necessary nor sufficient. This probe
+/// makes the same check.</para>
 /// <para>The cache is not contractual SDK surface, which is why the probe is only ever trusted in the skip
 /// direction: a hit skips the restore, and a miss — including an unreadable or unrecognizable cache — falls
 /// back to restoring, which is always correct. Format drift in a future SDK can cost an unnecessary restore,
@@ -50,7 +50,7 @@ internal sealed class ToolResolverCacheProbe(string cacheDirectory)
     /// Tells whether the given tool package version is installed, judged the way <c>dotnet tool run</c> judges it.
     /// </summary>
     /// <param name="packageId">The tool's NuGet package ID.</param>
-    /// <param name="version">The pinned version to look for.</param>
+    /// <param name="version">The version to look for.</param>
     /// <returns><see langword="true"/> when a cache entry for <paramref name="version"/> points to an existing
     /// executable; <see langword="false"/> otherwise, including when the cache cannot be read or understood.</returns>
     public bool IsInstalled(string packageId, NuGetVersion version)

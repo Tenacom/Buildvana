@@ -11,9 +11,9 @@ namespace Buildvana.Tool.Utilities;
 internal static class OwnVersion
 {
     /// <summary>
-    /// Gets the running bv's version. The informational version's build metadata (e.g. <c>+g0123abc</c>) is
-    /// carried through the parse but never participates in comparisons; pins and messages use
-    /// <see cref="NuGetVersion.ToNormalizedString"/>, which drops it.
+    /// Gets the version of the running bv. The value keeps the build metadata of the informational version, such
+    /// as <c>+g0123abc</c>, which no comparison reads. The versions that bv writes to a file or prints in a
+    /// message come from <see cref="NuGetVersion.ToNormalizedString"/>, which leaves the metadata out.
     /// </summary>
     public static NuGetVersion Value { get; } = NuGetVersion.Parse(ThisAssembly.AssemblyInformationalVersion);
 }
