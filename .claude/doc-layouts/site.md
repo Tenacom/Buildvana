@@ -184,3 +184,16 @@ A warning of the generator is a defect of one of two things:
 - a page under `docs/`, such as a link to a page or to a symbol that does not exist.
 
 `rules/project/documentation.md` says where CI runs the generator.
+
+### Outside the gate
+
+A documentation session runs no gate, so it runs the generator by itself, before each commit. `rules/project/documentation.md` gives the command.
+
+Run the generator with `--verbosity minimal`. It then prints one line per diagnostic, and one summary line with the number of errors and of warnings.
+
+The other values of the option do not suit a session:
+
+- With `quiet`, the generator prints the summary line alone. The session then reads a number of warnings, and not one of them.
+- With `normal`, the default, it also prints its progress, on dozens of lines that a session has no use for.
+
+Fix every diagnostic before the commit, as after a gate.
