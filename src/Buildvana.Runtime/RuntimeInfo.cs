@@ -19,7 +19,7 @@ public sealed record RuntimeInfo
     public required string Version { get; init; }
 
     /// <summary>
-    /// Gets the version of the bv that delegated the run to the version pinned in the repository's tool
+    /// Gets the version of the bv that delegated the run to the version stated in the repository's tool
     /// manifest, or <see langword="null"/> when the run was not delegated.
     /// </summary>
     public string? DelegatingVersion { get; init; }

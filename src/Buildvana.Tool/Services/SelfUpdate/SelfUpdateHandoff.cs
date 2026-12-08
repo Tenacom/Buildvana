@@ -93,7 +93,7 @@ internal sealed class SelfUpdateHandoff
     {
         Guard.IsNotNull(target);
         var targetText = target.ToNormalizedString();
-        _reporter.Notice($"Handing off to {ToolManifest.BvPackageId} {targetText}, which this repository's tool manifest now has.");
+        _reporter.Notice($"Handing off to {ToolManifest.BvPackageId} {targetText}.");
 
         // The running bv has printed the logo already, so the handed-off run always gets --nologo.
         // Of the options of `self-update`, it gets --to and --force alone. A target version that predates the

@@ -35,10 +35,10 @@ internal sealed record GlobalSettings(
     [property: Description("Suppress the startup logo line.")]
     bool Nologo,
     [property: BvOption("--skip-sdk-check")]
-    [property: Description("Skip the Buildvana SDK version check performed by commands that use the SDK.")]
+    [property: Description("Do not check that Buildvana SDK is the same version as bv.")]
     bool SkipSdkCheck,
     [property: BvOption("--skip-delegation")]
-    [property: Description("Run this exact bv instead of delegating to the bv version that the repository's tool manifest states.")]
+    [property: Description("Do not delegate execution to the version of bv stated in the tool manifest.")]
     bool SkipDelegation,
     [property: BvOption("--version")]
     [property: Description("Print the bv version and exit.")]
