@@ -13,24 +13,22 @@ namespace Buildvana.Tool.Services.Dependencies;
 /// Writes what a repository pins, scope by scope, with the policy governing every pin.
 /// </summary>
 /// <remarks>
-/// <para>The report is the command's deliverable, not narration: it goes to the console whatever the
-/// verbosity, like the report of <c>bv version show</c>.</para>
-/// <para>Pins are grouped by the file that declares them, because that file is what an update would edit
-/// and what a reader would open. Nothing is hidden: a pin nothing can move is listed with the reason, and a
-/// selected scope with no pins says that it has none.</para>
-/// <para>Every pin that <c>bv</c> may move or remove carries a marker:</para>
+/// <para>The report is the command's deliverable, not narration: it goes to the console whatever the verbosity,
+/// like the report of <c>bv version show</c>.</para>
+/// <para>Dependency versions are grouped by the file that states them.</para>
+/// <para>A selected scope for which no versions are found is still listed, and says that it has none.</para>
+/// <para>Every pin carries a marker:</para>
 /// <list type="bullet">
-/// <item><description><c>&gt;</c> indicates a managed pin moved by <c>update</c>;</description></item>
-/// <item><description><c>=</c> indicates a managed pin that stays;</description></item>
-/// <item><description><c>-</c> indicates an orphaned pin, managed or not, removed by <c>prune</c>;</description></item>
-/// <item><description><c>*</c> indicates the managed .NET SDK pin, when <c>update</c> changes only its
+/// <item><description><c>&gt;</c> indicates a pin moved by <c>update</c>;</description></item>
+/// <item><description><c>=</c> indicates a pin that stays;</description></item>
+/// <item><description><c>-</c> indicates an orphaned version, managed or not, removed by <c>prune</c>;</description></item>
+/// <item><description><c>*</c> indicates the managed .NET SDK version, when <c>update</c> changes only its
 /// <c>allowPrerelease</c>.</description></item>
 /// </list>
-/// <para>Any other pin, and every transitive override, carries no marker.</para>
-/// <para>A pin is one line, and that line never breaks an id or a version. A column layout cannot promise
-/// as much: it divides the console width among the columns, and at the eighty columns of a CI log a preview
-/// version is wider than the share it gets. What a reader must know beyond the line goes under it, indented,
-/// where it wraps as the prose it is.</para>
+/// <para>An unmanaged version is listed with the reason, and carries no marker unless it is orphaned.</para>
+/// <para>A transitive override carries no marker.</para>
+/// <para>Every version is listed on one line. Additional facts about a pin, if any, go under the line, indented,
+/// and wrap there as prose. No column layout, as it would be way too wide for the average console.</para>
 /// </remarks>
 internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePolicyResolver policies)
 {
