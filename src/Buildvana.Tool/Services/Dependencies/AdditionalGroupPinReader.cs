@@ -143,9 +143,8 @@ internal sealed class AdditionalGroupPinReader(
             GroupCaption = group.Caption,
         };
 
-        var statesVersion = index.StatesVersion(declaringRelativePath, group.Items, id, versionText);
-        return pin.Management == PinManagement.Managed && !statesVersion
-            ? pin with { Management = PinManagement.IndirectVersion }
+        return pin.Management == PinManagement.Managed
+            ? pin with { Management = index.Classify(declaringRelativePath, group.Items, id, versionText) }
             : pin;
     }
 

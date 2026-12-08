@@ -2,6 +2,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using Buildvana.Core.Configuration;
+using CommunityToolkit.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.Dependencies;
@@ -93,6 +94,8 @@ internal static class PinNotes
     /// </summary>
     /// <param name="management">What the pin's version text makes of it.</param>
     /// <returns>The reason, or an empty string for a pin <c>bv</c> manages.</returns>
+    /// <exception cref="System.ArgumentOutOfRangeException"><paramref name="management"/> is not a valid
+    /// <see cref="PinManagement"/> value.</exception>
     public static string Unmanaged(PinManagement management)
         => management switch {
             PinManagement.Managed => string.Empty,
@@ -101,6 +104,8 @@ internal static class PinNotes
             PinManagement.FloatingVersion => "floating version",
             PinManagement.UnreadableVersion => "not a version",
             PinManagement.VersionOverride => "VersionOverride",
-            _ => "not a literal",
+            PinManagement.IndirectVersion => "not a literal",
+            PinManagement.UnknownOrigin => "unknown origin",
+            _ => ThrowHelper.ThrowArgumentOutOfRangeException<string>(nameof(management), management, "Unknown pin management."),
         };
 }
