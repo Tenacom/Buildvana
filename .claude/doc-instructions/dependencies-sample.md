@@ -13,6 +13,7 @@ This file says what the sample holds, how to run `bv` in it, and how to change i
 - Every report that a page of the folder shows comes from a run in the sample.
 - A page shows a block of a report whole, from its heading to its last line. It does not join lines that the report does not print together.
 - A session has no terminal, so `bv` breaks a report line at column 80. A page shows such a line unbroken.
+- The `bv` of the working tree prints its version with build metadata, such as `v2.2.106-preview.g8cc705d654`. A page shows the version without it, `v2.2.106-preview`, as a distributed `bv` prints it.
 - The prose quotes each reason that a report prints, such as "exact version match". A reader who searches a page for the words of a report then finds their explanation.
 - No page says which projects of the sample turn central package management off. The reader maintains the projects of a repository, and knows which of them do.
 
@@ -24,6 +25,7 @@ The sample has these projects, under `src/`:
 
 - `MyLibrary` takes its versions from `Directory.Packages.props`, as the project of `docs/01-getting-started.md` does.
 - `MyApp` and `MyTool` turn central package management off. Each of them states the versions of its own packages.
+  The version of `CommandLineParser` in `MyTool` is the exception, because an `Update` item in `Common.targets` states it.
 - `MyApp` targets two frameworks, so that it can state one package at a version per framework.
 
 Each version is there for one case. A row that names no project is about a file in the home directory, such as `Directory.Packages.props`.
@@ -41,6 +43,7 @@ Each version is there for one case. A row that names no project is about a file 
 | `FluentValidation` `$(FluentValidationVersion)`             | A version through an MSBuild property, which `bv` does not manage          |
 | `Serilog` 3.1.1, in `MyLibrary`                             | A `VersionOverride`, which `bv` does not manage                            |
 | `Newtonsoft.Json` `13.*`, in `MyApp`                        | A floating version, which `bv` does not manage                             |
+| `CommandLineParser` 2.8.0, in `Common.targets`              | An `Update` item, which `bv` does not manage. `MyTool` states no version   |
 | `Microsoft.Extensions.Logging` 8.0.0 and 10.0.0, in `MyApp` | One package at two versions, one per target framework                      |
 | `Spectre.Console` 0.48.0, in `MyApp` and in `MyTool`        | One package that two projects pin                                          |
 | `Serilog` 2.12.0, in `MyApp`                                | A package that a project pins, and `Directory.Packages.props` pins too     |
@@ -48,8 +51,6 @@ Each version is there for one case. A row that names no project is about a file 
 | `bv` and `Buildvana.Sdk`                                    | The Buildvana versions, which no report shows                              |
 
 One kind of version that `bv` does not manage is missing: text that NuGet reads as neither a version nor a range. A restore rejects such a version, and the sample must restore.
-
-The sample holds no `Update` item yet. A version that an `Update` item applies is not a pin, and the pages list it among the versions that `bv` does not manage. Until issue 431 of `Tenacom/Buildvana` is fixed, a report gives the reason `not a literal` for such a version. Add an `Update` item, with its row in the table, once a report gives the reason `Update item`.
 
 The sample holds no vulnerable transitive package yet. The session that writes the "Transitive overrides" guide adds one.
 

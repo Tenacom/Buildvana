@@ -37,7 +37,7 @@ We're going to break this down in a moment.
 Let's run it in the sample repository:
 
 ```text
-Buildvana CLI tool v2.2.67-preview
+Buildvana CLI tool v2.2.106-preview
 
 
 === .NET SDK (scope "netsdk") ===
@@ -70,6 +70,7 @@ Buildvana CLI tool v2.2.67-preview
     src/MyLibrary/MyLibrary.csproj
         Serilog 3.1.1 (unmanaged: VersionOverride)
     src/MyTool/MyTool.csproj
+        CommandLineParser 2.8.0 (unmanaged: unknown origin)
       = Spectre.Console 0.48.0 (minor)
 
 === Transitive overrides ===
@@ -92,13 +93,17 @@ The report lists it without the `=`, and gives the reason in place of the update
 A version can be unmanaged for the following reasons:
 
 - A version range (`[7.2.4,8.0.0)`) and a floating version (`13.*`) are unmanaged because they are not single versions.
-- MSBuild properties and expressions (`Version="$(FluentValidationVersion)"`) are unmanaged because they are not literal versions.
+- A version held in an MSBuild property or expression (`Version="$(FluentValidationVersion)"`) is unmanaged because it is not a literal.
   The report shows the value of the property as computed by MSBuild (`11.9.0`).
+
+A version of unknown origin is unmanaged too: `bv` cannot find the text that sets it, and so has nothing to rewrite.
+The usual cause is an item with an `Update` attribute, which sets the version of a package referenced by another item.
+In the sample, `MyTool.csproj` references CommandLineParser without a version, and the [`Common.targets`](../../../02-directory-structure.md#commonprops-and-commontargets) next to `Directory.Packages.props` holds `<PackageReference Update="CommandLineParser" Version="2.8.0" />`.
+The report lists 2.8.0 under `MyTool.csproj`, the file with the reference, whichever file holds the `Update` item.
 
 Additionally, `bv` will take the following as your decisions and not manage the versions involved:
 
 - a version in brackets (`[13.0.3]`), or "exact version match" as [NuGet defines it](https://learn.microsoft.com/en-us/nuget/concepts/package-versioning#version-ranges), which tells NuGet to accept that version and no other;
-- a version applied by an item with an `Update` attribute, which replaces a previously stated version;
 - a `VersionOverride`, which makes one project depart from the version in `Directory.Packages.props`.
 
 The version overridden by a `VersionOverride` can still be a pin, as Serilog 3.0.1 is in the sample.
@@ -156,19 +161,20 @@ Here is the part of its report about the NuGet packages:
       > Dapper 2.1.35 (minor) -> 2.1.100 (latest: 2.1.100)
         FluentValidation 11.9.0 (unmanaged: not a literal)
       = Humanizer.Core 2.14.1 (minor) -> up to date (latest: 3.0.10)
-      > Microsoft.Extensions.Options 8.0.0 (patch) -> 8.0.2 (latest: 11.0.0)
+      > Microsoft.Extensions.Options 8.0.0 (patch) -> 8.0.2 (latest: 11.0.1)
         Newtonsoft.Json [13.0.3] (unmanaged: exact version match)
         Polly [7.2.4,8.0.0) (unmanaged: version range)
-      > Serilog 3.0.1 (minor) -> 3.1.1 (latest: 4.4.1)
+      > Serilog 3.0.1 (minor) -> 3.1.1 (latest: 4.4.2)
     src/MyApp/MyApp.csproj
-      > Microsoft.Extensions.Logging 10.0.0 (patch) -> 10.0.15 (latest: 11.0.0)
-      > Microsoft.Extensions.Logging 8.0.0 (patch) -> 8.0.1 (latest: 11.0.0)
+      > Microsoft.Extensions.Logging 10.0.0 (patch) -> 10.0.16 (latest: 11.0.1)
+      > Microsoft.Extensions.Logging 8.0.0 (patch) -> 8.0.1 (latest: 11.0.1)
         Newtonsoft.Json 13.* (unmanaged: floating version)
-      = Serilog 2.12.0 (minor) -> up to date (latest: 4.4.1)
+      = Serilog 2.12.0 (minor) -> up to date (latest: 4.4.2)
       > Spectre.Console 0.48.0 (minor) -> 0.57.2 (latest: 0.57.2, 0.57.3-alpha.0.58)
     src/MyLibrary/MyLibrary.csproj
         Serilog 3.1.1 (unmanaged: VersionOverride)
     src/MyTool/MyTool.csproj
+        CommandLineParser 2.8.0 (unmanaged: unknown origin)
       > Spectre.Console 0.48.0 (minor) -> 0.57.2 (latest: 0.57.2, 0.57.3-alpha.0.58)
     7 pins would change.
 ```
@@ -177,7 +183,7 @@ Some things to notice:
 
 - Pins that would move, such as Dapper, are marked by `>` instead of `=`.
 - Humanizer.Core would not move to its latest version (3.0.10): its `minor` policy allows no later major version, and it's already at the latest 2.*.
-- For the same reason, Serilog in `Directory.Packages.props` would move to the latest 3.* version instead of 4.4.1.
+- For the same reason, Serilog in `Directory.Packages.props` would move to the latest 3.* version instead of 4.4.2.
 - Microsoft.Extensions.Options would move from 8.0.0 to 8.0.2: its `patch` policy would not even allow 8.1.0.[^1]
 - A Spectre.Console prerelease, newer than its latest stable release, is available.
   `bv` reports it, and would still move the pin to 0.57.2: a policy ignores prereleases unless you ask (more on that below).
@@ -209,7 +215,7 @@ The three Microsoft.Extensions pins say `(patch)` instead, because the `buildvan
 ```
 
 A pattern under `dependencies.policies` gives its policy to every pin whose id matches it, and wins over the default of the scope.
-So Microsoft.Extensions.Options moves from 8.0.0 to 8.0.2, and leaves 11.0.0 alone.
+So Microsoft.Extensions.Options moves from 8.0.0 to 8.0.2, and leaves 11.0.1 alone.
 
 There are other places to state a policy, down to a single pin, and [Configuration](03-configuration.md) shows each of them.
 You never have to work out which one wins, though.
