@@ -18,7 +18,8 @@ Reproduce verbatim, without applying these rules: code, identifiers, error text,
 ## Sentences
 
 - One instruction per sentence. Maximum 25 words per sentence.
-- Active voice. Imperative mood for instructions.
+- Active voice in the main clause. Imperative mood for instructions.
+- A phrase that qualifies a noun does not bring a subject of its own. Write "the version stated in the tool manifest". Do not write "the version that the tool manifest states", or "the version the tool manifest states". The reader holds the noun until the phrase ends, and a second subject makes the reader hold two things.
 - Use the same term for the same concept every time.
 - Maximum three nouns in a noun phrase.
 - State the condition before the action.
