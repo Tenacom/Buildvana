@@ -229,18 +229,40 @@ Run these before you present a page, and before you report a change.
 
 The test measures whether a reader can use the page. Run it at the end of "Write a page". Run it in "Change a page" when a rewritten section belongs to a tutorial, a guide, or a concept page.
 
-1. Start a fresh subagent of the general-purpose type.
+1. Start a fresh `docs-reader` subagent, defined in `.claude/agents/docs-reader.md`. It starts without `CLAUDE.md` and the rule files, because a reader has never seen them.
 2. Give it the path of the page, the `x-reader` of the page, and the questions of `x-questions`. The page may take `x-reader` from a `_folder.yml`, which the subagent does not read. For a tutorial or a guide, phrase each question as a task: "Which command do you run to update one package, and what does it print?"
 3. Tell it to answer each question from the page, and from the pages under `docs/` that the page links. It quotes the lines it used. It answers "the page does not say" when that is the case. It reads no other file.
 4. Tell it to go through the page again, one sentence at a time, from the top. It lists every term and every fact that a sentence uses before the page has introduced it. It leaves out a term that `x-reader` says the reader knows.
-5. Put no fact about the subject in the prompt, and no expected answer.
-6. Compare each answer with what you know to be true.
+5. Tell it to say, for each term that it lists in step 4, where its own knowledge of the term comes from: the page, a linked page, `x-reader`, or another source that it names.
+6. Put no fact about the subject in the prompt, and no expected answer.
+7. Compare each answer with what you know to be true.
 
-The subagent has the whole page at once, as you do, and a reader has not. Step 4 makes up for a part of that difference. The user's own reading remains the one test of how the page reads.
+The subagent differs from a reader in two ways.
+
+It has the whole page at once, as you do, and a reader has not. Step 4 makes up for a part of that difference.
+
+It may also know more than a reader. A subagent of another type starts with the rule files, which explain the terms of the product, so a term never stops it as it stops a reader. The `docs-reader` subagent starts without them. Step 5 shows whether a term still reached it from another source.
+
+The user's own reading remains the one test of how the page reads.
 
 - A wrong answer is a finding. So is "the page does not say". So is an answer that needed another page for something this page should say.
-- Each term or fact that step 4 lists is a finding.
+- Each term or fact that step 4 lists is a finding, unless the subagent retracts it. "A finding about a term" below says when to ask.
 - A matter that the page leaves to a planned page, behind a link, is no finding. Say so in the prompt, because the subagent finds no answer behind the link.
 - Fix the page, not the question. Then run the test again, with a new subagent.
 - Tell the user the result of the last run: each question, and whether its answer was right.
 - When the session cannot start a subagent, say that the test was not run.
+
+### A finding about a term
+
+A subagent may answer every question right, and still list in step 4 a term that the page uses throughout. Such a finding is often noise. The subagent looked for a definition and found none, but the term did not stop it.
+
+Challenge such a finding before you tell the user the result. Continue the same subagent, so that it keeps what it read:
+
+1. Ask whether it thinks it understood the page, and what it did not understand. Ask nothing else in that message.
+2. When it says yes, point out that it understood the page without a definition of the term. Ask it to keep or retract the finding, with its reason. Say that either answer is acceptable.
+
+Do not give the subagent a reason to retract, such as what `x-reader` implies. A subagent that is handed a reason repeats it.
+
+- A finding that the subagent retracts is no finding.
+- A finding that it keeps is a finding in the form it then gives. That form is often narrower: one sentence of the page, and not the term.
+- Tell the user what the subagent answered, in its words.
