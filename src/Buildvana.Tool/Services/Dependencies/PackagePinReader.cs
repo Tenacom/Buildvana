@@ -24,9 +24,11 @@ namespace Buildvana.Tool.Services.Dependencies;
 /// injected it, not to the repository. A family pin belongs to <c>bv self-update</c>.</para>
 /// <para>A pin is managed only when its own declaring file states its version as a literal. The evaluated
 /// version of <c>Version="$(SerilogVersion)"</c> is exact, and rewriting the file would replace an
-/// indirection its author wanted with a literal; the same holds for a version applied from elsewhere
-/// through <c>PackageReference Update="..."</c>. Comparing the evaluated version with what the file says
-/// tells the two apart, and needs no property evaluation of bv's own.</para>
+/// indirection its author wanted with a literal.</para>
+/// <para>In the declaring file, <c>bv</c> may also find no text that sets the version, and it then has no
+/// text to rewrite. The usual cause is an item with an <c>Update</c> attribute that sets the version.</para>
+/// <para>Comparing the evaluated version with what the file says tells the three cases apart, and needs no
+/// property evaluation of bv's own.</para>
 /// </remarks>
 internal sealed class PackagePinReader(IHomeDirectoryProvider home, IReporter reporter)
 {
@@ -117,13 +119,11 @@ internal sealed class PackagePinReader(IHomeDirectoryProvider home, IReporter re
             return pin with { Management = PinManagement.VersionOverride };
         }
 
-        var isSettled = pin.Management != PinManagement.Managed
-            || _declarations.StatesVersion(pin.DeclaringFile, itemType, pin.Id, pin.VersionText);
-        if (isSettled)
+        if (pin.Management != PinManagement.Managed)
         {
             return pin;
         }
 
-        return pin with { Management = PinManagement.IndirectVersion };
+        return pin with { Management = _declarations.Classify(pin.DeclaringFile, itemType, pin.Id, pin.VersionText) };
     }
 }

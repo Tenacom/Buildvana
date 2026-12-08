@@ -94,17 +94,32 @@ internal sealed class PackagePinReaderTests
     }
 
     // The evaluated version of Version="$(SerilogVersion)" is exact, and the file states an indirection its
-    // author wanted: comparing the two is what tells a literal from a property.
+    // author wanted: comparing the two is what tells a literal from an expression.
     [Test]
-    public async Task Read_OfAVersionStatedThroughAProperty_IsIndirect()
+    [Arguments("$(SerilogVersion)")]
+    [Arguments("@(SerilogVersions)")]
+    [Arguments("%(SerilogVersion)")]
+    public async Task Read_OfAVersionStatedThroughAnExpression_IsIndirect(string versionText)
+    {
+        using var home = new TempHome();
+        home.WriteFile(ProjectFileName, OneItemProject("PackageReference", "Serilog", versionText));
+        var pins = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0")));
+        await Assert.That(pins.Single().Management).IsEqualTo(PinManagement.IndirectVersion);
+    }
+
+    // An Update item can replace the version of an Include item that states an expression. MSBuild does not
+    // say which item set the version, so the expression decides.
+    [Test]
+    public async Task Read_OfAnExpressionReplacedByAnUpdate_IsIndirect()
     {
         const string project = """
                                <Project>
                                  <PropertyGroup>
-                                   <SerilogVersion>4.0.0</SerilogVersion>
+                                   <SerilogVersion>4.1.0</SerilogVersion>
                                  </PropertyGroup>
                                  <ItemGroup>
                                    <PackageReference Include="Serilog" Version="$(SerilogVersion)" />
+                                   <PackageReference Update="Serilog" Version="4.0.0" />
                                  </ItemGroup>
                                </Project>
                                """;
@@ -183,14 +198,14 @@ internal sealed class PackagePinReaderTests
         await Assert.That(pin.VersionText).IsEqualTo("4.0.0");
     }
 
-    // A version applied from elsewhere through Update="..." is attributed to the file that included it,
-    // where no literal version lives.
+    // MSBuild attributes a version that an Update item applies to the file of the Include item.
     [Test]
-    public async Task Read_OfAVersionAppliedByAnUpdate_IsIndirect()
+    public async Task Read_OfAVersionAppliedByAnUpdateInTheSameFile_IsOfUnknownOrigin()
     {
         const string project = """
                                <Project>
                                  <ItemGroup>
+                                   <PackageReference Include="Serilog" Version="4.1.0" />
                                    <PackageReference Update="Serilog" Version="4.0.0" />
                                  </ItemGroup>
                                </Project>
@@ -198,8 +213,83 @@ internal sealed class PackagePinReaderTests
 
         using var home = new TempHome();
         home.WriteFile(ProjectFileName, project);
+        var pin = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0"))).Single();
+        await Assert.That(pin.Management).IsEqualTo(PinManagement.UnknownOrigin);
+        await Assert.That(pin.VersionText).IsEqualTo("4.0.0");
+    }
+
+    // The Update item sits in another file, such as Directory.Build.targets or Directory.Packages.props, which
+    // the reader never reads.
+    [Test]
+    [Arguments("PackageReference")]
+    [Arguments("PackageVersion")]
+    public async Task Read_OfAVersionAppliedByAnUpdateInAnotherFile_IsOfUnknownOrigin(string itemType)
+    {
+        using var home = new TempHome();
+        home.WriteFile(ProjectFileName, OneItemProject(itemType, "Serilog", "4.1.0"));
+        var pins = Read(home, Dump(home, Item(itemType, "Serilog", "4.0.0")));
+        await Assert.That(pins.Single().Management).IsEqualTo(PinManagement.UnknownOrigin);
+    }
+
+    [Test]
+    public async Task Read_OfAVersionAppliedByAnUpdateToAnIncludeWithoutVersion_IsOfUnknownOrigin()
+    {
+        const string project = """
+                               <Project>
+                                 <ItemGroup>
+                                   <PackageReference Include="Serilog" />
+                                 </ItemGroup>
+                               </Project>
+                               """;
+
+        using var home = new TempHome();
+        home.WriteFile(ProjectFileName, project);
         var pins = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0")));
-        await Assert.That(pins.Single().Management).IsEqualTo(PinManagement.IndirectVersion);
+        await Assert.That(pins.Single().Management).IsEqualTo(PinManagement.UnknownOrigin);
+    }
+
+    [Test]
+    public async Task Read_OfAVersionFromAnItemDefinitionGroup_IsOfUnknownOrigin()
+    {
+        const string project = """
+                               <Project>
+                                 <ItemDefinitionGroup>
+                                   <PackageReference>
+                                     <Version>4.0.0</Version>
+                                   </PackageReference>
+                                 </ItemDefinitionGroup>
+                                 <ItemGroup>
+                                   <PackageReference Include="Serilog" />
+                                 </ItemGroup>
+                               </Project>
+                               """;
+
+        using var home = new TempHome();
+        home.WriteFile(ProjectFileName, project);
+        var pins = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0")));
+        await Assert.That(pins.Single().Management).IsEqualTo(PinManagement.UnknownOrigin);
+    }
+
+    // The reader does not evaluate the Include attribute, so it finds no declaration of the package id, even
+    // though the item states the version as a literal.
+    [Test]
+    public async Task Read_OfAnIncludeThatHoldsAnExpression_IsOfUnknownOrigin()
+    {
+        const string project = """
+                               <Project>
+                                 <PropertyGroup>
+                                   <LoggerPackage>Serilog</LoggerPackage>
+                                 </PropertyGroup>
+                                 <ItemGroup>
+                                   <PackageReference Include="$(LoggerPackage)" Version="4.0.0" />
+                                 </ItemGroup>
+                               </Project>
+                               """;
+
+        using var home = new TempHome();
+        home.WriteFile(ProjectFileName, project);
+        var pins = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0")));
+        await Assert.That(pins.Single().Management).IsEqualTo(PinManagement.UnknownOrigin);
     }
 
     [Test]

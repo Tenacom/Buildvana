@@ -7,9 +7,11 @@ namespace Buildvana.Tool.Services.Dependencies;
 /// Whether <c>bv</c> manages a pin, and what stops it when it does not.
 /// </summary>
 /// <remarks>
-/// <para>Everything but <see cref="Managed"/> names a decision the pin's author made. None of them is an
-/// error: a repository adopting <c>bv dependencies</c> must not have to rewrite itself first, so an
-/// unmanaged version is listed, reported, and left exactly as it is.</para>
+/// <para>Every value but <see cref="Managed"/> and <see cref="UnknownOrigin"/> names a decision the pin's
+/// author made. <see cref="UnknownOrigin"/> means that <c>bv</c> cannot find the text that sets the version,
+/// whatever the author decided. None of these values is an error: a repository adopting
+/// <c>bv dependencies</c> must not have to rewrite itself first, so an unmanaged version is listed, reported,
+/// and left exactly as it is.</para>
 /// </remarks>
 internal enum PinManagement
 {
@@ -44,10 +46,17 @@ internal enum PinManagement
     VersionOverride,
 
     /// <summary>
-    /// The declaring file does not state the version itself: an MSBuild property holds it, or a
-    /// <c>PackageReference Update="..."</c> elsewhere applies it. The evaluated version is exact, but
-    /// rewriting the file would break the indirection its author wanted. Writing the version as a literal is
-    /// what makes such a pin managed.
+    /// The declaring file states the version with an MSBuild expression of the form <c>$(...)</c>,
+    /// <c>@(...)</c>, or <c>%(...)</c>. The evaluated version is exact, but rewriting the file would break
+    /// the indirection its author wanted. Writing the version as a literal is what makes such a pin managed.
     /// </summary>
     IndirectVersion,
+
+    /// <summary>
+    /// In the declaring file, <c>bv</c> finds no text that sets the version, as a literal or as an MSBuild
+    /// expression. The usual cause is an MSBuild item with an <c>Update</c> attribute, such as
+    /// <c>&lt;PackageReference Update="Serilog" Version="2.11.0" /&gt;</c>. MSBuild does not record which item
+    /// set a metadata value, so <c>bv</c> cannot tell which text to rewrite.
+    /// </summary>
+    UnknownOrigin,
 }

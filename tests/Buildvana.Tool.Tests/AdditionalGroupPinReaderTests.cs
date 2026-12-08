@@ -109,6 +109,25 @@ internal sealed class AdditionalGroupPinReaderTests
         await Assert.That(pins.Single().Management).IsEqualTo(PinManagement.IndirectVersion);
     }
 
+    [Test]
+    public async Task ReadAsync_OfAVersionAppliedByAnUpdate_IsOfUnknownOrigin()
+    {
+        const string content = """
+                               <Project>
+                                 <ItemGroup>
+                                   <BV_PackageVersion Include="Tools.InnoSetup" Version="7.1.0" />
+                                   <BV_PackageVersion Update="Tools.InnoSetup" Version="7.0.0" />
+                                 </ItemGroup>
+                               </Project>
+                               """;
+
+        using var home = new TempHome();
+        home.WriteFile(GroupFile, content);
+        var runner = Answer(home, ("Tools.InnoSetup", "7.0.0", null));
+        var pins = await ReadAsync(home, runner).ConfigureAwait(false);
+        await Assert.That(pins.Single().Management).IsEqualTo(PinManagement.UnknownOrigin);
+    }
+
     // MSBuild carries the layout of a Version child element into the value it evaluates, and the group's
     // file states that same layout: the pin is as managed as one whose version is an attribute. The `\n` of
     // the evaluated version are JSON escapes, since the value below is written into MSBuild's JSON answer.

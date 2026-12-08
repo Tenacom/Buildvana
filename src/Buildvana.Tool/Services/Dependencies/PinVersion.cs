@@ -21,9 +21,9 @@ internal static class PinVersion
     /// <param name="text">The version text, as the pin states it.</param>
     /// <param name="version">When this method returns, the version, if the text states exactly one;
     /// otherwise, <see langword="null"/>.</param>
-    /// <returns>Whether the text is a version <c>bv</c> manages, and what stops it when it is not. The two
-    /// values that do not come from the text — <see cref="PinManagement.VersionOverride"/> and
-    /// <see cref="PinManagement.IndirectVersion"/> — are never returned here.</returns>
+    /// <returns>Whether the text is a version <c>bv</c> manages, and what stops it when it is not. The method
+    /// never returns the values that do not come from the text: <see cref="PinManagement.VersionOverride"/>,
+    /// <see cref="PinManagement.IndirectVersion"/>, and <see cref="PinManagement.UnknownOrigin"/>.</returns>
     public static PinManagement Read(string? text, out NuGetVersion? version)
     {
         version = null;

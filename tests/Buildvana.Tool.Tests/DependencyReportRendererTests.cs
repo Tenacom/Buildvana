@@ -98,6 +98,7 @@ internal sealed class DependencyReportRendererTests
     [Arguments("latest", PinManagement.UnreadableVersion, "not a version")]
     [Arguments("13.0.4", PinManagement.VersionOverride, "VersionOverride")]
     [Arguments("13.0.4", PinManagement.IndirectVersion, "not a literal")]
+    [Arguments("13.0.4", PinManagement.UnknownOrigin, "unknown origin")]
     public async Task Write_OfAnUnmanagedPin_StatesTheReasonInPlaceOfThePolicy(
         string versionText,
         PinManagement management,

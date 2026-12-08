@@ -21,7 +21,10 @@ internal enum PinResolutionState
     /// <summary>The effective policy is <c>disable</c>, so nothing was resolved.</summary>
     Disabled,
 
-    /// <summary>The pin is not a literal exact version, so nothing was resolved.</summary>
+    /// <summary>
+    /// <c>bv</c> does not manage the version of the pin, so nothing was resolved. <see cref="PinManagement"/>
+    /// lists the reasons.
+    /// </summary>
     Unmanaged,
 
     /// <summary>The invocation did not resolve the pin.</summary>
