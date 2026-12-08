@@ -53,7 +53,11 @@ A command page documents one `bv` command or command group. It is a reference, a
 
 In the folder of a command, the command page is the one page of the type `reference`. The other pages of that folder do not follow this outline.
 
-The topic sections of a command page come first. "Options" and "Exit codes" come last, in that order.
+The summary paragraph comes first, then the usage line of each command that the page documents. "Options" and "Exit codes" follow, in that order, and the topic sections come last.
+
+A reader often comes for one option, or for one exit code. The topic sections can also name an option as a thing the reader has met.
+
+A row of either table says what its item means in one sentence, and links the topic section that explains it, if necessary.
 
 Every command page has an "Options" section, because a reader searches a page for that word. When a command has no option of its own, the section says so, and names the global options: "This command has no options of its own. The global options still apply."
 

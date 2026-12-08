@@ -47,6 +47,7 @@ A change of this file starts no sweep. A text written after the change follows i
 | The part of the documentation site that describes the stable release with the highest version      | stable part         | stable site, release documentation                 |
 | The part of the documentation site that describes the highest release, stable or prerelease        | preview part        | preview site, prerelease documentation             |
 | A documentation file in the register of `output-styles/informal-tech.md`                           | informal document   | non-technical documentation, article               |
+| The lines printed by a `bv` command on standard output, about what it found or did                 | report              | summary, output                                    |
 
 The CI platforms are GitHub Actions, GitLab CI, Gitea Actions, Forgejo Actions, Generic CI, and Local.
 
@@ -57,7 +58,9 @@ Do not write the verb "to pin" about a dependency, and do not write "pinned". "P
 Another verb says what a file does, and the object of the verb decides which one:
 
 - When the object is a package, with or without its version, the file "has" it. Example: "the tool manifest has `bv` 2.1.42-preview".
-- When the object is a version alone, the file "states" it. Example: "the version that `global.json` states for Buildvana SDK".
+- When the object is a version alone, the file "states" it. Example: "the version stated in `global.json` for Buildvana SDK".
+
+After a noun, "states" takes the form of the participle, as in the second example. "The version that `global.json` states" brings a second subject, which "Sentences" in `output-styles/simple-tech.md` rules out.
 
 The tool manifest and `global.json` may also "have an entry for" a package. An MSBuild file has an item, and a file-based app has a directive, so "entry" does not fit them.
 
