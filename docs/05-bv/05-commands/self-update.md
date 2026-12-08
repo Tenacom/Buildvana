@@ -1,173 +1,335 @@
 ---
 title: Self-update
+description: "Lists what bv self-update updates, how it picks the target version, what it reports, and its options and exit codes."
+x-type: reference
+x-reader: "A developer who maintains a repository built with Buildvana. The reader moves the repository to a new version of Buildvana, and repairs it when its Buildvana versions disagree. The reader knows NuGet, central package management, `global.json`, and the tool manifest."
+x-questions:
+  - "What does `bv self-update` change in my repository?"
+  - "What does the command report?"
+  - "Why did the command leave one of my versions alone?"
+  - "What happens when the new version does not accept my `buildvana.jsonc`?"
+  - "Which version does the command move my repository to?"
+  - "How do I move to a prerelease, or to a version I choose?"
+  - "How do I repair a repository whose Buildvana versions disagree?"
+  - "What does \"Handing off to bv\" mean, and which `bv` does the work?"
+  - "Why does the command stop, mentioning a downgrade, and how do I make it go ahead?"
+  - "Which options and exit codes does the command have?"
+x-instructions:
+  - self-update.md
 ---
 
-`bv self-update` moves every Buildvana pin of the repository to one version: the latest on the package sources, or the one `--preview`, `--repair`, or `--to` picks.
-This page says what the command updates, which version it picks, what it prints, which `bv` runs, and when it refuses to run.
+`bv`, `Buildvana.Sdk`, and `Buildvana.Runtime` work together and interact frequently.
+A repository needs to use the same version for all three.
 
-## What the command updates
+A _Buildvana version_ of the repository is a version of one of the above-listed packages, stated in a repository file.
+Several files state a Buildvana version, and `bv self-update` moves all of them to one _target version_.
+
+`bv dependencies` leaves management of Buildvana versions to this command, as [its documentation](dependencies/01-pins-scopes-policies.md#the-buildvana-family) says.
 
 ```text
 bv self-update [OPTIONS]
 ```
 
-`bv`, `Buildvana.Sdk`, and `Buildvana.Runtime` are released together, and a repository pins them at one version.
-`bv self-update` moves every pin of the three to the target version, in this order:
-
-1. The `bv` entry of the tool manifest, `dotnet-tools.json`, through `dotnet tool update bv --version <target> --tool-manifest dotnet-tools.json`.
-   When the manifest has no `bv` entry, `dotnet tool install bv --version <target> --tool-manifest dotnet-tools.json` adds it.
-   When the home directory has no manifest, `dotnet new tool-manifest` creates it there first.
-   The .NET CLI downloads the version too, so the next `dotnet bv` runs it.
-2. The `Buildvana.Sdk` entry under `msbuild-sdks` in `global.json`.
-   `bv` creates the file, or the section, when it is missing, and keeps the formatting of the file otherwise.
-3. Every pin of the three packages declared in the files of the repository.
-   [Family pins](#family-pins) says which files and which pins.
-4. The version segment of the `$schema` reference of `buildvana.jsonc`, when the reference has the form `https://raw.githubusercontent.com/Tenacom/Buildvana/<version>/schemas/buildvana.schema.json`.
-   Any other reference is reported and left alone.
-
-The manifest goes first, and always, even when it pins the target already.
-The step is the one that runs a program, so a failure there leaves the repository untouched.
-With `--repair` or `--to`, the step is also the existence check.
-A version no configured package source has fails the update before any file is written.
-
-At the end, `bv` loads `buildvana.jsonc` with the model of the target version, and reports every problem as a warning.
-The file keeps working for the commands that do not read it, and you decide how to migrate it.
-
-A manifest whose `bv` entry has no version, or an invalid one, stops the command at once, with a message naming the entry.
-The .NET CLI cannot read such a manifest either, so the entry must be fixed by hand.
-
-### Family pins
-
-A family pin is a pin of `bv`, `Buildvana.Sdk`, or `Buildvana.Runtime` in a file of the repository.
-`bv self-update` reads them from two kinds of file:
-
-- MSBuild files, whose extension is `.props`, `.targets`, or ends in `proj`.
-  The items read are `PackageVersion`, `GlobalPackageReference`, and `PackageReference`, plus the item name of every group `dependencies.additionalPackages` declares.
-  A `VersionOverride` is never read or written.
-- File-based apps, which are the `.cs` files under `.buildvana/hooks/` and the ones the `fileBasedApps` setting names.
-  The pins are the `#:package` and `#:sdk` directives that carry a version.
-  A directive without a version is a reference to a pin declared elsewhere, and is not a pin.
-
-`bv` walks the home directory as Git does, so an ignored file never contributes a pin, and leaves the build output directories out as well.
-The walk reads the files as text, without an MSBuild evaluation.
-An evaluation would need the very SDK the update may be about to change.
-`bv` splices the new version over the old one, byte for byte, and leaves the rest of the file as it was.
-A pin whose version is not a literal, such as a property reference, a range, or a floating version, is reported and left alone.
-
-The three packages form a closed list.
-A third-party package whose id starts with `Buildvana.` never moves.
-
-When `buildvana.jsonc` cannot be read, `bv` warns, searches file-based apps under `.buildvana/hooks/` alone, and reads the three built-in item names alone.
-The command is the one that repairs a half-updated repository, so it runs on a configuration file that predates it.
-
-## The target version
-
-The target version is the version every pin moves to.
-`bv self-update` picks it from a reference version.
-The reference is the `bv` version the tool manifest pins, or the version of the invoked `bv` when the manifest has no `bv` entry.
-Without an option naming the target, the command reads the `bv` versions that [the package sources of the repository](dependencies.md#where-versions-come-from) list, and picks:
-
-1. the latest stable version at or above the reference;
-2. otherwise, when the reference is a prerelease, the latest prerelease at or above the reference;
-3. otherwise, the reference itself, and the run aligns the other pins to it.
-
-A stable pin therefore never moves to a prerelease by itself.
-A prerelease pin moves to the first stable version that reaches it, whatever newer prereleases exist.
-A repository pinned at 2.2.1-preview, with 2.2.7 and 2.3.1-preview on the sources, moves to 2.2.7.
-Only a listed version is a candidate, because a delisted version is often a vulnerable one.
-When no package source is configured, when no source knows `bv`, or when a source cannot answer, the command fails.
-A source that knows nothing of `bv` is a misconfigured source, and a summary saying `unchanged` would hide it.
-
-Three options name the target instead, and no two of them go together:
-
-- `--preview` picks the latest listed version at or above the reference, prereleases included.
-  The repository above moves to 2.3.1-preview.
-- `--repair` picks the version the tool manifest pins, and asks no source.
-  When the manifest has no `bv` entry, the command fails.
-- `--to <VERSION>` picks the version given, and asks no source.
-
-With `--repair` or `--to`, the `dotnet tool update` step is the existence check, as [What the command updates](#what-the-command-updates) says.
-
-## The summary
-
-The summary is the result of the command, so it goes to standard output at every verbosity.
-It holds one line per pin, in the order the pins were found, and a last line for the schema reference:
-
-```text
-bv: 2.1.500-preview -> 2.1.538-preview (tool manifest)
-Buildvana.Sdk: 2.1.500-preview -> 2.1.538-preview (global.json)
-Buildvana.Runtime: 2.1.538-preview (Directory.Packages.props, unchanged)
-Buildvana.Sdk: $(BuildvanaVersion) (tools/Directory.Build.props, left alone)
-buildvana.jsonc: schema reference updated
-```
-
-A line says `added` for a pin that did not exist, and `unchanged` for one at the target already.
-It says `left alone` for a pin whose version is not a literal.
-The last line says `schema reference updated`, `schema reference unchanged`, `schema reference not recognized, left unchanged`, or `no schema reference found`.
-There is no last line when the repository has no `buildvana.jsonc`.
-
-Every pin found appears, the unchanged ones included, so the summary doubles as a check that every intended pin was found.
-
-## Which `bv` runs
-
-[Delegation](../01-command-line.md#delegation) never applies to `bv self-update`.
-The invoked `bv` picks the target version and moves the tool manifest pin, whatever the manifest pinned before.
-A delegated run would let the pinned `bv` pick the target, and an older pinned `bv` may not know the options of the invoked one.
-
-When the target differs from the invoked `bv`, the invoked `bv` moves the manifest pin, then hands the rest of the run to the target.
-It prints `Handing off to bv <target>, now pinned in this repository's tool manifest.` on standard error.
-It then runs `dotnet tool run bv -- <global options> --nologo self-update --to <target>`, with `--force` when the run had it.
-The handed-off run starts from the home directory, inherits the standard streams, updates the other pins, and prints [the summary](#the-summary).
-Its exit code is the exit code of the command.
-The target version knows its own configuration model and its own family pin rules, and the invoked `bv` may predate both.
-The summary of the handed-off run reports the manifest move as `<previous> -> <target> (tool manifest)`, because the invoked `bv` passes the previous pin in [`BV_SELF_UPDATE_FROM`](../02-environment-variables.md#bv_self_update_from).
-
-The usual update is one command, from the `bv` the manifest pins or from any other:
-
-```shell
-dotnet bv self-update
-```
-
-To move the repository to an exact version, name it:
-
-```shell
-dotnet bv self-update --to 2.1.538-preview
-```
-
-To repair a repository whose pins disagree, pin every file to the version the manifest holds:
-
-```shell
-dotnet bv self-update --repair
-```
-
-## Downgrades
-
-`bv self-update` refuses to lower a pin.
-When the tool manifest, `global.json`, or a family pin with a literal version is above the target, the command fails before touching anything.
-The message says where the target came from, and names every such pin.
-A `--to` or `--repair` run in a repository whose pins went past the target then never rolls it back.
-Neither does a default run whose sources list nothing as new as the pins.
-`--force` allows the downgrade, for a deliberate one, such as bisecting a regression, and crosses the handoff with `--to`.
-When the tool manifest pin is above the target, `bv` passes `--allow-downgrade` to `dotnet tool update`.
-Without the flag, the .NET CLI refuses to lower a tool version.
-
 ## Options
 
-| Option           | Meaning                                                                                       |
-| ---------------- | --------------------------------------------------------------------------------------------- |
-| `--force`        | Update the pins even when one is above the target, which is a downgrade.                      |
-| `--preview`      | Update to the latest version on the package sources, prereleases included.                    |
-| `--repair`       | Update the repository to the `bv` version the tool manifest pins, without asking the sources. |
-| `--to <VERSION>` | Update the repository to this version, without asking the sources.                            |
+<!--
+Accepted wording in this section:
+- The row of `--repair` says "Sync", and the other rows say "Move". The other options move every Buildvana version, and `--repair` leaves the one of the tool manifest in place.
+- The sentence below the table is passive, so that the options stay its subject.
+-->
+
+| Option                    | Meaning                                                                            |
+| ------------------------- | ---------------------------------------------------------------------------------- |
+| [`--force`](#downgrades)  | Allow a downgrade.                                                                 |
+| [`--preview`](#--preview) | Move to the latest available version, prereleases included.                        |
+| [`--repair`](#--repair)   | Sync all other Buildvana versions to the `bv` version stated in the tool manifest. |
+| [`--to <VERSION>`](#--to) | Move to a specific version.                                                        |
+
+Only one of `--preview`, `--repair`, and `--to` can be used at a time.
 
 ## Exit codes
 
-`bv self-update` returns the [exit codes every `bv` command returns](../04-diagnostics.md#exit-codes).
+`bv self-update` returns the [exit codes of every `bv` command](../04-diagnostics.md#exit-codes).
 
-Code 1 is a refused downgrade, a manifest entry the command cannot use, or a file that cannot be read or written.
-Code 1 also says that `--repair` found no `bv` entry, or that a package source is missing or cannot answer.
-Code 2 is a refusal of the command line: a `--to` value that is not a version, or an option the command does not know.
-Two of `--preview`, `--repair`, and `--to` together are code 2 as well.
-Code 3 says that `dotnet tool update` or `dotnet tool install` failed, as when no source has the version.
-Code 130 is a run terminated with Ctrl-C.
-When the run hands off, the exit code is the one of the handed-off run.
+| Code | When                                                                                                                                                                                    |
+| ---: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|    0 | The update is complete. A run that warns about [`buildvana.jsonc`](#buildvanajsonc) still exits with 0.                                                                                 |
+|    1 | The command refused a [downgrade](#downgrades), could not pick [the target version](#the-target-version), could not use the [tool manifest](#tool-manifest), or could not write a file. |
+|    2 | The command line contains an unknown option, conflicting options, or an invalid version value.                                                                                          |
+|    3 | The .NET CLI failed: for example, no package source has the version given with [`--to`](#--to).                                                                                         |
+|  130 | The user ended the run with Ctrl-C.                                                                                                                                                     |
+
+## What the command updates
+
+The command updates five places: the tool manifest, `global.json`, the MSBuild files, the file-based apps, and `buildvana.jsonc`.
+Each section below says what the command reads in one place, and what it leaves alone there.
+
+At the end of a run, the command reports what it did to each Buildvana version, one line per version.
+[The report](#the-report) explains these lines.
+
+### Tool manifest
+
+The command sets the `bv` entry of the tool manifest to the target version.
+It reads the tool manifest of the [home directory](../../02-directory-structure.md#location-of-the-home-directory), [`dotnet-tools.json`](../../02-directory-structure.md#dotnet-toolsjson), and no other.
+
+The command updates the tool manifest through the `dotnet tool` command.
+The .NET CLI also downloads `bv` at the target version, so the next `dotnet bv` runs that version.
+
+The tool manifest is the first place that gets the update.
+When its update fails, the command stops before it changes any other file.
+
+A tool manifest may not be ready for the update:
+
+- When the tool manifest has no `bv` entry, the command adds the entry.
+- When the home directory has no tool manifest, the command creates one.
+- In both cases above, the command fails when you pass [`--repair`](#--repair), which takes the target version from the `bv` entry.
+- When the `bv` entry has no version, or an invalid one, the command fails.
+  Correct or remove the entry by hand, then run the command again.
+- When the tool manifest is under `.config`, the command fails.
+  [Migration from `.config\dotnet-tools.json`](../../02-directory-structure.md#migration-from-configdotnet-toolsjson) says how to move the file.
+
+The command leaves alone a `bv` entry in the tool manifest of a subdirectory.
+That entry is a [pin](dependencies/01-pins-scopes-policies.md#pins), and `bv dependencies` manages it.
+
+### `global.json`
+
+The command sets the `Buildvana.Sdk` entry under `msbuild-sdks` in [`global.json`](../../02-directory-structure.md#globaljson) to the target version.
+It changes nothing else in the file.
+
+When the entry or the `msbuild-sdks` section is missing, the command adds it.
+When the home directory has no `global.json`, the command creates the file.
+
+### MSBuild files
+
+An MSBuild file is a file whose extension is `.props` or `.targets`, or ends in `proj`, as `.csproj` does.
+
+The command searches the home directory and its subdirectories for MSBuild files.
+It skips:
+
+- a file that Git ignores;
+- the `artifacts` and `.buildvana-temp` directories of the home directory;
+- a directory named `bin`, `obj`, or `node_modules`;
+- a subdirectory that is [a home directory of its own](../../02-directory-structure.md#location-of-the-home-directory), such as a Git submodule, or a sample with a `buildvana.jsonc` of its own.
+
+In an MSBuild file, the command reads the `PackageVersion`, `GlobalPackageReference`, and `PackageReference` items.
+It also reads the items of each group that `dependencies.additionalPackages` declares in [`buildvana.jsonc`](../../03-configuration-file.md#settings).
+
+An item counts when its `Include` attribute names `bv`, `Buildvana.Sdk`, or `Buildvana.Runtime`, and the item has a `Version`.
+The command sets the `Version` to the target version, and changes nothing else in the file.
+
+The command reads a file as text, and runs no MSBuild evaluation.
+It therefore updates an item whatever a `Condition` says.
+
+A `Version` that is not one literal version stays as it is, and [the report](#the-report) says `left alone`.
+Examples are a property reference (`$(BuildvanaVersion)`), a version range (`[2.0.0,3.0.0)`), an exact match (`[2.2.6]`), and a floating version (`2.*`).
+
+The command does not read the following, and reports nothing about them:
+
+- a `VersionOverride`;
+- an item with an `Update` attribute in place of `Include`;
+- an item inside an XML comment.
+
+### File-based apps
+
+The file-based apps of a repository are the `.cs` files under `.buildvana/hooks/`.
+The `fileBasedApps` setting of `buildvana.jsonc` can specify more locations for file-based apps.
+
+The command skips the same files and directories as it does for MSBuild files.
+
+In a file-based app, the command reads the `#:package` and `#:sdk` directives that name one of the three packages with a version.
+It sets the version of each directive to the target version:
+
+```csharp
+#:package Buildvana.Runtime@2.2.99-preview
+```
+
+A directive without a version holds nothing to update, and gets no line in the report.
+In a file-based app, Buildvana SDK [gives `Buildvana.Runtime` the version of `Buildvana.Sdk`](../../04-sdk/05-modules/file-based-apps.md#package-directive), so `#:package Buildvana.Runtime` with no version works fine.
+
+### `buildvana.jsonc`
+
+The command updates the schema reference of [`buildvana.jsonc`](../../03-configuration-file.md), which is its `$schema` property.
+When the URL has the form below, the command sets the version segment to the target version:
+
+```text
+https://raw.githubusercontent.com/Tenacom/Buildvana/<version>/schemas/buildvana.schema.json
+```
+
+The command leaves a URL of any other form alone.
+It adds no `$schema` property to a file that has none.
+
+A `buildvana.jsonc` that `bv` cannot load does not fail the command.
+`bv` reports each problem of the file as a warning, completes the update, and returns exit code 0.
+The update includes the schema reference of the file.
+
+The run below met a setting that the target version does not know:
+
+```text
+warning: buildvana.jsonc could not be read; file-based apps are searched only under .buildvana/hooks, and Buildvana versions only under the built-in item types.
+warning: buildvana.jsonc does not load cleanly with this bv version: Invalid configuration file C:\work\repo\buildvana.jsonc
+C:\work\repo\buildvana.jsonc(5,23): error BV1103: Unknown property 'updateSchedule'.
+```
+
+The first warning says what the command could not take from the file.
+The command then searches for file-based apps under `.buildvana/hooks/` alone.
+It also reads no group of `dependencies.additionalPackages`.
+A Buildvana version outside those places keeps its value and is not reported.
+
+The second warning carries the diagnostics of the file, as listed in [Configuration](../04-diagnostics.md#configuration-1100-1199).
+Correct the file, because a command that reads it fails until you do.
+Then run `bv self-update --repair`, so that it finds the Buildvana versions it left out.
+
+## The target version
+
+Without an option, `bv self-update` picks the target version from the versions available in [the package sources of the repository](dependencies.md#where-versions-come-from).
+
+`--preview`, `--to`, and `--repair` each change the choice.
+
+### Downgrades
+
+If any Buildvana version in the repository is above the target version, the requested self-update is a downgrade.
+The command refuses a downgrade before it changes anything, unless you specify the `--force` option:
+
+```text
+error: The version given with --to is 2.2.5-preview, but the tool manifest has bv 2.2.6-preview, global.json has Buildvana.Sdk 2.2.6-preview, .buildvana/hooks/deps/post-update.cs has Buildvana.Runtime 2.2.6-preview, and Directory.Packages.props has Buildvana.Runtime 2.2.6-preview: updating would be a downgrade. Run 'dotnet bv self-update --to <version>' with a version at or above every Buildvana version, or pass --force to downgrade to 2.2.5-preview.
+```
+
+The version of the schema reference in `buildvana.jsonc` is the only version allowed to downgrade without `--force`.
+
+### Default behavior
+
+The _starting version_ is the `bv` version stated in the tool manifest.
+When the tool manifest has no `bv` entry, it is the version of the `bv` that you invoked.
+The same holds when the home directory has no tool manifest.
+
+The command asks the package sources for the versions of `bv`, ignoring delisted versions.
+The target version is the first of these that exists:
+
+1. the latest stable version at or above the starting version;
+2. the latest prerelease at or above the starting version, when the starting version is a prerelease;
+3. the starting version itself.
+
+> [!NOTE]
+> **A repository at a prerelease does not necessarily move to the latest prerelease.**  
+> When a stable version and a newer prerelease are both above the starting version, the command picks the stable version.
+>
+> For example, a repository at 2.2.1-preview moves to 2.2.7 when the package sources list 2.2.7 and 2.3.1-preview.
+
+When the target version is the same as the starting version, the command still moves every Buildvana version of the repository to it.
+
+The command fails, and changes nothing, in three cases:
+
+- no package source is configured;
+- no package source knows `bv`;
+- a package source cannot answer.
+
+### `--preview`
+
+With this option, the target version is the latest version at or above the starting version, stable or prerelease:
+
+- When a stable version and a newer prerelease are both above the starting version, `bv self-update --preview` picks the prerelease instead of the stable version.
+- When only prereleases are available above a stable starting version, `--preview` picks the latest prerelease, where the default behavior keeps the starting version.
+
+Therefore, a repository at 2.2.2, when 2.2.7 and 2.2.8-preview are available, moves to the latter.
+The command retains its [default behavior](#default-behavior) in all other respects.
+
+### `--repair`
+
+This option repairs a repository whose Buildvana versions disagree.
+When `global.json` disagrees with the running `bv`, [the SDK version check](../01-command-line.md#the-sdk-version-check-fails) fails.
+Its message suggests `--repair` as a remedy.
+
+With this option, every other Buildvana version moves to the one stated in the tool manifest for `bv`.
+If the tool manifest has no `bv` entry, the command fails.
+
+> [!NOTE]
+> `bv self-update --repair` does not query package sources for `bv` versions.
+
+A Buildvana version above the one of the tool manifest makes the run a [downgrade](#downgrades).
+The command will fail, unless you specify `--force` together with `--repair`.
+
+The .NET CLI still runs on the tool manifest, and leaves the `bv` entry as it is.
+A [handoff](#handoff) follows when the invoked `bv` is not at the version of that entry.
+
+### `--to`
+
+`--to <VERSION>` states the target version explicitly.
+
+The command does not query package sources for `bv` versions.
+**The specified version must be available** though.
+Otherwise, the .NET CLI fails, and no file changes.
+
+A version below a Buildvana version of the repository is a [downgrade](#downgrades).
+The command will fail, unless you specify `--force` together with `--to <VERSION>`.
+
+## The report
+
+The report is the result of the command, and goes to [standard output](../01-command-line.md#output-streams) at every verbosity.
+
+```text
+bv: 2.2.6-preview -> 2.2.99-preview (tool manifest)
+Buildvana.Sdk: 2.2.6-preview -> 2.2.99-preview (global.json)
+Buildvana.Runtime: 2.2.6-preview -> 2.2.99-preview (.buildvana/hooks/deps/post-update.cs)
+Buildvana.Runtime: 2.2.6-preview -> 2.2.99-preview (Directory.Packages.props)
+Buildvana.Runtime: $(BuildvanaVersion) (src/MyTool/MyTool.csproj, left alone)
+buildvana.jsonc: schema reference updated
+```
+
+The report has one line per Buildvana version, stating the package, the version, and the containing file.
+Versions are reported in the following order:
+
+- `bv` in the tool manifest;
+- `Buildvana.Sdk` in `global.json`;
+- all Buildvana versions found in MSBuild files and file-based apps, in the order in which the search meets their files.
+
+A line without `->` ends with a justification, after the containing file:
+
+| Justification | Meaning                                                                                                                                             |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `added`       | The tool manifest or `global.json` had no entry for the package, and the command added one.                                                         |
+| `unchanged`   | The version was the target version already.                                                                                                         |
+| `left alone`  | The version is not one literal version, so the command did not change it.<br>It will not count when checking for a [downgrade](#downgrades) either. |
+
+<!-- The "configuration file" below can be buildvana.jsonc or buildvana.json -->
+If a configuration file is present, an additional line names it and tells what the command did with it:
+
+| Text                                              | Meaning                                                               |
+| ------------------------------------------------- | --------------------------------------------------------------------- |
+| `schema reference updated`                        | The command set the version segment of the URL to the target version. |
+| `schema reference unchanged`                      | The URL held the target version already.                              |
+| `schema reference not recognized, left unchanged` | The URL has another form than the one the command updates.            |
+| `no schema reference found`                       | The file has no `$schema` property.                                   |
+
+A Buildvana version without a line is one that the command did not find.
+[What the command updates](#what-the-command-updates) says where the command looks.
+
+The .NET CLI prints a line about its update of the tool manifest on standard output too, before the command's report.
+
+## Handoff
+
+[Delegation](../01-command-line.md#delegation) does not apply to `bv self-update`.
+Instead, the following happens:
+
+- The `bv` that you invoked picks the target version.
+- It then loads `buildvana.jsonc`.
+  When it cannot load the file, it prints a warning, and goes on.
+- It updates the tool manifest.
+- If necessary, the .NET CLI downloads `bv` at the target version.
+- If the invoked `bv` is at the target version, that `bv` does the rest of the work itself.  
+  Otherwise, the invoked `bv` _hands off_ the rest of the work to the `bv` at the target version.
+
+The invoked `bv` announces the handoff on standard error.
+In the run below, the target version was 2.2.99-preview:
+
+```text
+notice: Handing off to bv 2.2.99-preview.
+```
+
+The `bv` at the target version then updates the other four places.
+It loads `buildvana.jsonc` again, by its own rules, and prints its own warnings about that file.
+It also runs the .NET CLI on the tool manifest again, so the line of the .NET CLI appears twice.
+
+> [!NOTE]
+> No option stops a handoff, [`--skip-delegation`](../01-command-line.md#global-options) included.
+
+The exit code of the command is the exit code of the `bv` that finishes the work.

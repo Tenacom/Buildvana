@@ -126,7 +126,7 @@ The manifest sits in the home directory.
 `bv` reads that manifest, and never one of a directory above the home directory.
 When the manifest pins `bv`, the pinned `bv` runs in place of the invoked one.
 [Delegation](05-bv/01-command-line.md#delegation) says when `bv` delegates, and what the delegated run gets.
-[`bv self-update`](05-bv/05-commands/self-update.md) moves the `bv` pin, and creates the manifest when the home directory has none.
+[`bv self-update`](05-bv/05-commands/self-update.md) moves the `bv` version in the tool manifest, and creates the manifest when the home directory has none.
 A manifest in a subdirectory pins the tools run from there, and [`bv dependencies`](05-bv/05-commands/dependencies.md) manages its pins as well.
 `bv dependencies` leaves alone a manifest under a subdirectory that holds a [home marker](#location-of-the-home-directory), because that subdirectory is another home directory.
 
@@ -330,7 +330,7 @@ The file also pins the version of the .NET SDK, under the `sdk` key, and the two
 
 Before running, a command that uses Buildvana SDK checks that the file pins `Buildvana.Sdk` at the version of the running `bv`.
 [The SDK version check](05-bv/01-command-line.md#the-sdk-version-check) says which commands check, and how to skip the check.
-[`bv self-update`](05-bv/05-commands/self-update.md#the-target-version) moves the pin, with every other Buildvana pin of the repository, to the version it picks.
+[`bv self-update`](05-bv/05-commands/self-update.md#the-target-version) moves the version in `global.json`, with every other Buildvana version of the repository, to the version it picks.
 
 ## `VERSION`
 

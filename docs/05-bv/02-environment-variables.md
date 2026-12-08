@@ -23,10 +23,10 @@ A hook that needs to know whether the run was delegated reads the `RuntimeInfo.D
 
 ### `BV_SELF_UPDATE_FROM`
 
-The `bv` version the tool manifest pinned before a [handed-off](05-commands/self-update.md#which-bv-runs) `bv self-update` run.
+The `bv` version the tool manifest pinned before a [handed-off](05-commands/self-update.md#handoff) `bv self-update` run.
 When `bv self-update` hands the rest of the run to the target version, it sets the variable on the child.
 The value is the previous pin, or empty when the manifest had no `bv` entry.
-The handed-off run reads it to report the manifest move in its summary, in place of `unchanged`.
+The handed-off run reads it to report the manifest move, in place of `unchanged`.
 A value that is not a version is ignored.
 
 Do not set the variable by hand.

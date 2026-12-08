@@ -6,7 +6,7 @@ This file is an instruction file, as "Instruction files" in `skills/docs/pages.m
 
 A command page documents one `bv` command, or one command group with its subcommands. "Command pages" in `rules/project/documentation.md` holds the shared outline of these pages.
 
-This file is about the "Options" section of a command page, which lists what the code declares.
+This file is about the two tables of a command page. The "Options" table lists what the code declares, and most of this file is about it. The "Exit codes" table has two conventions, at the end of this file.
 
 ## Which page documents a command
 
@@ -78,3 +78,11 @@ A cell of the "Option" column holds the option as the help prints it:
 - An option that takes a value shows the name of the value, in angle brackets, inside the code span of the last name.
 
 An example is `` `-c`, `--configuration <NAME>` ``.
+
+The name of an option links the topic section that explains the option, when the page has one. The link goes around the code span, as in `` [`--to <VERSION>`](#--to) ``.
+
+### The "Exit codes" table
+
+The "Code" column is aligned to the right, because an exit code is a number. Its delimiter cell is `---:`, and each code is padded on the left.
+
+A row names "the user" for an action at the keyboard, such as Ctrl-C. It does not say "you", because the reader may write a script that other people run. This is an exception to "What the default register adds" in `rules/common/documentation.md`.

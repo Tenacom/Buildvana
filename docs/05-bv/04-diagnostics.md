@@ -52,12 +52,12 @@ One run reports all of them, each naming the file that declares the pin.
 Every command returns one of these codes, and each one means the same thing whichever command returned it.
 
 | Code | Meaning                             |
-| ---- | ----------------------------------- |
-| 0    | The command completed.              |
-| 1    | The command ran and failed.         |
-| 2    | `bv` refused the command line.      |
-| 3    | A program `bv` invoked failed.      |
-| 130  | The run was terminated with Ctrl-C. |
+| ---: | ----------------------------------- |
+|    0 | The command completed.              |
+|    1 | The command ran and failed.         |
+|    2 | `bv` refused the command line.      |
+|    3 | A program `bv` invoked failed.      |
+|  130 | The run was terminated with Ctrl-C. |
 
 A command that returns 0 did what it was asked.
 What it found is a matter for its report: `bv dependencies show` returns 0 whatever the report says about the pins.

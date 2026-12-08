@@ -54,7 +54,8 @@ A stated section states its required members.
 A feed states `source` and `apiKeyEnv`, `git.identity` states `name` and `email`, and an additional package group states `files` and `items`.
 A required member that is blank is an error too.
 
-A file with any error fails every command, `clean` included, because `bv` reads the file before running a command.
+A file with any error fails almost every command, `clean` included, because `bv` reads the file before running a command.
+The only exception is [`self-update`](05-bv/05-commands/self-update.md#buildvanajsonc), which reports configuration errors as warnings.
 
 The file holds no secret.
 A setting that names a secret names the environment variable that carries it, and `bv` reads the variable where it uses the value.
@@ -67,7 +68,7 @@ A setting whose member names are data, such as `dependencies.policies` and `dotn
 
 | Setting                               | Default                         | Meaning                                                                                                                                                                      |
 | ------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `$schema`                             | none                            | The URL of the JSON schema, whose version segment [`bv self-update`](05-bv/05-commands/self-update.md#what-the-command-updates) moves with the other pins.                   |
+| `$schema`                             | none                            | The URL of the JSON schema, whose version segment [`bv self-update`](05-bv/05-commands/self-update.md#what-the-command-updates) moves together with Buildvana versions.      |
 | `repository.url`                      | none                            | The URL of the repository that [`bv release`](05-bv/05-commands/release.md#preconditions) publishes to, and without it `bv release` fails.                                   |
 | `repository.host`                     | `auto`                          | The [kind of Git host](05-bv/05-commands/release.md#preconditions) of the repository: `auto`, `github`, `gitlab`, `gitea`, or `forgejo`.                                     |
 | `release.branches`                    | none                            | The regular expressions of the branches that produce [public releases](04-sdk/05-modules/versioning.md#releasebranches-setting), and by default no branch does.              |

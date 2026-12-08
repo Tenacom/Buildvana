@@ -111,6 +111,9 @@ They work together and interact frequently, so they are always released together
 `bv dependencies` does not manage their versions, and its reports do not list them.
 The [`bv self-update`](../self-update.md) command moves them all at once.
 
+There is one exception: a `bv` entry in a tool manifest that sits in a subdirectory.
+`bv self-update` only reads the tool manifest of the [home directory](../../../02-directory-structure.md#location-of-the-home-directory), so `bv dependencies` treats that entry as a pin like any other.
+
 ## Scopes
 
 Each of the first four headings of the report above names a _scope_, which is simply one kind of dependency.
