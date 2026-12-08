@@ -40,6 +40,7 @@ internal static class Program
         using var encodingScope = new ConsoleEncodingScope();
 
         var console = AnsiConsole.Console;
+        console.RemoveWidthLimitWhenRedirected();
 
         // Assigned once --verbosity and --color/--no-color are known. The outer catch falls back to a default
         // reporter for errors that occur before that point (e.g. an invalid --verbosity value).

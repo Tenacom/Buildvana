@@ -67,8 +67,8 @@ internal sealed class InfoCommand(
     private static string DescribeToken(GitHost host)
         => host.TokenEnv is { } name ? $"{name} ({(host.GetToken() is null ? "not set" : "set")})" : None;
 
-    // The writer of the console, not the console itself: the console wraps text at its width, 80 columns when
-    // the output is redirected, and a wrapped line is no longer one line per item.
+    // The writer of the console, not the console itself: on a terminal, the console wraps text at the width of
+    // the terminal, and a wrapped line is no longer one line per item.
     private void WriteLine(string label, string value) => console.Profile.Out.Writer.WriteLine($"{label,-28}{value}");
 
     private string DescribeHost(GitHost host)
