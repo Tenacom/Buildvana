@@ -4,13 +4,15 @@
 using Buildvana.Core.Testing;
 using Microsoft.Build.Evaluation;
 using Microsoft.Build.Execution;
+using TUnit.Assertions.Enums;
 
-// Runs the real InitializePublishFoldersMetadata and ProcessPublishFoldersMetadata targets of the
-// AlternatePack module against a temporary project, and reads the PublishFolder metadata back after the
-// build. The project states the artifacts directory, the configuration, and the informational version the
-// zip file name embeds. ProcessPublishFoldersMetadata used to copy PublishDir into the property it read
-// Temporary from, so every folder came out as not temporary, and UniqueZipFileName used to default to false
-// whatever the count of zipped folders, so two zipped folders with default names shared one zip path.
+// Runs the real PublishFolder targets of the AlternatePack module against a temporary project, and reads
+// the PublishFolder metadata back after the build. The Publish target of the project stands in for the one
+// of the .NET SDK, and records the properties it sees. The project states the artifacts directory, the configuration,
+// and the informational version the zip file name embeds.
+// ProcessPublishFoldersMetadata used to copy PublishDir into the property it read Temporary from, so every folder
+// came out as not temporary, and UniqueZipFileName used to default to false whatever the count of zipped folders,
+// so two zipped folders with default names shared one zip path.
 // One MSBuild build manager serves the whole process, so target tests run one at a time.
 [NotInParallel]
 internal sealed class PublishToFoldersTargetsTests
@@ -72,9 +74,55 @@ internal sealed class PublishToFoldersTargetsTests
         await Assert.That(result.Items["Portable"].GetMetadataValue("ZipFileName")).IsEqualTo($"Test_{Version}.zip");
     }
 
+    [Test]
+    public async Task InvokePublishTargetForPublishFolders_WithoutMetadata_KeepsTheProjectProperties()
+    {
+        const string items = """
+            <PublishFolder Include="Portable" />
+            """;
+        string[] expected = ["TargetFramework=net10.0", "RuntimeIdentifier=win-x64", "SelfContained="];
+        var result = Publish(items);
+        await Assert.That(result.Succeeded).IsTrue();
+        await Assert.That(result.Properties["Portable"]).IsEquivalentTo(expected, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task InvokePublishTargetForPublishFolders_WithMetadata_PassesItAsProperties()
+    {
+        const string items = """
+            <PublishFolder Include="Linux" TargetFramework="net9.0" RuntimeIdentifier="linux-x64" Properties="SelfContained=true" />
+            """;
+        string[] expected = ["TargetFramework=net9.0", "RuntimeIdentifier=linux-x64", "SelfContained=true"];
+        var result = Publish(items);
+        await Assert.That(result.Succeeded).IsTrue();
+        await Assert.That(result.Properties["Linux"]).IsEquivalentTo(expected, CollectionOrdering.Matching);
+    }
+
     private static (bool Succeeded, Dictionary<string, ProjectItemInstance> Items) Run(string items)
     {
         using var home = new TempHome();
+        var result = Build(home, items, ["InitializePublishFoldersMetadata", "ProcessPublishFoldersMetadata"]);
+        var publishFolders = result.ProjectStateAfterBuild?.GetItems("PublishFolder") ?? [];
+        return (
+            result.OverallResult == BuildResultCode.Success,
+            publishFolders.ToDictionary(static item => item.EvaluatedInclude));
+    }
+
+    // The Publish target of the project writes the properties it sees to <PublishingFolder>.txt.
+    private static (bool Succeeded, Dictionary<string, string[]> Properties) Publish(string items)
+    {
+        using var home = new TempHome();
+        var result = Build(
+            home,
+            items,
+            ["InitializePublishFoldersMetadata", "ProcessPublishFoldersMetadata", "InvokePublishTargetForPublishFolders"]);
+        var properties = Directory.GetFiles(home.RootPath, "*.txt")
+            .ToDictionary(static path => Path.GetFileNameWithoutExtension(path), File.ReadAllLines);
+        return (result.OverallResult == BuildResultCode.Success, properties);
+    }
+
+    private static BuildResult Build(TempHome home, string items, string[] targets)
+    {
         var artifactsDirectory = home.GetFullPath("artifacts") + Path.DirectorySeparatorChar;
         var projectPath = home.GetFullPath("Test.proj");
         var projectText = $"""
@@ -83,11 +131,21 @@ internal sealed class PublishToFoldersTargetsTests
                 <ArtifactsDirectory>{artifactsDirectory}</ArtifactsDirectory>
                 <Configuration>Release</Configuration>
                 <InformationalVersion>{Version}</InformationalVersion>
+                <TargetFramework>net10.0</TargetFramework>
+                <RuntimeIdentifier>win-x64</RuntimeIdentifier>
               </PropertyGroup>
               <ItemGroup>
                 {items}
               </ItemGroup>
               <Import Project="{GetRealTargetsPath()}" />
+              <Target Name="Publish">
+                <ItemGroup>
+                  <SeenProperty Include="TargetFramework=$(TargetFramework)" />
+                  <SeenProperty Include="RuntimeIdentifier=$(RuntimeIdentifier)" />
+                  <SeenProperty Include="SelfContained=$(SelfContained)" />
+                </ItemGroup>
+                <WriteLinesToFile File="$(MSBuildProjectDirectory)/$(PublishingFolder).txt" Lines="@(SeenProperty)" Overwrite="true" />
+              </Target>
             </Project>
             """;
         home.WriteFile("Test.proj", projectText);
@@ -100,14 +158,10 @@ internal sealed class PublishToFoldersTargetsTests
             projectPath,
             globalProperties,
             null,
-            ["InitializePublishFoldersMetadata", "ProcessPublishFoldersMetadata"],
+            targets,
             null,
             BuildRequestDataFlags.ProvideProjectStateAfterBuild);
-        var result = BuildManager.DefaultBuildManager.Build(parameters, request);
-        var publishFolders = result.ProjectStateAfterBuild?.GetItems("PublishFolder") ?? [];
-        return (
-            result.OverallResult == BuildResultCode.Success,
-            publishFolders.ToDictionary(static item => item.EvaluatedInclude));
+        return BuildManager.DefaultBuildManager.Build(parameters, request);
     }
 
     private static string GetRealTargetsPath()
