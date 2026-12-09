@@ -78,16 +78,14 @@ internal sealed class PostReleaseHookArgsFactoryTests
     // A hook rewriting the configuration file must act on the file bv read, so the args name it outright
     // rather than leaving the hook to search for it.
     [Test]
-    [Arguments("buildvana.json")]
-    [Arguments("buildvana.jsonc")]
-    public async Task Create_ReportsTheConfigurationFileTheRunRead(string fileName)
+    public async Task Create_ReportsTheConfigurationFileTheRunRead()
     {
         using var home = new TempHome();
-        home.WriteFile(fileName, "{}\n");
+        home.WriteFile("buildvana.jsonc", "{}\n");
 
         var args = await CreateAsync(home.Provider).ConfigureAwait(false);
 
-        await Assert.That(args.RuntimeInfo.ConfigFile).IsEqualTo(Path.Combine(home.RootPath, fileName));
+        await Assert.That(args.RuntimeInfo.ConfigFile).IsEqualTo(Path.Combine(home.RootPath, "buildvana.jsonc"));
     }
 
     [Test]

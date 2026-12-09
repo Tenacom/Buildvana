@@ -34,7 +34,7 @@ internal sealed class VersioningModuleTests
     {
         using var repo = new TempGitRepo();
         repo.WriteFile("VERSION", "1.2-x\n");
-        repo.WriteFile("buildvana.json", """{ "versioning": { "prereleaseTag": "preview" } }""");
+        repo.WriteFile("buildvana.jsonc", """{ "versioning": { "prereleaseTag": "preview" } }""");
         repo.CommitAll();
         var (succeeded, errors, result) = Run(repo, "GetBuildVersion");
         await Assert.That(errors).IsEmpty();

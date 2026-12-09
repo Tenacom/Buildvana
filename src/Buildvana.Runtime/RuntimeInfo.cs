@@ -42,16 +42,12 @@ public sealed record RuntimeInfo
     public required string ScratchDirectory { get; init; }
 
     /// <summary>
-    /// Gets the absolute path of the configuration file this run read (<c>buildvana.json</c> or
-    /// <c>buildvana.jsonc</c>), or <see langword="null"/> when the repository has none.
+    /// Gets the absolute path of the configuration file read by the run, or <see langword="null"/> when the
+    /// home directory holds no <c>buildvana.jsonc</c> file.
     /// </summary>
     /// <remarks>
-    /// <para>This member names the source file, for a hook that works on the file itself — rewriting a value,
-    /// checking it into the post-release commit — and must act on the very file <c>bv</c> read rather than
-    /// guess which one it was. A hook that reads settings uses <see cref="Configuration"/> instead.</para>
-    /// <para>Required of whoever writes the args, so that a run always states which file it read; the value is
-    /// nonetheless <see langword="null"/> when the repository has no configuration file, which a repository
-    /// whose home directory is marked by Git alone legitimately does not.</para>
+    /// <para>A hook that changes the configuration file, or adds it to the post-release commit, uses this path.
+    /// A hook that reads a setting uses <see cref="Configuration"/> instead.</para>
     /// </remarks>
     public required string? ConfigFile { get; init; }
 

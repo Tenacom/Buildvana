@@ -401,7 +401,7 @@ internal sealed class ReleaseHarness : IDisposable
         }
 
         Repo.WriteFile("Test.slnx", "<Solution />\n");
-        Repo.WriteFile("buildvana.json", BuildConfiguration());
+        Repo.WriteFile("buildvana.jsonc", BuildConfiguration());
         WriteSelfReferenceTargets();
         if (_options.Changelog is { } changelog)
         {

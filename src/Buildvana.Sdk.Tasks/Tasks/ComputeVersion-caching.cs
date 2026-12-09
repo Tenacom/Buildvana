@@ -76,8 +76,7 @@ partial class ComputeVersion
             string?[] parts = [
                 repositoryStateToken,
                 File.ReadAllText(versionPath),
-                ReadOptionalFile(Path.Combine(homeDirectory, BuildvanaJsonConfig.JsonFileName)),
-                ReadOptionalFile(Path.Combine(homeDirectory, BuildvanaJsonConfig.JsoncFileName)),
+                ReadOptionalFile(Path.Combine(homeDirectory, BuildvanaJsonConfig.FileName)),
             ];
             return string.Join('\0', parts);
         }

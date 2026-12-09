@@ -8,7 +8,6 @@ using Buildvana.Core.Testing;
 internal sealed class HomeDirectoryDiscoveryTests
 {
     [Test]
-    [Arguments("buildvana.json")]
     [Arguments("buildvana.jsonc")]
     [Arguments(".git")]
     [Arguments(".git/HEAD")]
@@ -97,7 +96,7 @@ internal sealed class HomeDirectoryDiscoveryTests
         {
             WriteFile(root, ".git/HEAD");
             var nested = Path.Combine(root, "nested");
-            WriteFile(nested, "buildvana.json");
+            WriteFile(nested, "buildvana.jsonc");
             var start = Path.Combine(nested, "src");
             _ = Directory.CreateDirectory(start);
             var found = HomeDirectoryDiscovery.TryDiscover(start, out var home);
@@ -111,7 +110,6 @@ internal sealed class HomeDirectoryDiscoveryTests
     }
 
     [Test]
-    [Arguments("buildvana.json", true)]
     [Arguments("buildvana.jsonc", true)]
     [Arguments(".git", true)]
     [Arguments(".git/HEAD", true)]

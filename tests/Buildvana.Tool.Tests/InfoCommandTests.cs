@@ -23,7 +23,7 @@ internal sealed class InfoCommandTests
     public async Task Info_OnAKnownHost_ReportsEveryLine()
     {
         using var repo = CreateRepo(("origin", "https://github.com/someone/Buildvana"), ("upstream", RepositoryUrl));
-        repo.WriteFile("buildvana.json", $$"""
+        repo.WriteFile("buildvana.jsonc", $$"""
             {
               "repository": { "url": "{{RepositoryUrl}}" },
               "hosts": { "github": { "tokenEnv": "{{TokenEnvVar}}" } },
@@ -60,7 +60,7 @@ internal sealed class InfoCommandTests
     public async Task Info_WithoutRepositoryUrl_ReportsTheReason()
     {
         using var repo = CreateRepo(("origin", RepositoryUrl));
-        repo.WriteFile("buildvana.json", "{}");
+        repo.WriteFile("buildvana.jsonc", "{}");
 
         var report = ParseReport(await RunAsync(repo.RootPath, new FakeCIPlatform()).ConfigureAwait(false));
 
@@ -77,7 +77,7 @@ internal sealed class InfoCommandTests
     {
         const string unknownUrl = "https://git.example.com/Tenacom/Buildvana";
         using var repo = CreateRepo(("origin", unknownUrl));
-        repo.WriteFile("buildvana.json", $$"""
+        repo.WriteFile("buildvana.jsonc", $$"""
             {
               "repository": { "url": "{{unknownUrl}}" },
               "release": { "allowUnknownHost": {{(allowUnknownHost ? "true" : "false")}} }
@@ -96,7 +96,7 @@ internal sealed class InfoCommandTests
     {
         using var repo = CreateRepo(("origin", RepositoryUrl));
         repo.SetCommitterIdentity("Local Dev", "dev@buildvana.invalid");
-        repo.WriteFile("buildvana.json", $$"""
+        repo.WriteFile("buildvana.jsonc", $$"""
             {
               "repository": { "url": "{{RepositoryUrl}}" },
               "hosts": { "github": { "tokenEnv": "BV_TEST_INFO_UNSET_TOKEN" } }
@@ -116,7 +116,7 @@ internal sealed class InfoCommandTests
     public async Task Info_OutsideAGitRepository_ReportsTheReason()
     {
         using var home = new TempHome();
-        home.WriteFile("buildvana.json", $$"""{ "repository": { "url": "{{RepositoryUrl}}" } }""");
+        home.WriteFile("buildvana.jsonc", $$"""{ "repository": { "url": "{{RepositoryUrl}}" } }""");
 
         var platform = new FakeCIPlatform { Identity = null };
 

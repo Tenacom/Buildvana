@@ -51,23 +51,28 @@ public sealed class BuildvanaJsonConfigProvider
     }
 
     /// <summary>
-    /// Gets the absolute path of the configuration file, or <see langword="null"/> when the home directory
-    /// holds none.
+    /// Gets the absolute path of <c>buildvana.jsonc</c> in the home directory,
+    /// or <see langword="null"/> when the file is not present.
     /// </summary>
-    /// <exception cref="BuildFailedException">
-    /// Both configuration files (<c>buildvana.json</c> and <c>buildvana.jsonc</c>) are present.
-    /// </exception>
+    /// <exception cref="BuildFailedException">The home directory cannot be resolved.</exception>
     public string? Path => _lazyPath.Value;
 
     /// <summary>
-    /// Gets the parsed wire model, or an empty <see cref="BuildvanaJsonConfig"/> when the home directory holds
-    /// no configuration file.
+    /// Gets the wire model of <c>buildvana.jsonc</c> in the home directory,
+    /// or an empty <see cref="BuildvanaJsonConfig"/> when the file is not present.
     /// </summary>
     /// <exception cref="BuildFailedException">
-    /// <para>Both configuration files (<c>buildvana.json</c> and <c>buildvana.jsonc</c>) are present,
-    /// or the file cannot be read.</para>
-    /// <para>The file is present but not valid JSON, or does not conform to the schema; in that case
-    /// <see cref="BuildFailedException.Diagnostics"/> lists each problem with its source location.</para>
+    /// <para>The home directory cannot be resolved.</para>
+    /// <para>- or -</para>
+    /// <para>The file cannot be read.</para>
+    /// <para>- or -</para>
+    /// <para>The file is not valid JSON.</para>
+    /// <para>- or -</para>
+    /// <para>An object in the file states a member twice.</para>
+    /// <para>- or -</para>
+    /// <para>The file does not conform to the configuration schema.</para>
+    /// <para>In the last three cases, <see cref="BuildFailedException.Diagnostics"/>
+    /// lists each problem with its line and column.</para>
     /// </exception>
     public BuildvanaJsonConfig Config => _lazyConfig.Value;
 
@@ -116,18 +121,8 @@ public sealed class BuildvanaJsonConfigProvider
     // holds, so no two callers can answer differently.
     private static string? FindFile(IHomeDirectoryProvider home)
     {
-        string[] candidatePaths = [
-            System.IO.Path.Combine(home.HomeDirectory, BuildvanaJsonConfig.JsonFileName),
-            System.IO.Path.Combine(home.HomeDirectory, BuildvanaJsonConfig.JsoncFileName),
-        ];
-        var existingPaths = Array.FindAll(candidatePaths, System.IO.File.Exists);
-        if (existingPaths.Length > 1)
-        {
-            throw new BuildFailedException(
-                $"Multiple Buildvana configuration files found: {string.Join(", ", existingPaths)}. Keep only one.");
-        }
-
-        return existingPaths.Length == 1 ? existingPaths[0] : null;
+        var path = System.IO.Path.Combine(home.HomeDirectory, BuildvanaJsonConfig.FileName);
+        return System.IO.File.Exists(path) ? path : null;
     }
 
     // Removes a leading UTF-8 byte order mark, if present, so the reader sees only JSON and positions start at 1.

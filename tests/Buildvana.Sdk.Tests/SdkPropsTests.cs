@@ -8,7 +8,6 @@ internal sealed class SdkPropsTests
     // temporary directory cannot interfere. The no-marker case (BVSDK1003) is deliberately not
     // tested: GetDirectoryNameOfFileAbove walks to the drive root, which cannot be made hermetic.
     [Test]
-    [Arguments("buildvana.json")]
     [Arguments("buildvana.jsonc")]
     [Arguments(".git")]
     [Arguments(".git/HEAD")]
@@ -44,17 +43,5 @@ internal sealed class SdkPropsTests
         var result = fixture.Evaluate("nested");
         await Assert.That(result.HomeDirectory).IsEqualTo(fixture.RepoDirectory + Path.DirectorySeparatorChar);
         await Assert.That(result.Errors).IsEmpty();
-    }
-
-    [Test]
-    public async Task Evaluate_BothVariantsInHomeDirectory_ReportsBVSDK1005()
-    {
-        using var fixture = new SdkPropsFixture();
-        fixture.WriteFile("buildvana.json");
-        fixture.WriteFile("buildvana.jsonc");
-        var result = fixture.Evaluate();
-        var error = result.Errors.Single(static e => e.Code == "BVSDK1005");
-        await Assert.That(error.Text).Contains("buildvana.json");
-        await Assert.That(error.Text).Contains("buildvana.jsonc");
     }
 }

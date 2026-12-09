@@ -11,31 +11,22 @@ using JetBrains.Annotations;
 namespace Buildvana.Core.Configuration;
 
 /// <summary>
-/// Models the contents of a <c>buildvana.json</c> / <c>buildvana.jsonc</c> configuration file:
-/// the wire model of the file, faithful to its format.
+/// Represents the wire model of a <c>buildvana.jsonc</c> file.
 /// </summary>
 /// <remarks>
-/// <para>In a wire model, <see langword="null"/> has exactly one meaning: the member is not stated in the file.
-/// Wire models carry no defaults and resolve nothing; they only say what was written.</para>
-/// <para>A <c>required</c> member cannot be unstated, so <see langword="null"/> has no meaning to carry there
-/// and the member's type is not nullable. The schema rejects the file that omits such a member, and rejects
-/// the file that states it null.</para>
+/// <para>A <see langword="null"/> member is a member not stated in the file. This type applies no default
+/// value, so a <see langword="null"/> member says nothing about the effective setting.</para>
+/// <para>A <c>required</c> member has a type that is not nullable, because the file always states it. The
+/// schema rejects a file that omits such a member, and a file that states it as <c>null</c>.</para>
 /// </remarks>
 [JsonSchemaTitle("Buildvana configuration")]
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record BuildvanaJsonConfig
 {
     /// <summary>
-    /// The name of the configuration file in plain JSON form. The file lives in the home directory itself:
-    /// a configuration file elsewhere, <see cref="WellKnownPaths.BuildvanaDirectory"/> included, is not one.
+    /// Represents the name of the configuration file.
     /// </summary>
-    public const string JsonFileName = "buildvana.json";
-
-    /// <summary>
-    /// The name of the configuration file in JSON-with-comments form, subject to the same
-    /// single candidate location as <see cref="JsonFileName"/>.
-    /// </summary>
-    public const string JsoncFileName = "buildvana.jsonc";
+    public const string FileName = "buildvana.jsonc";
 
     /// <summary>Gets the URI of the JSON schema describing this file.</summary>
     /// <remarks>

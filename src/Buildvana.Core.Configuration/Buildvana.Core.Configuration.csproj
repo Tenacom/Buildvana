@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <Title>Buildvana configuration</Title>
-    <Description>Typed model, loader, and JSON schema generator for the buildvana.json / buildvana.jsonc configuration file. Reports failures via BuildFailedException.</Description>
+    <Description>Typed model, loader, and JSON schema generator for the buildvana.jsonc configuration file. Reports failures via BuildFailedException.</Description>
     <TargetFramework>$(StandardTfm)</TargetFramework>
   </PropertyGroup>
 
