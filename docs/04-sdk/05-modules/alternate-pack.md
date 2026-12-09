@@ -40,11 +40,19 @@ Every Inno Setup script receives these constants, and a property sets each one.
 | `APP_COPYRIGHT`         | `AppCopyright`         | `$(Copyright)`                             |
 | `APP_DESCRIPTION`       | `AppDescription`       | `$(Description)`                           |
 | `APP_VERSION`           | `AppVersion`           | `$(VersionPrefix)`                         |
-| `APP_SEMANTIC_VERSION`  | `AppSemanticVersion`   | `$(AssemblyInformationalVersion)`          |
+| `APP_SEMANTIC_VERSION`  | `AppSemanticVersion`   | `$(InformationalVersion)`                  |
 | `APP_MINWINDOWSVERSION` | `AppMinWindowsVersion` | `10.0.10240`                               |
 
 `AppShortName` is also the base of the default name of a setup program.
 The default of `AppMinWindowsVersion` is the first release of Windows 10.
+
+`VersionPrefix` and `InformationalVersion` come from the [`GetBuildVersion` target](versioning.md#getbuildversion-target) of the `Versioning` module.
+`APP_VERSION` is therefore the version in `MAJOR.MINOR.PATCH` form, as in `1.2.3`.
+`APP_SEMANTIC_VERSION` is the same version with its prerelease tag, as in `1.2.3-preview`.
+On a build that is not a [public release](versioning.md#public-releases), the short commit ID follows that version, as in `1.2.3-preview+0123456789`.
+
+When the `Versioning` module is off, the two properties hold what the project sets.
+A project that sets neither gets `1.0.0` as `APP_VERSION`, and an empty `APP_SEMANTIC_VERSION`.
 
 ## Usage
 
@@ -83,7 +91,8 @@ Declare the items outside any target.
 ```
 
 For version 1.2.3 of a project named `MyApp`, in the `Release` configuration, the example publishes to `artifacts/Release/MyApp/win-x64/` and `artifacts/Release/MyApp/linux-x64/`.
-The zip files are `artifacts/Release/MyApp-win-x64_1.2.3.zip` and `artifacts/Release/MyApp-linux-x64_1.2.3.zip`.
+A build that is a [public release](versioning.md#public-releases) writes the zip files `artifacts/Release/MyApp-win-x64_1.2.3.zip` and `artifacts/Release/MyApp-linux-x64_1.2.3.zip`.
+Any other build adds the short commit ID to each name, as in `MyApp-win-x64_1.2.3+0123456789.zip`.
 
 | Metadata                  | Default                                                                                               | Meaning                                                                                            |
 | ------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -99,8 +108,9 @@ The zip files are `artifacts/Release/MyApp-win-x64_1.2.3.zip` and `artifacts/Rel
 | `ReleaseAssetMimeType`    | `application/zip`                                                                                     | The MIME type of the zip file in the list.                                                         |
 | `ReleaseAssetDescription` | none                                                                                                  | The description of the zip file in the list.                                                       |
 
-`<project>` is `$(MSBuildProjectName)`, `<version>` is `$(AssemblyInformationalVersion)`, and `$(ArtifactsDirectory)` is the [`artifacts\`](../../02-directory-structure.md#artifacts) directory of the home directory.
-When `AssemblyInformationalVersion` is empty, the `_<version>` part is absent.
+`<project>` is `$(MSBuildProjectName)`, and `$(ArtifactsDirectory)` is the [`artifacts\`](../../02-directory-structure.md#artifacts) directory of the home directory.
+`<version>` is `$(InformationalVersion)`, set by the [`GetBuildVersion` target](versioning.md#getbuildversion-target) of the `Versioning` module.
+When that module is off and the project sets no `InformationalVersion`, the `_<version>` part is absent.
 A folder counts as zipped when its `CreateZipFile` is `true` or its `ZipFileName` is set.
 
 For each item, the module runs the `Publish` target of the .NET SDK with `PublishProtocol` set to `FileSystem` and `PublishDir` set to the folder.
@@ -123,7 +133,9 @@ Declare the items outside any target, because the reference to `Tools.InnoSetup`
 </ItemGroup>
 ```
 
-The example publishes the project, builds `artifacts/Release/MyApp_1.2.3.exe` with the publish folder as the `SourceDir` of the script, and deletes the folder.
+The example publishes the project, builds a setup program with the publish folder as the `SourceDir` of the script, and deletes the folder.
+For version 1.2.3 of a project named `MyApp`, a build that is a [public release](versioning.md#public-releases) writes `artifacts/Release/MyApp_1.2.3.exe`.
+Any other build adds the short commit ID to the name, as in `MyApp_1.2.3+0123456789.exe`.
 
 | Metadata                  | Default                                                                                                  | Meaning                                                                   |
 | ------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
@@ -138,8 +150,8 @@ The example publishes the project, builds `artifacts/Release/MyApp_1.2.3.exe` wi
 | `IsReleaseAsset`          | `true`                                                                                                   | Whether the setup program joins the release asset list.                   |
 | `ReleaseAssetDescription` | none                                                                                                     | The description of the setup program in the list.                         |
 
-`<version>` is `$(AssemblyInformationalVersion)`.
-When `AssemblyInformationalVersion` is empty, the `_<version>` part is absent.
+`<version>` is `$(InformationalVersion)`, set by the [`GetBuildVersion` target](versioning.md#getbuildversion-target) of the `Versioning` module.
+When that module is off and the project sets no `InformationalVersion`, the `_<version>` part is absent.
 The setup program joins the release asset list with the MIME type `application/octet-stream`, when [`GenerateReleaseAssetList`](release-asset-list.md#generatereleaseassetlist-property) is `true`.
 
 The module raises an error when:

@@ -89,6 +89,8 @@ It runs the `ComputeVersion` task and sets these properties:
 | Property               | Value                                                                              |
 | ---------------------- | ---------------------------------------------------------------------------------- |
 | `Version`              | `MAJOR.MINOR.PATCH`, followed by `-tag` on a prerelease line                       |
+| `VersionPrefix`        | `MAJOR.MINOR.PATCH`                                                                |
+| `VersionSuffix`        | The tag of `Version`, with no leading `-`, or empty when `Version` has no tag      |
 | `PackageVersion`       | The same as `Version`                                                              |
 | `AssemblyVersion`      | `Version` cut at the configured precision, with a fourth component of `0`          |
 | `FileVersion`          | `MAJOR.MINOR.PATCH.0`                                                              |
