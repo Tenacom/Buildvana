@@ -40,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Before, `bv` wrapped redirected output at 80 characters, so a script reading a report could get confused.
 - `bv self-update` updates the Buildvana versions in each file named by the `files` setting of an [additional package group](docs/05-bv/05-commands/dependencies.md#additional-package-groups), whatever the extension of the file.
   The command leaves alone an item with the item name of a group in a file outside that group.
+- On a build that is not a [public release](docs/04-sdk/05-modules/versioning.md#public-releases), `InformationalVersion` carries the first ten characters of the commit ID as build metadata, as in `1.2.3-preview+0123456789`.
+  Before, the commit ID was in the prerelease part, with a `g` prefix, as in `1.2.3-preview.g0123456789`.
 
 ### Known problems introduced by this release
 
