@@ -27,6 +27,10 @@
  * where the id opens the first cell of a table row, and where the id is the text of a level 3 heading. The id
  * may be in a code span in both. A row or a heading inside a fenced block lists nothing.
  *
+ * A table row lists a retired id when its cell in the Severity column holds `_(retired)_` alone. The tool finds
+ * that column by the text of its header cell. A table without a Severity column, and a heading, list no retired
+ * id. The code must not hold a retired id, and a Markdown file under the docs directory may name one.
+ *
  * A heading may end with a range of numbers, as in `## Parser (1100-1199)`. The number of an id is its last
  * run of digits. The range of a listed id is the one of the nearest heading above it that has a range, among
  * the headings of the sections that hold the id. A listed id under no such heading is in no range, and gets no
@@ -37,7 +41,9 @@
  * expression may match nothing in the code and nothing on the page. That run is a usage error too, because a
  * wrong expression would otherwise pass. The codes are:
  *   DocsIdUnlisted   an id that the code holds, and that the page does not list, at the first place in the code;
- *   DocsIdUnknown    an id in a Markdown file under the docs directory of the page, that the code does not hold;
+ *   DocsIdRetired    an id that the code holds, and that the page lists as retired, at the first place in the code;
+ *   DocsIdUnknown    an id in a Markdown file under the docs directory of the page, that the code does not hold,
+ *                    and that the page does not list as retired;
  *   DocsIdDuplicate  an id that the page lists a second time;
  *   DocsIdRange      an id that the page lists under a heading whose range does not hold the number of the id.
  */
@@ -53,6 +59,8 @@ const string Usage = "Usage: dotnet run .claude/tools/lint-docs-ids.cs <id-regex
 const string DocsDirectoryName = "docs";
 const string NotInsideWordBefore = "(?<![A-Za-z0-9_])";
 const string NotInsideWordAfter = "(?![A-Za-z0-9_])";
+const string RetiredColumnName = "Severity";
+const string RetiredMarker = "_(retired)_";
 const int ListingHeadingLevel = 3;
 const int MaxHeadingLevel = 6;
 
@@ -84,6 +92,8 @@ var rangeRegex = new Regex(@"\((?<low>\d+)-(?<high>\d+)\)$", RegexOptions.Cultur
 var numberRegex = new Regex(@"\d+", RegexOptions.CultureInvariant | RegexOptions.RightToLeft);
 var fenceOpenRegex = new Regex(@"^\s*(?:`{3,}|~{3,})", RegexOptions.CultureInvariant);
 var fenceCloseRegex = new Regex(@"^\s*(?:`{3,}|~{3,})\s*$", RegexOptions.CultureInvariant);
+var delimiterRowRegex = new Regex(@"^\s*\|\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$", RegexOptions.CultureInvariant);
+var cellSeparatorRegex = new Regex(@"(?<!\\)\|", RegexOptions.CultureInvariant);
 
 var pageFullPath = Path.GetFullPath(args[1]);
 if (!File.Exists(pageFullPath))
@@ -136,16 +146,31 @@ foreach (var directory in sourceDirectories)
 }
 
 // The ids that the page lists. `openHeadings` holds the heading of each level that the current line is under.
+// `retiredColumn` holds the index of the Severity column in the table that the current line is in.
 var pageLines = File.ReadAllLines(pageFullPath);
 var openHeadings = new string?[MaxHeadingLevel + 1];
-var listings = new List<(string Id, int Line, int Column, string? RangeHeading)>();
+var listings = new List<(string Id, int Line, int Column, string? RangeHeading, bool IsRetired)>();
 var inFence = false;
+int? retiredColumn = null;
 for (var i = FrontMatterLength(pageLines); i < pageLines.Length; i++)
 {
     var line = pageLines[i];
     if (inFence)
     {
         inFence = !fenceCloseRegex.IsMatch(line);
+        continue;
+    }
+
+    if (line.TrimStart() is not ['|', ..])
+    {
+        retiredColumn = null;
+    }
+
+    // The delimiter row of a table follows its header row.
+    if (i > 0 && delimiterRowRegex.IsMatch(line))
+    {
+        var column = Array.IndexOf(SplitCells(pageLines[i - 1]), RetiredColumnName);
+        retiredColumn = column >= 0 ? column : null;
         continue;
     }
 
@@ -166,7 +191,7 @@ for (var i = FrontMatterLength(pageLines); i < pageLines.Length; i++)
         if (listed.Success)
         {
             var id = listed.Groups["id"];
-            listings.Add((id.Value, i + 1, text.Index + id.Index + 1, RangeHeading(level)));
+            listings.Add((id.Value, i + 1, text.Index + id.Index + 1, RangeHeading(level), false));
         }
 
         continue;
@@ -176,9 +201,12 @@ for (var i = FrontMatterLength(pageLines); i < pageLines.Length; i++)
     if (row.Success)
     {
         var id = row.Groups["id"];
-        listings.Add((id.Value, i + 1, id.Index + 1, RangeHeading(MaxHeadingLevel + 1)));
+        var isRetired = retiredColumn is { } column && SplitCells(line).ElementAtOrDefault(column) is RetiredMarker;
+        listings.Add((id.Value, i + 1, id.Index + 1, RangeHeading(MaxHeadingLevel + 1), isRetired));
     }
 }
+
+var retiredIds = listings.Where(listing => listing.IsRetired).Select(listing => listing.Id).ToHashSet(StringComparer.Ordinal);
 
 if (codeIds.Count == 0 && listings.Count == 0)
 {
@@ -188,7 +216,7 @@ if (codeIds.Count == 0 && listings.Count == 0)
 }
 
 var firstListings = new Dictionary<string, int>(StringComparer.Ordinal);
-foreach (var (id, line, column, rangeHeading) in listings)
+foreach (var (id, line, column, rangeHeading, _) in listings)
 {
     if (!firstListings.TryAdd(id, line))
     {
@@ -207,6 +235,10 @@ foreach (var (id, (file, line, column)) in codeIds)
     {
         Report(file, line, column, "DocsIdUnlisted", $"{pagePath} does not list {id}");
     }
+    else if (retiredIds.Contains(id))
+    {
+        Report(file, line, column, "DocsIdRetired", $"{pagePath} lists {id} as retired");
+    }
 }
 
 // An id anywhere in a Markdown file under the docs directory: in prose, in a table, or in a fenced block.
@@ -218,7 +250,7 @@ foreach (var docsFile in docsFiles)
     {
         foreach (Match match in docsRegex.Matches(lines[i]))
         {
-            if (!codeIds.ContainsKey(match.Value))
+            if (!codeIds.ContainsKey(match.Value) && !retiredIds.Contains(match.Value))
             {
                 Report(ToRelative(docsFile), i + 1, match.Index + 1, "DocsIdUnknown", $"no source file holds {match.Value}");
             }
@@ -232,7 +264,8 @@ foreach (var (file, line, column, code, message) in orderedFindings)
     Console.WriteLine($"{file}({line},{column}): error {code}: {message}");
 }
 
-Console.Error.WriteLine($"info: the code holds {codeIds.Count} id(s), and {pagePath} lists {firstListings.Count}.");
+Console.Error.WriteLine(
+    $"info: the code holds {codeIds.Count} id(s), and {pagePath} lists {firstListings.Count}, {retiredIds.Count} of them retired.");
 Console.Error.WriteLine($"=== lint-docs-ids: {findings.Count} finding(s) ===");
 return findings.Count > 0 ? 1 : 0;
 
@@ -253,6 +286,14 @@ string? RangeHeading(int belowLevel)
     }
 
     return null;
+}
+
+// The cells of a table row, each without the white space around it. A pipe after a backslash is part of a cell.
+string[] SplitCells(string row)
+{
+    var text = row.Trim();
+    var cells = cellSeparatorRegex.Split(text).Select(cell => cell.Trim()).ToArray();
+    return text is [.., not '\\', '|'] ? cells[1..^1] : cells[1..];
 }
 
 // Whether the range that ends a heading holds the number of an id, which is its last run of digits. An id

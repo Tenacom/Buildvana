@@ -40,8 +40,10 @@ It covers each code of the tool, and a `DocsIdUnknown` finding in a page other t
 
 It also covers what the tool skips: a file under `obj`, a binary file, an id outside a quoted string, an id inside a longer word, and a table row in a fenced block.
 
+It also covers retired ids: a retired id that the code does not hold, the same id in another page, and the marker in a table without a Severity column.
+
 ```shell
 dotnet run .claude/tools/lint-docs-ids.cs 'FIX\d{4}' .claude/tools/fixtures/lint-docs-ids/docs/reference.md .claude/tools/fixtures/lint-docs-ids/src
 ```
 
-The run reports 5 findings.
+The run reports 7 findings.
