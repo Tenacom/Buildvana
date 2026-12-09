@@ -302,7 +302,15 @@ An XML comment describes a member as its caller meets it. It does not mirror the
 - A fact about how stays in the XML comment when a caller needs it to use the member correctly. An example is the algorithm of a hash that code outside the project computes again.
 - An XML comment does not explain terminology. The documentation explains it.
 
-The wording follows the [API writing guidelines](https://github.com/dotnet/dotnet-api-docs/wiki) of the .NET API reference, which give the BCL documentation its uniform sentences. The wiki has a page for each kind of summary, parameter, and return value. Read the page of an element before writing an element of a kind the code next to it does not have. Where a sentence of the guidelines breaks a rule of `output-styles/simple-tech.md`, the guidelines win.
+An XML comment is short. A caller reads it to use the member: what to pass, what comes back, and what can go wrong. A caller does not need a full account of what the member does, even when every sentence of the account says what and not how.
+
+- A `<summary>` is one sentence.
+- Most members need no `<remarks>` element. Write one for a fact that changes how a caller uses the member, and that fits no other element. The thread safety of a type is an example.
+- A `<remarks>` element holds one or two short paragraphs.
+- For each sentence of a comment, name what a caller would get wrong without it. Delete a sentence that has no answer.
+- When a member seems to need more, say so. The rest belongs in the documentation, or the member does too much.
+
+The wording follows the [API writing guidelines](https://github.com/dotnet/dotnet-api-docs/wiki) of the .NET API reference, which give the BCL documentation its uniform sentences. The wiki has a page for each kind of summary, parameter, and return value. Read the page of an element before writing an element of a kind the code next to it does not have. The code next to a member shows the shape of an element alone. It is no model of length or of pace, because it may predate these rules. Where a sentence of the guidelines breaks a rule of `output-styles/simple-tech.md`, the guidelines win.
 
 The most frequent shapes:
 
