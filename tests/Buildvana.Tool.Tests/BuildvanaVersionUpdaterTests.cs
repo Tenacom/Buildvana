@@ -381,16 +381,111 @@ internal sealed class BuildvanaVersionUpdaterTests
         await Assert.That(versions.Count).IsEqualTo(1);
     }
 
-    private static BuildvanaConfig ConfigWithGroupItemName(string itemName)
+    // A file of a group is read for the item name of the group whatever its extension, and for nothing else
+    // when the extension is not an MSBuild one.
+    [Test]
+    public async Task FindAndUpdateVersions_InAGroupFileWithAnotherExtension_ReachTheItemNameOfTheGroupOnly()
     {
-        var json = new BuildvanaJsonConfig {
-            Dependencies = new() {
-                AdditionalPackages = [
-                    new() { Caption = "SDK-injected packages", Files = "PackageVersions.props", Items = itemName },
-                ],
-            },
-        };
+        using var home = new TempHome();
+        const string before = """
+            <Project>
+              <ItemGroup>
+                <ToolVersion Include="Buildvana.Runtime" Version="2.1.40-preview" />
+                <PackageVersion Include="Buildvana.Sdk" Version="2.1.40-preview" />
+              </ItemGroup>
+            </Project>
+            """;
+        home.WriteFile("Versions.xml", before);
+        var updater = CreateUpdater(home, ConfigWithGroupItemName("ToolVersion", "Versions.xml"));
 
+        var versions = updater.FindVersions();
+        var lines = updater.UpdateVersions(versions, NuGetVersion.Parse("2.1.41-preview"));
+
+        const string after = """
+            <Project>
+              <ItemGroup>
+                <ToolVersion Include="Buildvana.Runtime" Version="2.1.41-preview" />
+                <PackageVersion Include="Buildvana.Sdk" Version="2.1.40-preview" />
+              </ItemGroup>
+            </Project>
+            """;
+        await Assert.That(home.ReadFile("Versions.xml")).IsEqualTo(after);
+        await Assert.That(lines).IsEquivalentTo(["Buildvana.Runtime: 2.1.40-preview -> 2.1.41-preview (Versions.xml)"]);
+    }
+
+    [Test]
+    public async Task FindAndUpdateVersions_OutsideTheFilesOfAGroup_LeaveTheItemNameOfTheGroupAlone()
+    {
+        using var home = new TempHome();
+        const string content = """
+            <Project>
+              <ItemGroup>
+                <ToolVersion Include="Buildvana.Runtime" Version="2.1.40-preview" />
+              </ItemGroup>
+            </Project>
+            """;
+        home.WriteFile("Versions.xml", content);
+        home.WriteFile("Other.props", content);
+        var updater = CreateUpdater(home, ConfigWithGroupItemName("ToolVersion", "Versions.xml"));
+
+        var versions = updater.FindVersions();
+        var lines = updater.UpdateVersions(versions, NuGetVersion.Parse("2.1.41-preview"));
+
+        await Assert.That(home.ReadFile("Other.props")).IsEqualTo(content);
+        await Assert.That(lines).IsEquivalentTo(["Buildvana.Runtime: 2.1.40-preview -> 2.1.41-preview (Versions.xml)"]);
+    }
+
+    [Test]
+    public async Task FindVersions_InAGroupFileWithAnMSBuildExtension_ReadsTheBuiltInItemTypesToo()
+    {
+        using var home = new TempHome();
+        const string content = """
+            <Project>
+              <ItemGroup>
+                <BV_PackageVersion Include="Buildvana.Runtime" Version="2.1.40-preview" />
+                <PackageVersion Include="Buildvana.Sdk" Version="2.1.40-preview" />
+              </ItemGroup>
+            </Project>
+            """;
+        home.WriteFile("PackageVersions.props", content);
+        var updater = CreateUpdater(home, ConfigWithGroupItemName("BV_PackageVersion"));
+
+        var versions = updater.FindVersions();
+
+        await Assert.That(versions.Select(static v => v.Id)).IsEquivalentTo(["Buildvana.Runtime", "Buildvana.Sdk"]);
+    }
+
+    // A file that two groups name belongs to the first of them, as it does for bv dependencies.
+    [Test]
+    public async Task FindVersions_InAFileOfTwoGroups_ReadsTheItemNameOfTheFirstGroupOnly()
+    {
+        using var home = new TempHome();
+        const string content = """
+            <Project>
+              <ItemGroup>
+                <FirstVersion Include="Buildvana.Runtime" Version="2.1.40-preview" />
+                <SecondVersion Include="Buildvana.Sdk" Version="2.1.40-preview" />
+              </ItemGroup>
+            </Project>
+            """;
+        home.WriteFile("Versions.xml", content);
+        var updater = CreateUpdater(
+            home,
+            ConfigWithGroups(
+                new() { Caption = "First", Files = "Versions.xml", Items = "FirstVersion" },
+                new() { Caption = "Second", Files = "*.xml", Items = "SecondVersion" }));
+
+        var versions = updater.FindVersions();
+
+        await Assert.That(versions.Select(static v => v.Id)).IsEquivalentTo(["Buildvana.Runtime"]);
+    }
+
+    private static BuildvanaConfig ConfigWithGroupItemName(string itemName, string files = "PackageVersions.props")
+        => ConfigWithGroups(new AdditionalPackagesJsonConfig { Caption = "SDK-injected packages", Files = files, Items = itemName });
+
+    private static BuildvanaConfig ConfigWithGroups(params IReadOnlyList<AdditionalPackagesJsonConfig> groups)
+    {
+        var json = new BuildvanaJsonConfig { Dependencies = new() { AdditionalPackages = groups } };
         return BuildvanaConfigFactory.Create(json, null);
     }
 

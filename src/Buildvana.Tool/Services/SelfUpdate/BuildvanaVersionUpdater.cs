@@ -16,8 +16,8 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.SelfUpdate;
 
 /// <summary>
-/// Finds and updates the Buildvana versions that the MSBuild files and the file-based apps of the repository
-/// state.
+/// Finds and updates the Buildvana versions stated in the MSBuild files, the files of the additional package
+/// groups, and the file-based apps of the repository.
 /// </summary>
 /// <remarks>
 /// <para>The updater does not handle the Buildvana versions of the tool manifest and of
@@ -26,9 +26,13 @@ namespace Buildvana.Tool.Services.SelfUpdate;
 /// directories that a build writes, such as <c>bin</c> and <c>obj</c>.</para>
 /// <para>An MSBuild file is a file whose extension is <c>.props</c> or <c>.targets</c>, or ends with
 /// <c>proj</c>, as <c>.csproj</c> does. In an MSBuild file, the updater reads the items of the types
-/// <c>PackageVersion</c>, <c>GlobalPackageReference</c>, and <c>PackageReference</c>. It also reads the items
-/// of every group that <c>dependencies.additionalPackages</c> declares in <c>buildvana.jsonc</c>, by the item
-/// name of the group.</para>
+/// <c>PackageVersion</c>, <c>GlobalPackageReference</c>, and <c>PackageReference</c>.</para>
+/// <para>The <c>dependencies.additionalPackages</c> setting of <c>buildvana.jsonc</c> declares the additional
+/// package groups. A group has a <c>files</c> pattern and an item name. A file of two groups belongs to the first
+/// of them. In a file of a group, the updater reads the items with the item name of the group, whatever the
+/// extension of the file. When a file of a group is also an MSBuild file, the updater reads the items of the
+/// three types above too. In a file outside a group, the updater does not read the items with the item name of
+/// that group.</para>
 /// <para>The updater reads the <c>Version</c> of an item, and never its <c>VersionOverride</c>. A
 /// <c>VersionOverride</c> is a decision of its author for one project, so no update moves it.</para>
 /// <para>The updater does not evaluate an MSBuild file. A version that an item states as a property reference
@@ -46,19 +50,20 @@ internal sealed class BuildvanaVersionUpdater(
     Lazy<BuildvanaConfig> config,
     IReporter reporter)
 {
-    // ResolveScope and ResolveItemTypes both read the configuration, and ResolveConfig warns when
+    // ResolveScope and ResolveGroups both read the configuration, and ResolveConfig warns when
     // buildvana.jsonc cannot be read. The Lazy runs ResolveConfig once, so a run warns once.
     private readonly Lazy<BuildvanaConfig> _resolvedConfig = new(() => ResolveConfig(config, reporter));
 
     /// <summary>
-    /// Finds the Buildvana versions that the MSBuild files and the file-based apps of the repository state.
+    /// Finds the Buildvana versions stated in the MSBuild files, the files of the additional package groups,
+    /// and the file-based apps of the repository.
     /// </summary>
     /// <returns>The Buildvana versions, in the order of the walk of the home directory.</returns>
     /// <exception cref="BuildFailedException">A directory or a file could not be read.</exception>
     public IReadOnlyList<BuildvanaVersion> FindVersions()
     {
         var scope = ResolveScope();
-        var itemTypes = ResolveItemTypes();
+        var groups = ResolveGroups();
         var versions = new List<BuildvanaVersion>();
 
         // MsBuildPinEditor and AppDirectiveEditor read a file as text. An MSBuild evaluation would need
@@ -66,7 +71,7 @@ internal sealed class BuildvanaVersionUpdater(
         foreach (var relativePath in RepositoryFiles.CreateFinder(home).GetFiles())
         {
             var path = home.GetFullPath(relativePath);
-            if (IsMsBuildFile(relativePath))
+            if (ItemTypesOf(relativePath, groups) is { } itemTypes)
             {
                 foreach (var pin in MsBuildPinEditor.ReadPins(path, itemTypes))
                 {
@@ -110,11 +115,11 @@ internal sealed class BuildvanaVersionUpdater(
     {
         Guard.IsNotNull(versions);
         Guard.IsNotNull(target);
-        var itemTypes = ResolveItemTypes();
-        foreach (var group in versions.GroupBy(static p => p.RelativePath))
+        var groups = ResolveGroups();
+        foreach (var file in versions.GroupBy(static p => p.RelativePath))
         {
-            var path = home.GetFullPath(group.Key);
-            if (IsMsBuildFile(group.Key))
+            var path = home.GetFullPath(file.Key);
+            if (ItemTypesOf(file.Key, groups) is { } itemTypes)
             {
                 _ = MsBuildPinEditor.RewritePins(
                     path,
@@ -133,6 +138,19 @@ internal sealed class BuildvanaVersionUpdater(
 
         return [.. versions.Select(version => LineFor(version, target))];
     }
+
+    // A file of a group is read for the item name of the group, whatever its extension. MSBuild compares item
+    // names without regard to case, and so does the comparison here. A group whose item name is a built-in
+    // type therefore adds nothing.
+    private static IReadOnlyList<string>? ItemTypesOf(string relativePath, AdditionalGroupMatcher groups)
+        => (groups.Match(relativePath)?.Group, IsMsBuildFile(relativePath)) switch {
+            (null, false) => null,
+            (null, true) => PackageItemTypes.BuiltIn,
+            ({ } group, false) => [group.Items],
+            ({ } group, true) when PackageItemTypes.BuiltIn.Contains(group.Items, StringComparer.OrdinalIgnoreCase)
+                => PackageItemTypes.BuiltIn,
+            ({ } group, true) => [.. PackageItemTypes.BuiltIn, group.Items],
+        };
 
     private static bool IsMsBuildFile(string relativePath)
     {
@@ -183,25 +201,5 @@ internal sealed class BuildvanaVersionUpdater(
 
     private FileBasedAppScope ResolveScope() => FileBasedAppScope.Parse(_resolvedConfig.Value.FileBasedApps);
 
-    // MSBuild compares item names without regard to case, and so does the comparison here. A group whose item
-    // name is a built-in type therefore adds nothing.
-    private IReadOnlyList<string> ResolveItemTypes()
-    {
-        var groups = _resolvedConfig.Value.Dependencies.AdditionalPackages;
-        if (groups.Count == 0)
-        {
-            return PackageItemTypes.BuiltIn;
-        }
-
-        var itemTypes = new List<string>(PackageItemTypes.BuiltIn);
-        foreach (var group in groups)
-        {
-            if (!itemTypes.Contains(group.Items, StringComparer.OrdinalIgnoreCase))
-            {
-                itemTypes.Add(group.Items);
-            }
-        }
-
-        return [.. itemTypes];
-    }
+    private AdditionalGroupMatcher ResolveGroups() => new(_resolvedConfig.Value.Dependencies.AdditionalPackages);
 }

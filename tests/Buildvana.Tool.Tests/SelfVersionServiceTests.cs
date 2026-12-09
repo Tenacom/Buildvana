@@ -444,6 +444,34 @@ internal sealed class SelfVersionServiceTests
     }
 
     [Test]
+    public async Task UpdateRepository_WithNewerBuildvanaVersionInAGroupFileWithAnotherExtension_FailsWithoutForce()
+    {
+        using var home = new TempHome();
+        WriteGlobalJson(home, "2.1.41-preview");
+        WriteToolManifest(home, "2.1.41-preview");
+        const string versions = """
+            <Project>
+              <ItemGroup>
+                <ToolVersion Include="Buildvana.Runtime" Version="2.1.42-preview" />
+              </ItemGroup>
+            </Project>
+            """;
+        home.WriteFile("Versions.xml", versions);
+        var json = new BuildvanaJsonConfig {
+            Dependencies = new() {
+                AdditionalPackages = [new() { Caption = "Tool versions", Files = "Versions.xml", Items = "ToolVersion" }],
+            },
+        };
+        var service = CreateService(home, "2.1.41-preview", config: BuildvanaConfigFactory.Create(json, null));
+
+        await Assert
+            .That(async () => _ = await UpdateInPlaceAsync(service, To("2.1.41-preview")).ConfigureAwait(false))
+            .Throws<BuildFailedException>()
+            .WithMessageContaining("Versions.xml has Buildvana.Runtime 2.1.42-preview", StringComparison.Ordinal);
+        await Assert.That(home.ReadFile("Versions.xml")).IsEqualTo(versions);
+    }
+
+    [Test]
     public async Task UpdateRepository_WithNewerBuildvanaVersions_AndForce_Downgrades()
     {
         using var home = new TempHome();
@@ -1007,10 +1035,12 @@ internal sealed class SelfVersionServiceTests
         IReporter? reporter = null,
         FakePackageVersionSource? versionSource = null,
         IReadOnlyList<string>? globalOptions = null,
-        string? handedOffFrom = null)
+        string? handedOffFrom = null,
+        BuildvanaConfig? config = null)
     {
         var runner = processRunner ?? new FakeProcessRunner();
         var effectiveReporter = reporter ?? NullReporter.Instance;
+        var effectiveConfig = config ?? new BuildvanaConfig();
         return new SelfVersionService(
             effectiveReporter,
             home.Provider,
@@ -1019,7 +1049,7 @@ internal sealed class SelfVersionServiceTests
             runner,
             new BuildvanaVersionUpdater(
                 home.Provider,
-                new Lazy<BuildvanaConfig>(static () => new BuildvanaConfig()),
+                new Lazy<BuildvanaConfig>(() => effectiveConfig),
                 effectiveReporter),
             new SelfUpdateTargetResolver(
                 versionSource ?? new FakePackageVersionSource().Knows("bv", [ownVersion]),
