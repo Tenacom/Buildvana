@@ -5,10 +5,10 @@ using Buildvana.Core.Testing;
 using Microsoft.Build.Evaluation;
 using Microsoft.Build.Execution;
 
-// Runs the real InitializeInnoSetupMetadata and CompleteInnoSetupMetadata targets of the AlternatePack
-// module against a temporary project, and reads the InnoSetup metadata back after the build. The project
-// states AppShortName, which InitializeInnoSetupProperties would default, the informational version the
-// output name embeds, and the artifacts directory OutputDir resolves against. CompleteInnoSetupMetadata
+// Runs the real targets of the Inno Setup part of the AlternatePack module against a temporary project,
+// and reads the InnoSetup items and the InnoSetupConstant items back after the build. The project states
+// AppShortName, which InitializeInnoSetupProperties would default, the version properties the constants
+// and the output name read, and the artifacts directory OutputDir resolves against. CompleteInnoSetupMetadata
 // used to count the InnoSetup items itself, but it is batched over them, so the count was always 1, and
 // its OutputName default read UniqueOutputName before the default was written, so a single item came out
 // as MyApp-Main_1.2.3. The default also appended the version whatever its value, so an empty version ended
@@ -18,7 +18,8 @@ using Microsoft.Build.Execution;
 internal sealed class InnoSetupTargetsTests
 {
     private const string AppShortName = "MyApp";
-    private const string Version = "1.2.3";
+    private const string VersionPrefix = "1.2.3";
+    private const string Version = "1.2.3-preview+0123456789";
 
     [Test]
     public async Task CompleteInnoSetupMetadata_WithOneItem_UsesThePlainOutputName()
@@ -72,9 +73,29 @@ internal sealed class InnoSetupTargetsTests
         await Assert.That(result.Items["Main"].GetMetadataValue("OutputName")).IsEqualTo(AppShortName);
     }
 
+    // AppVersion and AppSemanticVersion defaulted to VersionPrefix and AssemblyInformationalVersion. Nothing sets
+    // AssemblyInformationalVersion, so APP_SEMANTIC_VERSION was empty.
+    [Test]
+    public async Task InitializeInnoSetupProperties_DefaultsTheVersionConstantsToTheVersionProperties()
+    {
+        var (succeeded, project) = Build(string.Empty, Version, ["InitializeInnoSetupProperties"]);
+        await Assert.That(succeeded).IsTrue();
+        var state = await Assert.That(project).IsNotNull();
+        var constants = state.GetItems("InnoSetupConstant").ToDictionary(static item => item.EvaluatedInclude);
+        await Assert.That(constants["APP_VERSION"].GetMetadataValue("Value")).IsEqualTo(VersionPrefix);
+        await Assert.That(constants["APP_SEMANTIC_VERSION"].GetMetadataValue("Value")).IsEqualTo(Version);
+    }
+
     private static (bool Succeeded, Dictionary<string, ProjectItemInstance> Items) Run(
         string items,
         string version = Version)
+    {
+        var (succeeded, project) = Build(items, version, ["InitializeInnoSetupMetadata", "CompleteInnoSetupMetadata"]);
+        var innoSetups = project?.GetItems("InnoSetup") ?? [];
+        return (succeeded, innoSetups.ToDictionary(static item => item.EvaluatedInclude));
+    }
+
+    private static (bool Succeeded, ProjectInstance? Project) Build(string items, string version, string[] targets)
     {
         using var home = new TempHome();
         var artifactsDirectory = home.GetFullPath("artifacts") + Path.DirectorySeparatorChar;
@@ -85,7 +106,8 @@ internal sealed class InnoSetupTargetsTests
                 <ArtifactsDirectory>{artifactsDirectory}</ArtifactsDirectory>
                 <Configuration>Release</Configuration>
                 <AppShortName>{AppShortName}</AppShortName>
-                <AssemblyInformationalVersion>{version}</AssemblyInformationalVersion>
+                <VersionPrefix>{VersionPrefix}</VersionPrefix>
+                <InformationalVersion>{version}</InformationalVersion>
               </PropertyGroup>
               <ItemGroup>
                 {items}
@@ -103,14 +125,11 @@ internal sealed class InnoSetupTargetsTests
             projectPath,
             globalProperties,
             null,
-            ["InitializeInnoSetupMetadata", "CompleteInnoSetupMetadata"],
+            targets,
             null,
             BuildRequestDataFlags.ProvideProjectStateAfterBuild);
         var result = BuildManager.DefaultBuildManager.Build(parameters, request);
-        var innoSetups = result.ProjectStateAfterBuild?.GetItems("InnoSetup") ?? [];
-        return (
-            result.OverallResult == BuildResultCode.Success,
-            innoSetups.ToDictionary(static item => item.EvaluatedInclude));
+        return (result.OverallResult == BuildResultCode.Success, result.ProjectStateAfterBuild);
     }
 
     private static string GetRealTargetsPath()

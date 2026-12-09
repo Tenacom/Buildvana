@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Bugs fixed in this release
 
+- **BREAKING CHANGE**: In the `AlternatePack` module, the defaults of [`ZipFileName`](docs/04-sdk/05-modules/alternate-pack.md#publishfolder-items), [`OutputName`](docs/04-sdk/05-modules/alternate-pack.md#innosetup-items), and [`AppSemanticVersion`](docs/04-sdk/05-modules/alternate-pack.md#script-constants) read the version from `InformationalVersion`, and no longer from `AssemblyInformationalVersion`.
+  Before, a project that did not set `AssemblyInformationalVersion` got zip files and setup programs with no version in their names, and an empty `APP_SEMANTIC_VERSION`.
 - The nuspec of a package lists a project reference at the version the [`GetBuildVersion` target](docs/04-sdk/05-modules/versioning.md#getbuildversion-target) computes, not `1.0.0`.
 - The [`ThisAssembly` class](docs/04-sdk/05-modules/this-assembly-class.md#generated-class) has the `DebuggerNonUserCode` and `GeneratedCode` attributes in place of `CompilerGenerated`.
 - The files that the source generators of Buildvana SDK add to a C# project have names ending in `.g.cs`, and a header naming `Buildvana.Sdk`.
@@ -42,6 +44,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The command leaves alone an item with the item name of a group in a file outside that group.
 - On a build that is not a [public release](docs/04-sdk/05-modules/versioning.md#public-releases), `InformationalVersion` carries the first ten characters of the commit ID as build metadata, as in `1.2.3-preview+0123456789`.
   Before, the commit ID was in the prerelease part, with a `g` prefix, as in `1.2.3-preview.g0123456789`.
+- The [`GetBuildVersion` target](docs/04-sdk/05-modules/versioning.md#getbuildversion-target) sets `VersionPrefix` to `MAJOR.MINOR.PATCH`, and `VersionSuffix` to the prerelease tag.
+  Before, `VersionPrefix` kept the `1.0.0` default of the .NET SDK, so the [`APP_VERSION` constant](docs/04-sdk/05-modules/alternate-pack.md#script-constants) of an Inno Setup script was always `1.0.0`.
 
 ### Known problems introduced by this release
 

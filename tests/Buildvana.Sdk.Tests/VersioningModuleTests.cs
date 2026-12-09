@@ -20,14 +20,34 @@ internal sealed class VersioningModuleTests
         using var repo = new TempGitRepo();
         repo.WriteFile("VERSION", "1.2\n");
         repo.CommitAll();
-        var (succeeded, errors, projectVersion) = RunGetProjectVersion(repo);
+        var (succeeded, errors, result) = Run(repo, "_GetProjectVersion");
         await Assert.That(errors).IsEmpty();
         await Assert.That(succeeded).IsTrue();
+        var projectVersion = result.ResultsByTarget["_GetProjectVersion"].Items.SingleOrDefault()?.GetMetadata("ProjectVersion");
         await Assert.That(projectVersion).IsEqualTo("1.2.1");
     }
 
-    private static (bool Succeeded, IReadOnlyList<string> Errors, string? ProjectVersion) RunGetProjectVersion(
-        TempGitRepo repo)
+    // The .NET SDK builds Version from VersionPrefix and VersionSuffix. GetBuildVersion set Version alone, so
+    // VersionPrefix kept its default of 1.0.0, and the AlternatePack module passed it to Inno Setup as APP_VERSION.
+    [Test]
+    public async Task GetBuildVersion_SetsVersionPrefixAndVersionSuffix()
+    {
+        using var repo = new TempGitRepo();
+        repo.WriteFile("VERSION", "1.2-x\n");
+        repo.WriteFile("buildvana.json", """{ "versioning": { "prereleaseTag": "preview" } }""");
+        repo.CommitAll();
+        var (succeeded, errors, result) = Run(repo, "GetBuildVersion");
+        await Assert.That(errors).IsEmpty();
+        await Assert.That(succeeded).IsTrue();
+        var project = await Assert.That(result.ProjectStateAfterBuild).IsNotNull();
+        await Assert.That(project.GetPropertyValue("VersionPrefix")).IsEqualTo("1.2.1");
+        await Assert.That(project.GetPropertyValue("VersionSuffix")).IsEqualTo("preview");
+        await Assert.That(project.GetPropertyValue("Version")).IsEqualTo("1.2.1-preview");
+    }
+
+    private static (bool Succeeded, IReadOnlyList<string> Errors, BuildResult Result) Run(
+        TempGitRepo repo,
+        string target)
     {
         var tasksAssembly = Path.Combine(AppContext.BaseDirectory, "Buildvana.Sdk.Tasks.dll");
         var projectText = $"""
@@ -47,13 +67,15 @@ internal sealed class VersioningModuleTests
         using var collection = new ProjectCollection(globalProperties);
         var logger = new RecordingMSBuildLogger();
         var parameters = new BuildParameters(collection) { Loggers = [logger] };
-        var request = new BuildRequestData(projectPath, globalProperties, null, ["_GetProjectVersion"], null);
+        var request = new BuildRequestData(
+            projectPath,
+            globalProperties,
+            null,
+            [target],
+            null,
+            BuildRequestDataFlags.ProvideProjectStateAfterBuild);
         var result = BuildManager.DefaultBuildManager.Build(parameters, request);
-        var succeeded = result.OverallResult == BuildResultCode.Success;
-        var projectVersion = succeeded
-            ? result.ResultsByTarget["_GetProjectVersion"].Items.SingleOrDefault()?.GetMetadata("ProjectVersion")
-            : null;
-        return (succeeded, logger.Errors, projectVersion);
+        return (result.OverallResult == BuildResultCode.Success, logger.Errors, result);
     }
 
     private static string GetRealTargetsPath()
