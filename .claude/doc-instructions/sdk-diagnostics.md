@@ -31,7 +31,7 @@ Run the check after every change to the page. Run it also after a change to the 
 The tool reports five things:
 
 - an id that the code holds, and that the page does not list;
-- an id that the code holds, and that the page lists as retired;
+- an id that the code holds, and that the page lists as retired, as "Retired rows" below defines;
 - an id in any page under `docs/` that the code does not hold, unless the page lists it as retired;
 - an id that the page lists twice;
 - an id under a heading whose range does not hold the number of the id.
@@ -55,3 +55,13 @@ A message may carry a value, such as a file name. These rules say how a cell sho
 - Where a full stop follows the value in the code, the cell holds `...` alone, with no fourth dot.
 
 "Ranges" on the page tells the reader what `...` stands for. Keep that sentence when the section changes.
+
+### Retired rows
+
+A diagnostic that the code no longer raises keeps its row on the page, as a retired row. No later diagnostic can then take its id, and a search for the id in an old log finds one meaning.
+
+A row is retired when its cell in the Severity column holds `_(retired)_` alone. Its cells in the Message and Description columns are empty.
+
+The check finds a retired row by its Severity cell alone. Compare the other cells with this section yourself.
+
+"Ranges" on the page tells the reader what a retired row is. Keep those sentences when the section changes.

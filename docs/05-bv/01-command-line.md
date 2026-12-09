@@ -194,7 +194,7 @@ A command that needs no home directory leaves the current directory alone.
 When no directory at or above the current one holds a marker, `bv` fails with exit code 1:
 
 ```text
-error: Home directory not defined (no buildvana.json[c], .git, or .git/HEAD found at or above 'C:\work\scratch').
+error: Home directory not defined (no buildvana.jsonc, .git, or .git/HEAD found at or above 'C:\work\scratch').
 ```
 
 ## Delegation
@@ -318,22 +318,12 @@ Three remedies exist:
 ### The home directory is not found
 
 ```text
-error: Home directory not defined (no buildvana.json[c], .git, or .git/HEAD found at or above 'C:\work\scratch').
+error: Home directory not defined (no buildvana.jsonc, .git, or .git/HEAD found at or above 'C:\work\scratch').
 ```
 
 Run `bv` from a directory under the home directory.
 When the directory is right and holds no marker, create a `buildvana.jsonc` file holding `{}` in it.
 [Location of the home directory](../02-directory-structure.md#location-of-the-home-directory) lists the other markers.
-
-### Two configuration files
-
-```text
-error: Multiple Buildvana configuration files found: C:\work\repo\buildvana.json, C:\work\repo\buildvana.jsonc. Keep only one.
-```
-
-`bv` reads `buildvana.jsonc` before running a command, so every command fails, `clean` included.
-Merge the two files into one, and delete the other.
-Buildvana SDK reports the same state as [BVSDK1005](../04-sdk/04-diagnostics.md#buildvana-sdk-core-1000-1049).
 
 ## Migration from the removed environment variables
 

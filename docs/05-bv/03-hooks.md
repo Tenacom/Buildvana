@@ -318,9 +318,7 @@ A hook sees the settings of the run its args belong to.
 A replay by hand replays the settings too, whatever the configuration file says by then.
 
 A hook that works on the configuration file itself, to rewrite a value in it, needs the path rather than the settings.
-It must act on the file `bv` read.
-`RuntimeInfo.ConfigFile` holds that path, or `null` when the repository has no configuration file.
-Do not hard-code a file name, and do not search for one:
+`RuntimeInfo.ConfigFile` holds that path, or `null` when the repository has no configuration file:
 
 ```csharp
 var configFile = hookArgs.RuntimeInfo.ConfigFile;

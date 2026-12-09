@@ -13,17 +13,20 @@ Each module owns a range of 100 numbers, as the sections below list them.
 The first two ranges belong to Buildvana SDK itself, and the third to its source generators.
 A `...` in a message stands for a value the message carries, such as a file name.
 
+A row with _(retired)_ in the Severity column holds a retired id.
+Buildvana SDK does not raise a retired id, and gives it to no other diagnostic.
+
 ## Buildvana SDK core (1000-1049)
 
-| Code      | Severity | Message                                                          | Description                                                                                                                                        |
-| --------- | :------: | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| BVSDK1000 |  Error   | Sdk.props not imported.                                          | `Sdk.targets` was imported, and `Sdk.props` was not.                                                                                               |
-| BVSDK1001 |  Error   | Sdk.targets not imported.                                        | `Sdk.props` was imported, and `Sdk.targets` was not.                                                                                               |
-| BVSDK1002 |  Error   | Sdk.props and Sdk.targets are in different directories.          | `Sdk.props` and `Sdk.targets` come from two versions of Buildvana SDK. Look for a stray `Version` attribute on the `<Import>` elements.            |
-| BVSDK1003 |  Error   | Home directory not defined.                                      | No [home marker](../02-directory-structure.md#location-of-the-home-directory) exists above the project directory, so `HomeDirectory` has no value. |
-| BVSDK1004 |  Error   | Buildvana SDK requires at least MSBuild v...                     | The MSBuild version is below the [minimum](../index.md#toolchain).                                                                                 |
-| BVSDK1005 |  Error   | Multiple Buildvana configuration files found: ... Keep only one. | The home directory holds both `buildvana.json` and `buildvana.jsonc`.                                                                              |
-| BVSDK1006 |  Error   | BeforeNETSdk.targets not imported.                               | The project SDK does not layer on `Microsoft.NET.Sdk`, or the project overwrote `BeforeMicrosoftNETSdkTargets` instead of appending to it.         |
+| Code      |  Severity   | Message                                                 | Description                                                                                                                                        |
+| --------- | :---------: | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BVSDK1000 |    Error    | Sdk.props not imported.                                 | `Sdk.targets` was imported, and `Sdk.props` was not.                                                                                               |
+| BVSDK1001 |    Error    | Sdk.targets not imported.                               | `Sdk.props` was imported, and `Sdk.targets` was not.                                                                                               |
+| BVSDK1002 |    Error    | Sdk.props and Sdk.targets are in different directories. | `Sdk.props` and `Sdk.targets` come from two versions of Buildvana SDK. Look for a stray `Version` attribute on the `<Import>` elements.            |
+| BVSDK1003 |    Error    | Home directory not defined.                             | No [home marker](../02-directory-structure.md#location-of-the-home-directory) exists above the project directory, so `HomeDirectory` has no value. |
+| BVSDK1004 |    Error    | Buildvana SDK requires at least MSBuild v...            | The MSBuild version is below the [minimum](../index.md#toolchain).                                                                                 |
+| BVSDK1005 | _(retired)_ |                                                         |                                                                                                                                                    |
+| BVSDK1006 |    Error    | BeforeNETSdk.targets not imported.                      | The project SDK does not layer on `Microsoft.NET.Sdk`, or the project overwrote `BeforeMicrosoftNETSdkTargets` instead of appending to it.         |
 
 ## Buildvana SDK tasks (1050-1099)
 

@@ -9,9 +9,8 @@ x-instructions:
 
 ## Discovery
 
-The file is named `buildvana.jsonc` or `buildvana.json`.
-Comments and trailing commas are accepted under either name.
-A home directory that holds both is an error, [BVSDK1005](04-sdk/04-diagnostics.md#buildvana-sdk-core-1000-1049) in Buildvana SDK.
+The file is named `buildvana.jsonc`.
+`bv` and Buildvana SDK accept comments and trailing commas in it.
 
 The file is a home-directory marker.
 Home-directory discovery stops at the nearest directory that holds one, and [Location of the home directory](02-directory-structure.md#location-of-the-home-directory) lists the other markers.

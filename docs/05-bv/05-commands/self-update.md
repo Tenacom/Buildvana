@@ -320,8 +320,7 @@ A line without `->` ends with a justification, after the containing file:
 | `unchanged`   | The version was the target version already.                                                                                                         |
 | `left alone`  | The version is not one literal version, so the command did not change it.<br>It will not count when checking for a [downgrade](#downgrades) either. |
 
-<!-- The "configuration file" below can be buildvana.jsonc or buildvana.json -->
-If a configuration file is present, an additional line names it and tells what the command did with it:
+If `buildvana.jsonc` is present, an additional line names it and tells what the command did with it:
 
 | Text                                              | Meaning                                                               |
 | ------------------------------------------------- | --------------------------------------------------------------------- |
