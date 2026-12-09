@@ -34,10 +34,11 @@ The check reads files alone. It builds nothing of the repository, and runs none 
 
 Run the check after every change to the page. Run it also after a change to the code that adds, removes, or renumbers a diagnostic. The page passes when the tool reports no finding.
 
-The tool reports four things:
+The tool reports five things:
 
 - an id that the code holds, and that the page does not list;
-- an id in any page under `docs/` that the code does not hold;
+- an id that the code holds, and that the page lists as retired;
+- an id in any page under `docs/` that the code does not hold, unless the page lists it as retired;
 - an id that the page lists twice;
 - an id under a heading whose range does not hold the number of the id.
 
