@@ -82,6 +82,7 @@ Declare the items outside any target.
 ```xml
 <PropertyGroup>
   <UseAlternatePack>true</UseAlternatePack>
+  <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
 </PropertyGroup>
 
 <ItemGroup>
@@ -97,8 +98,8 @@ Any other build adds the short commit ID to each name, as in `MyApp-win-x64_1.2.
 | Metadata                  | Default                                                                                               | Meaning                                                                                            |
 | ------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `PublishDir`              | `$(ArtifactsDirectory)$(Configuration)/<project>/<identity>/`                                         | The folder the project is published to.                                                            |
-| `TargetFramework`         | none                                                                                                  | The target framework to publish.                                                                   |
-| `RuntimeIdentifier`       | none                                                                                                  | The runtime identifier to publish for.                                                             |
+| `TargetFramework`         | `$(TargetFramework)`                                                                                  | The target framework to publish.                                                                   |
+| `RuntimeIdentifier`       | `$(RuntimeIdentifier)`                                                                                | The runtime identifier to publish for.                                                             |
 | `Properties`              | none                                                                                                  | Further global properties for the `Publish` target, as `Name=Value` pairs separated by semicolons. |
 | `Temporary`               | `false`                                                                                               | `true` deletes the folder after `Pack`.                                                            |
 | `CreateZipFile`           | `false`, or `true` when `ZipFileName` is set                                                          | Whether the folder is zipped.                                                                      |
@@ -114,9 +115,16 @@ When that module is off and the project sets no `InformationalVersion`, the `_<v
 A folder counts as zipped when its `CreateZipFile` is `true` or its `ZipFileName` is set.
 
 For each item, the module runs the `Publish` target of the .NET SDK with `PublishProtocol` set to `FileSystem` and `PublishDir` set to the folder.
-`TargetFramework`, `RuntimeIdentifier`, the pairs of `Properties`, and `PublishingFolder`, set to the identity, reach the target as global properties.
+The pairs of `Properties` reach the target as global properties, and so does `PublishingFolder`, set to the identity.
 A condition on `PublishingFolder` lets a project file vary its content per folder.
-A project with several target frameworks states `TargetFramework` on every item, because the .NET SDK refuses to publish such a project without one.
+
+When the item sets them, `TargetFramework` and `RuntimeIdentifier` reach the target as global properties too.
+Without one of them on the item, the target runs with the value set in the project.
+A project with several target frameworks sets `TargetFramework` on every item, because the .NET SDK refuses to publish such a project without one.
+
+When an item sets `RuntimeIdentifier`, list its value in the `RuntimeIdentifiers` property of the project, as the example does.
+The .NET SDK then restores the project for that runtime identifier.
+Without the restore, the `Publish` target fails with NETSDK1047.
 
 The zip file goes in `$(ArtifactsDirectory)$(Configuration)/`, and joins the release asset list when [`GenerateReleaseAssetList`](release-asset-list.md#generatereleaseassetlist-property) is `true`.
 `Temporary` is for a folder that exists only to be zipped or to feed a setup program.
@@ -127,6 +135,10 @@ An item builds one setup program from one Inno Setup script.
 Declare the items outside any target, because the reference to `Tools.InnoSetup` and the `NeedWine` item depend on them at evaluation.
 
 ```xml
+<PropertyGroup>
+  <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+</PropertyGroup>
+
 <ItemGroup>
   <PublishFolder Include="win-x64" RuntimeIdentifier="win-x64" Temporary="true" />
   <InnoSetup Include="win-x64" Script="Setup/MyApp.iss" SourcePublishFolder="win-x64" />
@@ -136,6 +148,8 @@ Declare the items outside any target, because the reference to `Tools.InnoSetup`
 The example publishes the project, builds a setup program with the publish folder as the `SourceDir` of the script, and deletes the folder.
 For version 1.2.3 of a project named `MyApp`, a build that is a [public release](versioning.md#public-releases) writes `artifacts/Release/MyApp_1.2.3.exe`.
 Any other build adds the short commit ID to the name, as in `MyApp_1.2.3+0123456789.exe`.
+
+The `PublishFolder` item sets `RuntimeIdentifier`, so the example lists `win-x64` in `RuntimeIdentifiers`, as [`PublishFolder` items](#publishfolder-items) requires.
 
 | Metadata                  | Default                                                                                                  | Meaning                                                                   |
 | ------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
