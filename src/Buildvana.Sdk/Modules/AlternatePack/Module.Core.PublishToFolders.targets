@@ -166,16 +166,28 @@
      Publish project in publish folders according to PublishFolder items.
     ======================================================================
   -->
-  <Target Name="InvokePublishTargetForPublishFolders">
+  <Target Name="InvokePublishTargetForPublishFolders"
+          Outputs="%(PublishFolder.Identity)">
+
+    <!--
+      An empty global property overrides the property set in the project.
+      TargetFramework and RuntimeIdentifier are therefore passed only when the item sets them.
+    -->
+    <PropertyGroup>
+      <_PublishProperties_>PublishProtocol=FileSystem;PublishingFolder=%(PublishFolder.Identity);PublishDir=%(PublishFolder.PublishDir)</_PublishProperties_>
+      <_PublishProperties_ Condition="'%(PublishFolder.TargetFramework)' != ''">$(_PublishProperties_);TargetFramework=%(PublishFolder.TargetFramework)</_PublishProperties_>
+      <_PublishProperties_ Condition="'%(PublishFolder.RuntimeIdentifier)' != ''">$(_PublishProperties_);RuntimeIdentifier=%(PublishFolder.RuntimeIdentifier)</_PublishProperties_>
+      <_PublishProperties_ Condition="'%(PublishFolder.Properties)' != ''">$(_PublishProperties_);%(PublishFolder.Properties)</_PublishProperties_>
+    </PropertyGroup>
 
     <MSBuild Projects="$(MSBuildProjectFile)"
              Targets="Publish"
-             Properties="PublishProtocol=FileSystem;
-                         PublishingFolder=%(PublishFolder.Identity);
-                         PublishDir=%(PublishFolder.PublishDir);
-                         TargetFramework=%(PublishFolder.TargetFramework);
-                         RuntimeIdentifier=%(PublishFolder.RuntimeIdentifier);
-                         %(PublishFolder.Properties)" />
+             Properties="$(_PublishProperties_)" />
+
+    <!-- Don't leave stray properties around. -->
+    <PropertyGroup>
+      <_PublishProperties_ />
+    </PropertyGroup>
 
   </Target>
 

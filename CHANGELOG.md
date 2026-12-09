@@ -46,6 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Before, the commit ID was in the prerelease part, with a `g` prefix, as in `1.2.3-preview.g0123456789`.
 - The [`GetBuildVersion` target](docs/04-sdk/05-modules/versioning.md#getbuildversion-target) sets `VersionPrefix` to `MAJOR.MINOR.PATCH`, and `VersionSuffix` to the prerelease tag.
   Before, `VersionPrefix` kept the `1.0.0` default of the .NET SDK, so the [`APP_VERSION` constant](docs/04-sdk/05-modules/alternate-pack.md#script-constants) of an Inno Setup script was always `1.0.0`.
+- In the `AlternatePack` module, a [`PublishFolder` item](docs/04-sdk/05-modules/alternate-pack.md#publishfolder-items) without `TargetFramework` or `RuntimeIdentifier` publishes with the value set by the project.
+  Before, an item without `TargetFramework` published with an empty target framework, and the pack failed with NETSDK1241 or NETSDK1013.
 
 ### Known problems introduced by this release
 
