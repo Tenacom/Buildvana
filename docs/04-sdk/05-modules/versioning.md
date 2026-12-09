@@ -125,9 +125,11 @@ With `actions/checkout`, that is `fetch-depth: 0`.
 A build is a public release when the current branch matches a pattern of `release.branches`.
 On any other branch, and in detached `HEAD` state, the build is not a public release.
 
-On a build that is not a public release, `InformationalVersion` carries the first ten characters of the commit ID, prefixed with `g`.
-The ID joins the prerelease part of the version with a dot, as in `1.2.3-preview.g0123456789`.
-When the version has no prerelease part, the ID becomes it, as in `1.2.3-g0123456789`.
+On a build that is not a public release, `InformationalVersion` carries the first ten characters of the commit ID.
+The ID follows `Version` as SemVer build metadata, as in `1.2.3+0123456789` or `1.2.3-preview+0123456789`.
+
+A version comparison by SemVer precedence ignores build metadata, so `InformationalVersion` and `Version` compare as equal.
+
 A repository with no commit has no ID, and `InformationalVersion` is then `Version` alone.
 The `IsPublicRelease` constant of `ThisAssembly` carries the same verdict.
 
