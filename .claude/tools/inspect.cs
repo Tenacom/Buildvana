@@ -86,7 +86,7 @@ var repoRoot = FindHomeDirectory(Environment.CurrentDirectory);
 if (repoRoot.Length == 0)
 {
     Console.Error.WriteLine(
-        $"Cannot find buildvana.json[c], .git, or .git/HEAD in '{Environment.CurrentDirectory}' or any of its ancestors.");
+        $"Cannot find buildvana.jsonc, .git, or .git/HEAD in '{Environment.CurrentDirectory}' or any of its ancestors.");
     return 2;
 }
 
@@ -419,8 +419,7 @@ static string FindHomeDirectory(string startDirectory)
     for (var directory = new DirectoryInfo(startDirectory); directory is not null; directory = directory.Parent)
     {
         var path = directory.FullName;
-        var hasConfigFile = File.Exists(Path.Combine(path, "buildvana.json"))
-            || File.Exists(Path.Combine(path, "buildvana.jsonc"));
+        var hasConfigFile = File.Exists(Path.Combine(path, "buildvana.jsonc"));
 
         // A regular repository has a .git directory containing HEAD. A worktree or submodule has a .git file.
         var hasGitMarker = File.Exists(Path.Combine(path, ".git", "HEAD"))
