@@ -50,7 +50,7 @@ public sealed class VersionInfo
         SemVer = prereleaseTag is null ? SimpleVersion : $"{SimpleVersion}-{prereleaseTag}";
         AssemblyVersion = ComputeAssemblyVersion(spec, height, assemblyVersionPrecision);
         FileVersion = FormattableString.Invariant($"{SimpleVersion}.0");
-        InformationalVersion = ComputeInformationalVersion(SemVer, prereleaseTag is not null, isPublicRelease, commitId);
+        InformationalVersion = ComputeInformationalVersion(SemVer, isPublicRelease, commitId);
     }
 
     /// <summary>
@@ -104,9 +104,9 @@ public sealed class VersionInfo
     public string FileVersion { get; }
 
     /// <summary>
-    /// Gets the informational version: <see cref="SemVer"/>, plus a <c>g</c>-prefixed short commit ID that
-    /// joins the prerelease part, or becomes it when the version has none. The commit ID is left out of a
-    /// public release, and where the repository has no commit to name.
+    /// Gets the informational version: <see cref="SemVer"/>, plus the first ten characters of
+    /// <see cref="CommitId"/> as build metadata, as in <c>1.2.3-preview+0123456789</c>. The value is
+    /// <see cref="SemVer"/> alone for a public release, and for a repository with no commit.
     /// </summary>
     public string InformationalVersion { get; }
 
@@ -117,22 +117,6 @@ public sealed class VersionInfo
         return FormattableString.Invariant($"{spec.Major}.{minor}.{build}.0");
     }
 
-    // Which separator to use is decided by the string being appended to, not by the version spec: a semantic
-    // version that already carries a prerelease part takes the commit ID as a further dot-separated identifier,
-    // while one that carries none takes it as the prerelease part itself. The prerelease tag is what puts that
-    // part there, so reading the answer off the tag keeps the two in step whatever else it is paired with.
-    private static string ComputeInformationalVersion(
-        string semVer,
-        bool hasPrereleaseTag,
-        bool isPublicRelease,
-        string? commitId)
-    {
-        if (isPublicRelease || commitId is null)
-        {
-            return semVer;
-        }
-
-        var separator = hasPrereleaseTag ? '.' : '-';
-        return FormattableString.Invariant($"{semVer}{separator}g{commitId[..ShortCommitIdLength]}");
-    }
+    private static string ComputeInformationalVersion(string semVer, bool isPublicRelease, string? commitId)
+        => isPublicRelease || commitId is null ? semVer : $"{semVer}+{commitId[..ShortCommitIdLength]}";
 }

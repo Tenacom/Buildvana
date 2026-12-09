@@ -27,7 +27,7 @@ internal sealed class ComputeVersionTests
         await Assert.That(task.SemVer).IsEqualTo("1.2.1");
         await Assert.That(task.AssemblyVersion).IsEqualTo("1.0.0.0");
         await Assert.That(task.FileVersion).IsEqualTo("1.2.1.0");
-        await Assert.That(task.InformationalVersion).IsEqualTo($"1.2.1-g{repo.HeadSha[..10]}");
+        await Assert.That(task.InformationalVersion).IsEqualTo($"1.2.1+{repo.HeadSha[..10]}");
         await Assert.That(task.IsPublicRelease).IsFalse();
         await Assert.That(task.IsPrerelease).IsFalse();
         await Assert.That(task.CommitId).IsEqualTo(repo.HeadSha);

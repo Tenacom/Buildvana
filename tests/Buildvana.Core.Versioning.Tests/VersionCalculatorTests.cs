@@ -96,18 +96,18 @@ internal sealed class VersionCalculatorTests
         var version = CalculateVersion(repo, config);
         await Assert.That(version.IsPublicRelease).IsFalse();
         await Assert.That(version.SemVer).IsEqualTo("2.3.1-preview");
-        await Assert.That(version.InformationalVersion).IsEqualTo($"2.3.1-preview.g{repo.HeadSha[..10]}");
+        await Assert.That(version.InformationalVersion).IsEqualTo($"2.3.1-preview+{repo.HeadSha[..10]}");
     }
 
     [Test]
-    public async Task Calculate_StableNonPublic_AppendsCommitIdAsPrerelease()
+    public async Task Calculate_StableNonPublic_AppendsCommitIdAsBuildMetadata()
     {
         using var repo = new TempGitRepo();
         repo.WriteFile("VERSION", "2.3\n");
         repo.CommitAll();
         var version = CalculateVersion(repo, new BuildvanaConfig());
         await Assert.That(version.SemVer).IsEqualTo("2.3.1");
-        await Assert.That(version.InformationalVersion).IsEqualTo($"2.3.1-g{repo.HeadSha[..10]}");
+        await Assert.That(version.InformationalVersion).IsEqualTo($"2.3.1+{repo.HeadSha[..10]}");
     }
 
     [Test]
