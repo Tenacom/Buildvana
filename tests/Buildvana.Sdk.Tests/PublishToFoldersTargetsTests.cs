@@ -82,7 +82,7 @@ internal sealed class PublishToFoldersTargetsTests
               <PropertyGroup>
                 <ArtifactsDirectory>{artifactsDirectory}</ArtifactsDirectory>
                 <Configuration>Release</Configuration>
-                <AssemblyInformationalVersion>{Version}</AssemblyInformationalVersion>
+                <InformationalVersion>{Version}</InformationalVersion>
               </PropertyGroup>
               <ItemGroup>
                 {items}

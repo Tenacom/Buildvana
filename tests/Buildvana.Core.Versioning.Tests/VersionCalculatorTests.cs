@@ -63,6 +63,7 @@ internal sealed class VersionCalculatorTests
         await Assert.That(version.Height).IsEqualTo(2);
         await Assert.That(version.IsPublicRelease).IsTrue();
         await Assert.That(version.IsPrerelease).IsFalse();
+        await Assert.That(version.PrereleaseTag).IsNull();
         await Assert.That(version.SimpleVersion).IsEqualTo("2.3.2");
         await Assert.That(version.SemVer).IsEqualTo("2.3.2");
         await Assert.That(version.InformationalVersion).IsEqualTo("2.3.2");
@@ -82,6 +83,7 @@ internal sealed class VersionCalculatorTests
         };
         var version = CalculateVersion(repo, config);
         await Assert.That(version.IsPrerelease).IsTrue();
+        await Assert.That(version.PrereleaseTag).IsEqualTo("preview");
         await Assert.That(version.SemVer).IsEqualTo("2.3.1-preview");
         await Assert.That(version.InformationalVersion).IsEqualTo("2.3.1-preview");
     }

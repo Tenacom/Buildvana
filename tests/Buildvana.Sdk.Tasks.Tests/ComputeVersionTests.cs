@@ -30,6 +30,7 @@ internal sealed class ComputeVersionTests
         await Assert.That(task.InformationalVersion).IsEqualTo($"1.2.1+{repo.HeadSha[..10]}");
         await Assert.That(task.IsPublicRelease).IsFalse();
         await Assert.That(task.IsPrerelease).IsFalse();
+        await Assert.That(task.PrereleaseTag).IsEqualTo(string.Empty);
         await Assert.That(task.CommitId).IsEqualTo(repo.HeadSha);
         await Assert.That(task.Height).IsEqualTo(1);
     }
@@ -69,6 +70,7 @@ internal sealed class ComputeVersionTests
         await Assert.That(task.InformationalVersion).IsEqualTo("1.2.1-preview");
         await Assert.That(task.IsPublicRelease).IsTrue();
         await Assert.That(task.IsPrerelease).IsTrue();
+        await Assert.That(task.PrereleaseTag).IsEqualTo("preview");
     }
 
     [Test]

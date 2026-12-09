@@ -107,11 +107,11 @@
 
     </PropertyGroup>
 
-    <!-- Default ZipFileName depends upon UniqueZipFileName and the presence of AssemblyInformationalVersion. -->
+    <!-- Default ZipFileName depends upon UniqueZipFileName and the presence of InformationalVersion. -->
     <PropertyGroup Condition="$(_CreateZipFile_) And '$(_ZipFileName_)' == ''">
       <_ZipFileName_>$(MSBuildProjectName)</_ZipFileName_>
       <_ZipFileName_ Condition="$(_UniqueZipFileName_)">$(_ZipFileName_)-$(_Identity_)</_ZipFileName_>
-      <_ZipFileName_ Condition="'$(AssemblyInformationalVersion)' != ''">$(_ZipFileName_)_$(AssemblyInformationalVersion)</_ZipFileName_>
+      <_ZipFileName_ Condition="'$(InformationalVersion)' != ''">$(_ZipFileName_)_$(InformationalVersion)</_ZipFileName_>
       <_ZipFileName_>$(_ZipFileName_).zip</_ZipFileName_>
     </PropertyGroup>
 

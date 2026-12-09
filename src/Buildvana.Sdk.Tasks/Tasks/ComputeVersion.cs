@@ -41,6 +41,9 @@ public sealed partial class ComputeVersion : BuildvanaSdkTask
     public bool IsPrerelease { get; private set; }
 
     [Output]
+    public string PrereleaseTag { get; private set; } = string.Empty;
+
+    [Output]
     public string CommitId { get; private set; } = string.Empty;
 
     [Output]
@@ -60,6 +63,7 @@ public sealed partial class ComputeVersion : BuildvanaSdkTask
         InformationalVersion = version.InformationalVersion;
         IsPublicRelease = version.IsPublicRelease;
         IsPrerelease = version.IsPrerelease;
+        PrereleaseTag = version.PrereleaseTag ?? string.Empty;
         CommitId = version.CommitId ?? string.Empty;
         Height = version.Height;
         return Undefined.Value;

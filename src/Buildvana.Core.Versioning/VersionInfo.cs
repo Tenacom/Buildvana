@@ -46,6 +46,7 @@ public sealed class VersionInfo
         Height = height;
         CommitId = commitId;
         IsPublicRelease = isPublicRelease;
+        PrereleaseTag = prereleaseTag;
         SimpleVersion = FormattableString.Invariant($"{spec.Major}.{spec.Minor}.{height}");
         SemVer = prereleaseTag is null ? SimpleVersion : $"{SimpleVersion}-{prereleaseTag}";
         AssemblyVersion = ComputeAssemblyVersion(spec, height, assemblyVersionPrecision);
@@ -78,6 +79,12 @@ public sealed class VersionInfo
     /// Gets a value indicating whether the version being built is a prerelease.
     /// </summary>
     public bool IsPrerelease => Spec.Prerelease;
+
+    /// <summary>
+    /// Gets the prerelease tag of the version being built, as in <c>preview</c>, or <see langword="null"/>
+    /// if the version is not a prerelease.
+    /// </summary>
+    public string? PrereleaseTag { get; }
 
     /// <summary>
     /// Gets the version in simple <c>MAJOR.MINOR.PATCH</c> form, without any prerelease tag.

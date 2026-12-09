@@ -37,11 +37,14 @@
       <Output TaskParameter="InformationalVersion" PropertyName="BV_InformationalVersion" />
       <Output TaskParameter="IsPublicRelease" PropertyName="BV_IsPublicRelease" />
       <Output TaskParameter="IsPrerelease" PropertyName="BV_IsPrerelease" />
+      <Output TaskParameter="PrereleaseTag" PropertyName="BV_PrereleaseTag" />
       <Output TaskParameter="CommitId" PropertyName="BV_GitCommitId" />
       <Output TaskParameter="Height" PropertyName="BV_GitHeight" />
     </ComputeVersion>
 
     <PropertyGroup>
+      <VersionPrefix>$(BV_SimpleVersion)</VersionPrefix>
+      <VersionSuffix>$(BV_PrereleaseTag)</VersionSuffix>
       <Version>$(BV_SemVer)</Version>
       <PackageVersion>$(BV_SemVer)</PackageVersion>
       <AssemblyVersion>$(BV_AssemblyVersion)</AssemblyVersion>
