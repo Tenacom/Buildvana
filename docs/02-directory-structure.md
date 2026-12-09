@@ -47,7 +47,7 @@ On a system other than Windows, MSBuild turns a backslash into a slash when it a
 |    +--- Common.props         <<< MSBuild code common to every project under tests\
 |    +--- Common.targets
 |
-+--- buildvana.jsonc           <<< Buildvana configuration file (or buildvana.json)
++--- buildvana.jsonc           <<< Buildvana configuration file
 |
 +--- Common.props              <<< MSBuild code common to every project
 +--- Common.targets
@@ -96,7 +96,7 @@ A path of yours can build on it:
 
 Buildvana SDK walks up from the directory of the project, that directory included, and stops at the nearest directory that holds a home marker:
 
-- [`buildvana.jsonc`](03-configuration-file.md), under either name;
+- the [configuration file](03-configuration-file.md), as a file named `buildvana.jsonc`;
 - a Git worktree or submodule, as a file named `.git`;
 - a Git repository, as a file named `HEAD` in a `.git` subdirectory.
 
