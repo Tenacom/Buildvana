@@ -61,7 +61,7 @@ internal sealed class ComputeVersionTests
 
         using var repo = new TempGitRepo();
         repo.WriteFile("VERSION", "1.2-x\n");
-        repo.WriteFile("buildvana.json", config);
+        repo.WriteFile("buildvana.jsonc", config);
         repo.CommitAll();
         repo.CheckoutNewBranch("rel");
         var task = RunTask(repo);
@@ -128,11 +128,11 @@ internal sealed class ComputeVersionTests
     {
         using var repo = new TempGitRepo();
         repo.WriteFile("VERSION", "1.2-x\n");
-        repo.WriteFile("buildvana.json", """{ "versioning": { "prereleaseTag": "alpha" } }""");
+        repo.WriteFile("buildvana.jsonc", """{ "versioning": { "prereleaseTag": "alpha" } }""");
         repo.CommitAll();
         var first = RunTask(repo);
         await Assert.That(first.SemVer).IsEqualTo("1.2.1-alpha");
-        repo.WriteFile("buildvana.json", """{ "versioning": { "prereleaseTag": "beta" } }""");
+        repo.WriteFile("buildvana.jsonc", """{ "versioning": { "prereleaseTag": "beta" } }""");
         var second = RunTask(repo);
         await Assert.That(second.SemVer).IsEqualTo("1.2.1-beta");
     }

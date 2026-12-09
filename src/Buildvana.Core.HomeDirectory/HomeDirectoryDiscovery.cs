@@ -9,18 +9,17 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Core.HomeDirectory;
 
 /// <summary>
-/// Canonical implementation of the Buildvana "home directory" discovery algorithm:
-/// the nearest directory, starting at a given directory and walking upward, that contains any home marker —
-/// a <c>buildvana.json</c> or <c>buildvana.jsonc</c> configuration file, a <c>.git</c> file
-/// (worktree or submodule), or a <c>.git/HEAD</c> file (regular repository).
+/// Finds the home directory: the nearest directory, from a start directory upward, that holds a home marker.
 /// </summary>
 /// <remarks>
-/// <para>The search stops at the first directory (the start directory included) that contains any marker;
-/// every marker sits in the directory it marks, so nothing under a subdirectory — the <c>.buildvana</c>
-/// directory included — takes part in discovery. Whether a configuration file is actually present at the
-/// discovered directory — and which one — is determined separately by <c>BuildvanaJsonConfigProvider</c>.</para>
-/// <para>This algorithm mirrors the discovery performed by the Buildvana SDK in
-/// <c>src/Buildvana.Sdk/Sdk/Sdk.props</c>. Any change made here MUST be applied to that file as well.</para>
+/// <para>A home marker is a file at one of these paths, relative to the directory it marks:</para>
+/// <list type="bullet">
+/// <item><description><c>buildvana.jsonc</c>;</description></item>
+/// <item><description><c>.git</c>, as in a Git worktree or submodule;</description></item>
+/// <item><description><c>.git/HEAD</c>, as in a regular Git repository.</description></item>
+/// </list>
+/// <para>Buildvana SDK finds its home directory by the same rules, in <c>src/Buildvana.Sdk/Sdk/Sdk.props</c>.
+/// A change to this class needs the same change in that file.</para>
 /// </remarks>
 public static class HomeDirectoryDiscovery
 {
@@ -68,8 +67,7 @@ public static class HomeDirectoryDiscovery
     {
         Guard.IsNotNullOrEmpty(directory);
 
-        var hasConfigFile = File.Exists(Path.Combine(directory, BuildvanaJsonConfig.JsonFileName))
-            || File.Exists(Path.Combine(directory, BuildvanaJsonConfig.JsoncFileName));
+        var hasConfigFile = File.Exists(Path.Combine(directory, BuildvanaJsonConfig.FileName));
 
         // A regular repository has a .git directory containing HEAD; a worktree or submodule has a .git file.
         var hasGitMarker = File.Exists(Path.Combine(directory, ".git", "HEAD"))

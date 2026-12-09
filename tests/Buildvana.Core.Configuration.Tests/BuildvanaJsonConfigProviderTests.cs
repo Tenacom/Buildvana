@@ -50,7 +50,7 @@ internal sealed class BuildvanaJsonConfigProviderTests
         var dir = NewDir();
         try
         {
-            Write(dir, "buildvana.json", "{}");
+            Write(dir, "buildvana.jsonc", "{}");
             var config = NewProvider(dir).Config;
             await Assert.That(config.Release).IsNull();
         }
@@ -75,15 +75,13 @@ internal sealed class BuildvanaJsonConfigProviderTests
     }
 
     [Test]
-    [Arguments("buildvana.json")]
-    [Arguments("buildvana.jsonc")]
-    public async Task Path_OneFile_IsItsPath(string fileName)
+    public async Task Path_FilePresent_IsItsPath()
     {
         var dir = NewDir();
         try
         {
-            Write(dir, fileName, "{}");
-            await Assert.That(NewProvider(dir).Path).IsEqualTo(Path.Combine(dir, fileName));
+            Write(dir, "buildvana.jsonc", "{}");
+            await Assert.That(NewProvider(dir).Path).IsEqualTo(Path.Combine(dir, "buildvana.jsonc"));
         }
         finally
         {
@@ -128,43 +126,6 @@ internal sealed class BuildvanaJsonConfigProviderTests
 
             await Assert.That(provider.Config.Release?.Branches?.Count).IsEqualTo(1);
             await Assert.That(provider.Path).IsEqualTo(Path.Combine(dir, "buildvana.jsonc"));
-        }
-        finally
-        {
-            TestDirectory.Delete(dir);
-        }
-    }
-
-    [Test]
-    public async Task Path_BothFilesPresent_Throws()
-    {
-        var dir = NewDir();
-        try
-        {
-            Write(dir, "buildvana.json", "{}");
-            Write(dir, "buildvana.jsonc", "{}");
-            var provider = NewProvider(dir);
-
-            _ = await Assert.That(() => provider.Path).Throws<BuildFailedException>();
-        }
-        finally
-        {
-            TestDirectory.Delete(dir);
-        }
-    }
-
-    [Test]
-    public async Task Config_BothFilesPresent_ThrowsNamingBothWithoutDiagnostics()
-    {
-        var dir = NewDir();
-        try
-        {
-            Write(dir, "buildvana.json", "{}");
-            Write(dir, "buildvana.jsonc", "{}");
-            var exception = await Assert.That(Catch(dir)).IsNotNull();
-            await Assert.That(exception.Message).Contains(Path.Combine(dir, "buildvana.json"));
-            await Assert.That(exception.Message).Contains(Path.Combine(dir, "buildvana.jsonc"));
-            await Assert.That(exception.Diagnostics.Count).IsEqualTo(0);
         }
         finally
         {
@@ -304,7 +265,7 @@ internal sealed class BuildvanaJsonConfigProviderTests
         var dir = NewDir();
         try
         {
-            Write(dir, Path.Combine(".buildvana", "buildvana.json"), "{}");
+            Write(dir, Path.Combine(".buildvana", "buildvana.jsonc"), "{}");
             await Assert.That(NewProvider(dir).Path).IsNull();
         }
         finally
@@ -319,17 +280,14 @@ internal sealed class BuildvanaJsonConfigProviderTests
         await Assert.That(BuildvanaJsonConfigProvider.LoadFile(null).Release).IsNull();
     }
 
-    // Loading by explicit path ignores sibling candidates: the exactly-one rule belongs to the search,
-    // not to the loader.
     [Test]
-    public async Task LoadFile_KnownPath_LoadsItRegardlessOfSiblings()
+    public async Task LoadFile_KnownPath_LoadsIt()
     {
         var dir = NewDir();
         try
         {
-            Write(dir, "buildvana.json", """{ "release": { "branches": ["main"] } }""");
-            Write(dir, "buildvana.jsonc", "{}");
-            var config = BuildvanaJsonConfigProvider.LoadFile(Path.Combine(dir, "buildvana.json"));
+            Write(dir, "buildvana.jsonc", """{ "release": { "branches": ["main"] } }""");
+            var config = BuildvanaJsonConfigProvider.LoadFile(Path.Combine(dir, "buildvana.jsonc"));
             await Assert.That(config.Release?.Branches?.Count).IsEqualTo(1);
         }
         finally

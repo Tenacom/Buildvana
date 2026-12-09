@@ -66,7 +66,7 @@ internal static class ServiceCollectionExtensions
                 .AddSingleton(static sp => SelfUpdateSettings.Parse(sp.GetRequiredService<CommandParameters>().Options))
 
                 // Lazy by design: the provider finds, parses, and validates the file on first read of what is asked
-                // of it. A malformed buildvana.json stays inert until a consumer - typically the BuildvanaConfig
+                // of it. A malformed buildvana.jsonc stays inert until a consumer - typically the BuildvanaConfig
                 // registration below - reads the configuration. Registering the resolved configuration separately
                 // keeps consumers depending on the data alone, while the provider answers whoever needs the path.
                 .AddSingleton<BuildvanaJsonConfigProvider>()

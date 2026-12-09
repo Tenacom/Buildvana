@@ -885,20 +885,18 @@ internal sealed class SelfVersionServiceTests
     }
 
     [Test]
-    [Arguments("buildvana.jsonc")]
-    [Arguments("buildvana.json")]
-    public async Task UpdateRepository_WithRecognizedSchemaReference_RewritesVersionSegment(string configFileName)
+    public async Task UpdateRepository_WithRecognizedSchemaReference_RewritesVersionSegment()
     {
         using var home = new TempHome();
         WriteGlobalJson(home, "2.1.41-preview");
         WriteToolManifest(home, "2.1.41-preview");
-        home.WriteFile(configFileName, SchemaConfigText("2.1.40-preview"));
+        home.WriteFile("buildvana.jsonc", SchemaConfigText("2.1.40-preview"));
         var service = CreateService(home, "2.1.41-preview");
 
         var summary = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
-        await Assert.That(home.ReadFile(configFileName)).IsEqualTo(SchemaConfigText("2.1.41-preview"));
-        await Assert.That(summary.ConfigFileLine).IsEqualTo($"{configFileName}: schema reference updated");
+        await Assert.That(home.ReadFile("buildvana.jsonc")).IsEqualTo(SchemaConfigText("2.1.41-preview"));
+        await Assert.That(summary.ConfigFileLine).IsEqualTo("buildvana.jsonc: schema reference updated");
     }
 
     // The rewrite must be byte-preserving outside the version segment; comments are the acid test, since a
@@ -1008,22 +1006,6 @@ internal sealed class SelfVersionServiceTests
         _ = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
         await Assert.That(WarningsOf(reporter).Count).IsEqualTo(0);
-    }
-
-    [Test]
-    public async Task UpdateRepository_WithMultipleConfigFiles_Fails()
-    {
-        using var home = new TempHome();
-        WriteGlobalJson(home, "2.1.41-preview");
-        WriteToolManifest(home, "2.1.41-preview");
-        home.WriteFile("buildvana.json", "{}\n");
-        home.WriteFile("buildvana.jsonc", "{}\n");
-        var service = CreateService(home, "2.1.41-preview");
-
-        await Assert
-            .That(async () => _ = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false))
-            .Throws<BuildFailedException>()
-            .WithMessageContaining("Multiple", StringComparison.Ordinal);
     }
 
     // The sources list the version of the running bv and nothing else, unless a test scripts them. The default

@@ -22,7 +22,7 @@
     Rules for HomeDirectory:
       Walking upward from the project's directory (the project's directory included), find the NEAREST directory
       containing any of these home markers, and use it as the home directory:
-        * a Buildvana configuration file (buildvana.json or buildvana.jsonc);
+        * a Buildvana configuration file (buildvana.jsonc);
         * a Git worktree or submodule (a file named .git);
         * a regular Git repository (a file named HEAD in a .git subdirectory).
       "Nearest" means the deepest candidate: since every candidate is the project's directory or an ancestor of it,
@@ -44,8 +44,7 @@
           probably due to https://github.com/microsoft/msbuild/issues/1024
   -->
   <PropertyGroup>
-    <_HomeDir_ByConfigJson>$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)','buildvana.json'))</_HomeDir_ByConfigJson>
-    <_HomeDir_ByConfigJsonc>$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)','buildvana.jsonc'))</_HomeDir_ByConfigJsonc>
+    <_HomeDir_ByConfigFile>$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)','buildvana.jsonc'))</_HomeDir_ByConfigFile>
     <_HomeDir_ByGitFile>$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)','.git'))</_HomeDir_ByGitFile>
     <_HomeDir_ByGitHead>$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)','.git/HEAD'))</_HomeDir_ByGitHead>
   </PropertyGroup>
@@ -53,8 +52,7 @@
   <!-- Pick the nearest (deepest, i.e. longest-path) candidate among the markers that were found. -->
   <PropertyGroup>
     <HomeDirectory></HomeDirectory>
-    <HomeDirectory Condition="$(_HomeDir_ByConfigJson.Length) &gt; $(HomeDirectory.Length)">$(_HomeDir_ByConfigJson)</HomeDirectory>
-    <HomeDirectory Condition="$(_HomeDir_ByConfigJsonc.Length) &gt; $(HomeDirectory.Length)">$(_HomeDir_ByConfigJsonc)</HomeDirectory>
+    <HomeDirectory Condition="$(_HomeDir_ByConfigFile.Length) &gt; $(HomeDirectory.Length)">$(_HomeDir_ByConfigFile)</HomeDirectory>
     <HomeDirectory Condition="$(_HomeDir_ByGitFile.Length) &gt; $(HomeDirectory.Length)">$(_HomeDir_ByGitFile)</HomeDirectory>
     <HomeDirectory Condition="$(_HomeDir_ByGitHead.Length) &gt; $(HomeDirectory.Length)">$(_HomeDir_ByGitHead)</HomeDirectory>
   </PropertyGroup>
@@ -69,16 +67,6 @@
     <EvaluationError Condition="'$(HomeDirectory)' == ''"
                      Include="BVSDK1003"
                      Text="Home directory not defined." />
-  </ItemGroup>
-
-  <!-- A home directory must not contain both configuration files. -->
-  <ItemGroup Condition="'$(HomeDirectory)' != ''">
-    <_BV_FoundConfigFile Condition="Exists('$(HomeDirectory)buildvana.json')" Include="$(HomeDirectory)buildvana.json" />
-    <_BV_FoundConfigFile Condition="Exists('$(HomeDirectory)buildvana.jsonc')" Include="$(HomeDirectory)buildvana.jsonc" />
-  </ItemGroup>
-  <ItemGroup Condition="@(_BV_FoundConfigFile->Count()) &gt; 1">
-    <EvaluationError Include="BVSDK1005"
-                     Text="Multiple Buildvana configuration files found: @(_BV_FoundConfigFile, ', '). Keep only one." />
   </ItemGroup>
 
   <!-- Check for a supported version of MSBuild. -->
