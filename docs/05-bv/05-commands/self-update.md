@@ -61,7 +61,7 @@ Only one of `--preview`, `--repair`, and `--to` can be used at a time.
 
 ## What the command updates
 
-The command updates five places: the tool manifest, `global.json`, the MSBuild files, the file-based apps, and `buildvana.jsonc`.
+The command updates six places: the tool manifest, `global.json`, the MSBuild files, the file-based apps, the files of the additional package groups, and `buildvana.jsonc`.
 Each section below says what the command reads in one place, and what it leaves alone there.
 
 At the end of a run, the command reports what it did to each Buildvana version, one line per version.
@@ -112,10 +112,10 @@ It skips:
 - a subdirectory that is [a home directory of its own](../../02-directory-structure.md#location-of-the-home-directory), such as a Git submodule, or a sample with a `buildvana.jsonc` of its own.
 
 In an MSBuild file, the command reads the `PackageVersion`, `GlobalPackageReference`, and `PackageReference` items.
-It also reads the items of each group that `dependencies.additionalPackages` declares in [`buildvana.jsonc`](../../03-configuration-file.md#settings).
-
 An item counts when its `Include` attribute names `bv`, `Buildvana.Sdk`, or `Buildvana.Runtime`, and the item has a `Version`.
 The command sets the `Version` to the target version, and changes nothing else in the file.
+
+An item with another name counts in one case alone, described in [Additional package groups](#additional-package-groups) below.
 
 The command reads a file as text, and runs no MSBuild evaluation.
 It therefore updates an item whatever a `Condition` says.
@@ -146,6 +146,36 @@ It sets the version of each directive to the target version:
 A directive without a version holds nothing to update, and gets no line in the report.
 In a file-based app, Buildvana SDK [gives `Buildvana.Runtime` the version of `Buildvana.Sdk`](../../04-sdk/05-modules/file-based-apps.md#package-directive), so `#:package Buildvana.Runtime` with no version works fine.
 
+### Additional package groups
+
+A repository may state package versions in files of its own, under an item name of its own.
+An _additional package group_ is a set of such files, together with their item name.
+The `dependencies.additionalPackages` setting of [`buildvana.jsonc`](../../03-configuration-file.md#settings) declares the groups, as [the documentation of `bv dependencies`](dependencies.md#additional-package-groups) describes.
+
+The `files` setting of a group selects the files of the group.
+The `items` setting of the group states its item name.
+
+In each file of a group, the command reads the items with the item name of the group.
+The extension of the file does not matter, so the command reads a file such as `Versions.xml` too.
+
+What [MSBuild files](#msbuild-files) says about an item holds for these items too.
+For example, an item counts when it names one of the three packages and has a `Version`.
+
+A group has no effect outside its files.
+Suppose that the item name of a group is `MyPackageVersion`.
+A `MyPackageVersion` item in a file outside that group keeps its version, and gets no line in [the report](#the-report).
+
+A file of a group may also be an MSBuild file, as a file named `Versions.props` is.
+In such a file, the command reads the items with the item name of the group.
+The command reads the `PackageVersion`, `GlobalPackageReference`, and `PackageReference` items there too.
+
+A file may match the `files` setting of two groups.
+The file then belongs to the first of the two, in the order of `buildvana.jsonc`.
+In that file, the item name of the second group has no effect.
+
+The command skips the same files and directories as it does for MSBuild files.
+It does not read a skipped file, even when the `files` setting of a group selects that file.
+
 ### `buildvana.jsonc`
 
 The command updates the schema reference of [`buildvana.jsonc`](../../03-configuration-file.md), which is its `$schema` property.
@@ -172,8 +202,8 @@ C:\work\repo\buildvana.jsonc(5,23): error BV1103: Unknown property 'updateSchedu
 
 The first warning says what the command could not take from the file.
 The command then searches for file-based apps under `.buildvana/hooks/` alone.
-It also reads no group of `dependencies.additionalPackages`.
-A Buildvana version outside those places keeps its value and is not reported.
+The command also runs as if `buildvana.jsonc` declared no [additional package group](#additional-package-groups).
+A Buildvana version left out for either reason keeps its value, and gets no line in the report.
 
 The second warning carries the diagnostics of the file, as listed in [Configuration](../04-diagnostics.md#configuration-1100-1199).
 Correct the file, because a command that reads it fails until you do.
@@ -280,7 +310,7 @@ Versions are reported in the following order:
 
 - `bv` in the tool manifest;
 - `Buildvana.Sdk` in `global.json`;
-- all Buildvana versions found in MSBuild files and file-based apps, in the order in which the search meets their files.
+- every other Buildvana version, in the order in which the search meets its containing file.
 
 A line without `->` ends with a justification, after the containing file:
 
@@ -325,7 +355,7 @@ In the run below, the target version was 2.2.99-preview:
 notice: Handing off to bv 2.2.99-preview.
 ```
 
-The `bv` at the target version then updates the other four places.
+The `bv` at the target version then updates the other five places.
 It loads `buildvana.jsonc` again, by its own rules, and prints its own warnings about that file.
 It also runs the .NET CLI on the tool manifest again, so the line of the .NET CLI appears twice.
 
