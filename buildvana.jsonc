@@ -14,10 +14,6 @@
 // No comment here holds JSON. A commented-out member is parsed by nothing,
 // so an omission worth recording gets one line of prose instead.
 //
-// buildvana.json and buildvana.jsonc are equivalent; keeping both in the
-// same directory is an error. Comments and trailing commas are accepted in
-// either, but only the .jsonc extension advertises the fact.
-//
 // Every member ends with a comma, the last one included. Adding a member
 // then touches one line, not two.
 {
