@@ -49,20 +49,14 @@ internal sealed class AdditionalGroupPinReader(
             return [];
         }
 
-        var patterns = new List<PathPatternSet>();
-        foreach (var group in groups)
-        {
-            patterns.Add(PathPatternSet.Parse([group.Files]));
-        }
-
+        var matcher = new AdditionalGroupMatcher(groups);
         var pins = new List<DependencyPin>();
         var index = new PinDeclarationIndex(home, [.. Items(groups)]);
         foreach (var relativePath in RepositoryFiles.CreateFinder(home).GetFiles())
         {
-            var groupIndex = patterns.FindIndex(pattern => pattern.Contains(relativePath));
-            if (groupIndex >= 0)
+            if (matcher.Match(relativePath) is { } match)
             {
-                await ReadFileAsync(pins, index, groups[groupIndex], patterns[groupIndex], relativePath, cancellationToken)
+                await ReadFileAsync(pins, index, match.Group, match.Files, relativePath, cancellationToken)
                     .ConfigureAwait(false);
             }
         }

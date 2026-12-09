@@ -38,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `bv dependencies update` leaves `allowPrerelease` in `global.json` alone when `bv` does not manage [the .NET SDK version](docs/05-bv/05-commands/dependencies.md#what-bv-manages).
 - When [standard output](docs/05-bv/01-command-line.md#output-streams) is redirected, `bv` does not break the lines of a report or of the help.
   Before, `bv` wrapped redirected output at 80 characters, so a script reading a report could get confused.
+- `bv self-update` updates the Buildvana versions in each file named by the `files` setting of an [additional package group](docs/05-bv/05-commands/dependencies.md#additional-package-groups), whatever the extension of the file.
+  The command leaves alone an item with the item name of a group in a file outside that group.
 
 ### Known problems introduced by this release
 
