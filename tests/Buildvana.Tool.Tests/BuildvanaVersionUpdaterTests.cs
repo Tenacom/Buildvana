@@ -374,7 +374,7 @@ internal sealed class BuildvanaVersionUpdaterTests
             </Project>
             """;
         home.WriteFile("Directory.Packages.props", content);
-        var updater = CreateUpdater(home, ConfigWithGroupItemName("packageversion"));
+        var updater = CreateUpdater(home, ConfigWithGroupItemName("packageversion", files: "Directory.Packages.props"));
 
         var versions = updater.FindVersions();
 
