@@ -356,12 +356,23 @@ The PR description tells a reviewer who is about to read the diff what the diff 
 
 Some files are instructions for the sessions, or infrastructure that the repository shares with others. A change to one of them goes on `main` directly, and no PR carries it.
 
-- The files are every file under `.claude`, and these infrastructure files: `.gitignore`, `.gitattributes`, `.editorconfig`, `.globalconfig`, `.markdownlint-cli2.jsonc`, `nuget.config`, and the `.DotSettings` files.
+- The files are every file under `.claude`, and these infrastructure files: `.gitignore`, `.gitattributes`, `.editorconfig`, `.globalconfig`, `.markdownlint-cli2.jsonc`, `nuget.config`, and the `.DotSettings` files. "Instruction files" below holds the one exception.
 - On a PR branch, make the change in the working tree and leave it unstaged. Stage every other file by name.
 - List the unstaged files in the handoff, and name them to me when the PR is open.
 - The maintainer puts the changes on `main`, usually right after the PR is open. The changes of the whole work then go together, and the first self-review finds a clean working tree.
 - On `main`, the files that are the same in every repository go in one commit, and the project-specific files in another. A file that has parts of both kinds, such as `CLAUDE.md`, may be in both commits.
 - When the PR cannot pass its checks without such a change, ask me.
+
+### Instruction files
+
+The files under `.claude/doc-instructions/` are the one exception. They are the instruction files, as "Instruction files" in `skills/docs/pages.md` defines them.
+
+An instruction file is part of the page that names it, and no other repository shares it. A change to an instruction file therefore goes in the PR, with the page.
+
+- Commit the change with the page that the file serves. When no page changes, commit it with the change that made the file wrong.
+- Do not leave the change for `main`. A page that names a new instruction file fails `lint-docs.cs` on a branch without the file.
+- The change gets no bullet in "Additional changes", and no work of its own.
+- `docs-reviewer` reads an instruction file as a rule, and does not judge it. My review before the commit is the one check of the change.
 
 ## Labels
 
