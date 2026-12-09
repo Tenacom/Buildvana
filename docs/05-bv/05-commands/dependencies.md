@@ -196,8 +196,6 @@ A selected scope with no pins says that it has none.
 A pin takes one line, `= Serilog 3.0.0 (minor)`, and a note about it takes another, indented under it.
 A version that `bv` does not manage has no `=`, and states the reason in place of the policy: `Polly [7.2.4,8.0.0) (unmanaged: version range)`.
 The report has no columns.
-At the eighty columns of a CI log, a column layout divides the width among the columns, and breaks ids and versions across lines.
-Neither is readable in halves.
 
 The command works offline.
 The MSBuild evaluation it runs for the `packages` scope is local work, with the same preconditions as building at all.

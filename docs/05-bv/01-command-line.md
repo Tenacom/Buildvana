@@ -134,6 +134,14 @@ A result stays pipeable at any verbosity:
 bv version show | some-parser
 ```
 
+When standard output is redirected, `bv` writes each line of a report whole, at any length.
+A script can therefore read a report one line at a time.
+On a CI runner, standard output goes to a log, so a report has whole lines there too.
+
+When standard output is a terminal, a line longer than the width of the terminal continues on the next line.
+
+The help goes to standard output too, and its lines follow the same two rules.
+
 The narration of `bv` and the output of `dotnet` can be told apart:
 
 ```shell
