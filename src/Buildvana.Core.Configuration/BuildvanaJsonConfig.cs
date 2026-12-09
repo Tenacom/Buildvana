@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text.Json.Serialization;
 using Buildvana.Core.Json.Schema;
-using Buildvana.Runtime;
 using JetBrains.Annotations;
 
 namespace Buildvana.Core.Configuration;
