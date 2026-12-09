@@ -12,7 +12,7 @@ x-instructions:
 The file is named `buildvana.jsonc`.
 `bv` and Buildvana SDK accept comments and trailing commas in it.
 
-The file is a home-directory marker.
+The file is a home marker.
 Home-directory discovery stops at the nearest directory that holds one, and [Location of the home directory](02-directory-structure.md#location-of-the-home-directory) lists the other markers.
 An empty JSON object, `{}`, is valid content, and marks a directory without configuring anything.
 
@@ -122,6 +122,27 @@ A setting whose member names are data, such as `dependencies.policies` and `dotn
   It states what Buildvana sets for itself, and records in one line of prose each omission that is a decision.
 - [`buildvana.next.jsonc`](https://github.com/Tenacom/Buildvana/blob/main/buildvana.next.jsonc) is the same configuration, as the _next_ version of `bv` will read it, so it may state a setting the pinned version rejects.
   The `release/post-release` hook copies it over `buildvana.jsonc`, in the same commit that moves the tool pin.
+
+## Migration from `buildvana.json`
+
+`bv` and Buildvana SDK no longer read a configuration file named `buildvana.json`:
+
+- It is not loaded as configuration.
+  Every setting then takes its [built-in default](#resolution).
+- It does not mark a [home directory](02-directory-structure.md#location-of-the-home-directory) either.
+
+Neither `bv` nor Buildvana SDK reports `buildvana.json`.
+They just ignore it.
+
+Rename the file to `buildvana.jsonc`, in the same directory:
+
+```shell
+git mv buildvana.json buildvana.jsonc
+```
+
+The content of the file needs no change.
+
+Workflows and scripts that refer to `buildvana.json` must be modified to name `buildvana.jsonc` instead.
 
 ## Migration from the `.buildvana-home` marker
 

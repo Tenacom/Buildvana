@@ -16,8 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changes to existing features
 
-- **BREAKING CHANGE**: Buildvana reads no setting from a file named `buildvana.json`, and does not take the file as a [home marker](docs/02-directory-structure.md#location-of-the-home-directory).
-  To keep the settings of a `buildvana.json` file, rename it to [`buildvana.jsonc`](docs/03-configuration-file.md#discovery).
+- **BREAKING CHANGE**: `bv` and Buildvana SDK read no setting from a file named `buildvana.json`, and do not take the file as a [home marker](docs/02-directory-structure.md#location-of-the-home-directory).
+  To keep the settings of the file, [rename it to `buildvana.jsonc`](docs/03-configuration-file.md#migration-from-buildvanajson).
 - The header of every [transitive override file](docs/05-bv/05-commands/dependencies.md#transitive-overrides) links the documentation site, and the next apply run of `bv dependencies update` rewrites the files that exist.
 - The heading of the section of each scope in the reports of `bv dependencies` names the scope, as in `=== NuGet packages (scope "packages") ===`.
 - The reports of `bv dependencies` mark the line of each pin that `bv` can move or remove, as `>` marks a pin that changes.

@@ -43,7 +43,7 @@ internal sealed class BuildvanaJsonConfigProviderTests
     }
 
     // An empty JSON object is a valid configuration; it makes a configuration file usable
-    // as a pure home-directory marker (the replacement for the retired .buildvana-home file).
+    // as a pure home marker (the replacement for the retired .buildvana-home file).
     [Test]
     public async Task Config_EmptyObject_Loads()
     {
