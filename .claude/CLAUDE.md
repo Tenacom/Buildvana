@@ -25,6 +25,7 @@ Every file under `hosts/` is portable. "Host files" in `rules/common/git-host.md
 - `agents/pr-reviewer.md` and `agents/docs-reviewer.md`: the subagents that run the two review skills, for the self-review cycles of `rules/common/workflow.md`. Nothing repo-specific in them.
 - `skills/docs/SKILL.md`: how a page under `docs/` is designed, written, and changed. Run it with `/docs`. `skills/docs/pages.md`, next to it, holds the rules that a page follows in every repository. Nothing repo-specific in either.
 - `agents/docs-writer.md`: the subagent that brings the written pages up to date, for a session that changes code. Nothing repo-specific in it.
+- `agents/prose-writer.md`: the subagent that writes the XML comments, the changelog bullets, and the documentation files outside `docs/`, for a session that changes code. It starts without `CLAUDE.md` and the rule files. Nothing repo-specific in it.
 - `agents/docs-reader.md`: the subagent that reads a page as its reader, for the acceptance test of `skills/docs/SKILL.md`. It starts without `CLAUDE.md` and the rule files. Nothing repo-specific in it.
 - `doc-layouts/`: the two layout files, `site.md` and `no-site.md`. "Layout files" in `rules/common/documentation.md` says which one a repository follows.
 - `output-styles/simple-tech.md`: the register for every kind of prose, from chat to commit messages. Select it with `/output-style`.

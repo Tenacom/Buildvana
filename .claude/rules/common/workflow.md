@@ -149,8 +149,44 @@ When I ask, create the page as a planned page, as "Planned pages" in `skills/doc
 
 ### What a code session writes itself
 
-- A change that alters no sentence of a page, such as the target of a link after a file moves.
-- Every documentation file outside `docs/`, such as a `README.md`, or a bullet of the changelog. `documentation.md` governs them, and `changelog-bullets.md` adds the rules for a bullet.
+A code session itself makes a change that alters no sentence of a page. The target of a link after a file moves is an example.
+
+The prose outside `docs/` has a writer of its own, as "Who writes the prose outside `docs/`" below says.
+
+## Who writes the prose outside `docs/`
+
+A code change needs prose outside `docs/` too. This section says who writes that prose in a code session. "Who writes a page under `docs/`" above defines the code session.
+
+The prose is of three kinds:
+
+- the XML comments of the code, which "XML comments" in `csharp-style-guide.md` governs;
+- the bullets of the changelog, which `changelog-bullets.md` governs;
+- the documentation files outside `docs/`, such as a `README.md`, which `documentation.md` governs.
+
+A code session does not write this prose itself. The subagent `prose-writer`, defined in `.claude/agents/prose-writer.md`, writes it.
+
+The reason is the context of the session. A session that has just written a member knows every step of it, and tends to put every step in the comment. The subagent starts with a clean context, and reads the rules of a text right before it writes the text.
+
+1. Start `prose-writer`. The prompt is a brief, which the paragraph below describes.
+2. Read the report of the subagent, and relay it to me whole. It names what the subagent could not verify.
+3. Check each text against the code. The subagent may state a fact that the code does not hold.
+4. Put each text in the commit of the change it describes. I review it before the commit, as step 5 of "Solving an issue" says.
+
+The brief names the texts to write: the members, the bullets, and the files. It says what each change gives a caller or a user. It does not say how the code works, and it proposes no wording. It also names the scratchpad directory of the work, for the temporary files of the subagent.
+
+Pass no `model` parameter when you start the subagent. The definition of the subagent names its model.
+
+The same steps hold in a reaction to a review. A finding about a comment, a bullet, or a file goes in the brief.
+
+A small fix is the one exception. When I ask for it, make it yourself.
+
+### An XML comment and the build
+
+An XML comment goes in the commit of its member, so it cannot wait for the end of the work.
+
+A project that generates a documentation file does not build while a public member has no comment. Write a `<summary>` of one line while you work on the code, as a draft. Start the subagent when the code of the commit is complete, and build again after it ends.
+
+The subagent replaces the draft. It takes facts from a draft, and no wording.
 
 ## Self-review cycles
 
