@@ -11,7 +11,6 @@ The examples of the page come from runs of `bv self-update` in a copy of the sam
 ## Conventions
 
 - The page does not go into fine details. The `dotnet` command lines that `bv` runs are an example.
-- A run whose output is redirected breaks a report line at column 80. The page shows such a line unbroken.
 - An example shows `C:\work\repo` in place of the directory of its run, which is a directory under the scratchpad. Nothing else of the output changes.
 - An example holds the versions that its run printed. A later run prints other versions, and the page keeps its blocks until a change of the page runs them again.
 - The handoff notice is the one exception. It shows the target version of the report example, in place of the version that its run printed. The two examples then read as one run.

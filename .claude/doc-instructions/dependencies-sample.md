@@ -12,7 +12,6 @@ This file says what the sample holds, how to run `bv` in it, and how to change i
 
 - Every report that a page of the folder shows comes from a run in the sample.
 - A page shows a block of a report whole, from its heading to its last line. It does not join lines that the report does not print together.
-- A session has no terminal, so `bv` breaks a report line at column 80. A page shows such a line unbroken.
 - The `bv` of the working tree prints its version with build metadata, such as `v2.2.106-preview.g8cc705d654`. A page shows the version without it, `v2.2.106-preview`, as a distributed `bv` prints it.
 - The prose quotes each reason that a report prints, such as "exact version match". A reader who searches a page for the words of a report then finds their explanation.
 - No page says which projects of the sample turn central package management off. The reader maintains the projects of a repository, and knows which of them do.
