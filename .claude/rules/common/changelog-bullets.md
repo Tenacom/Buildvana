@@ -62,7 +62,8 @@ A released section keeps its links without your help. When `bv release` moves th
 
 - A breaking change starts with `**BREAKING CHANGE**:`. It says what stops working for the reader, or what the reader must now do.
 - The breaking changes come first in their subsection.
-- The migration steps go in a section of the page about the feature, and the bullet links that section.
+- When a feature changes by design, the migration steps go in a section of the page about the feature, and the bullet links that section.
+  A breaking change that fixes a defect has no migration section, because the old behavior was never the design.
 
 ## A note for a whole release
 
