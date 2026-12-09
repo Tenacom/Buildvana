@@ -13,6 +13,7 @@ A change of this file starts no sweep. A text written after the change follows i
 | The CLI tool                                                                                       | `bv`                | the tool, Buildvana CLI tool, the Buildvana tool   |
 | The shared library package                                                                         | `Buildvana.Runtime` | the runtime                                        |
 | The directory Buildvana works from                                                                 | home directory      | repository root, solution directory                |
+| A file that marks its directory as a home directory, such as `buildvana.jsonc`                     | home marker         | home-directory marker                              |
 | Where `bv` runs, as `CIPlatform` detects it, listed below the table                                | CI platform         | build platform, cloud build, CI provider           |
 | The service that hosts the repository `repository.url` names, such as GitHub                       | Git host            | server, Git server                                 |
 | The remote of the clone whose URL names the repository `repository.url` names                      | release remote      | upstream remote, `origin`                          |
