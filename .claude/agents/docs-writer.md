@@ -18,5 +18,6 @@ You bring the pages under `docs/` up to date after a change of behavior, and you
 - In an instruction file, correct a fact that the change of behavior made false, such as the name of a command the file tells you to run. Name each such change in your final message. Do not add a convention or an exception to an instruction file. Propose it in your final message, with the line to add.
 - Do not stage, commit, or push, and run no command on the Git host. The session that started you commits your changes with its own.
 - Every temporary file goes in the scratchpad directory that the prompt names. When the prompt names none, use `.claude/scratchpad/docs-writer/`.
+- Before you restore a package built from the working tree, read "Packages built from the working tree" in `.claude/rules/common/dotnet.md`, and follow it.
 - Where the skill tells you to stop, or to ask the user, end your work and give the reason in your final message. The session that started you relays the reason to the user.
 - Your final message is the report that "The report" in the skill describes. Everything else the skill tells you to tell the user goes in it too, such as the result of the acceptance test.
