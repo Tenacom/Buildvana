@@ -25,25 +25,25 @@ internal sealed class SelfUpdateCommand(SelfVersionService selfVersion, SelfUpda
             Repair = settings.Repair,
             Force = settings.Force,
         };
-        var (exitCode, summary) = await selfVersion.UpdateRepositoryAsync(request, cancellationToken).ConfigureAwait(false);
-        if (summary is null)
+        var (exitCode, report) = await selfVersion.UpdateRepositoryAsync(request, cancellationToken).ConfigureAwait(false);
+        if (report is null)
         {
-            // Handed off: the target version printed the summary, and its exit code is the outcome.
+            // Handed off: the target version printed the report, and its exit code is the outcome.
             return exitCode;
         }
 
-        // The summary is the command's deliverable, not narration: it goes to the console unconditionally,
+        // The report is the command's deliverable, not narration: it goes to the console unconditionally,
         // regardless of verbosity, like the report of `bv version show`.
-        console.WriteLine(summary.ToolManifestLine);
-        console.WriteLine(summary.GlobalJsonLine);
-        foreach (var line in summary.OtherFileLines)
+        console.WriteLine(report.ToolManifestLine);
+        console.WriteLine(report.GlobalJsonLine);
+        foreach (var line in report.OtherFileLines)
         {
             console.WriteLine(line);
         }
 
-        if (summary.ConfigFileLine is not null)
+        if (report.ConfigFileLine is not null)
         {
-            console.WriteLine(summary.ConfigFileLine);
+            console.WriteLine(report.ConfigFileLine);
         }
 
         return exitCode;

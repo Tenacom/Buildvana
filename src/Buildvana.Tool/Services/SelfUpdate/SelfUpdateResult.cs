@@ -8,16 +8,16 @@ namespace Buildvana.Tool.Services.SelfUpdate;
 /// </summary>
 /// <param name="ExitCode">The exit code of the run. It is 0 when the running bv made the whole update, and the
 /// exit code of the handed-off run otherwise.</param>
-/// <param name="Summary">The summary of the update, or <see langword="null"/> when the run was handed off. A
-/// handed-off run prints its own summary.</param>
-internal sealed record SelfUpdateResult(int ExitCode, SelfUpdateSummary? Summary)
+/// <param name="Report">The report of the update, or <see langword="null"/> when the run was handed off. A
+/// handed-off run prints its own report.</param>
+internal sealed record SelfUpdateResult(int ExitCode, SelfUpdateReport? Report)
 {
     /// <summary>
     /// Creates the result of an update that the running bv made as a whole.
     /// </summary>
-    /// <param name="summary">The summary of the update.</param>
+    /// <param name="report">The report of the update.</param>
     /// <returns>The result, with 0 as its exit code.</returns>
-    public static SelfUpdateResult InPlace(SelfUpdateSummary summary) => new(0, summary);
+    public static SelfUpdateResult InPlace(SelfUpdateReport report) => new(0, report);
 
     /// <summary>
     /// Creates the result of a run that was handed off to the target version.

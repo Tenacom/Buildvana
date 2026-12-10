@@ -32,7 +32,7 @@ internal sealed class SelfUpdateHandoff
     /// entry.
     /// </summary>
     /// <remarks>
-    /// <para>The summary of the handed-off run reports that move from the value, because the run did not make
+    /// <para>The handed-off run reports that move from the value, because the run did not make
     /// the move itself.</para>
     /// </remarks>
     public const string FromEnvVar = "BV_SELF_UPDATE_FROM";

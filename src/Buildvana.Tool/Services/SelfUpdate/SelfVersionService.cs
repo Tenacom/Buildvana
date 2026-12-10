@@ -168,7 +168,7 @@ internal sealed partial class SelfVersionService
     /// When no package source has the target version, the method throws before it changes any file.</para>
     /// <para>The method leaves alone a Buildvana version that is not a literal, such as a property reference. It
     /// also leaves alone a schema reference that does not contain
-    /// <c>Tenacom/Buildvana/&lt;version&gt;/schemas/</c>. The summary says so in both cases.</para>
+    /// <c>Tenacom/Buildvana/&lt;version&gt;/schemas/</c>. The report says so in both cases.</para>
     /// <para>After the update, the method reports each problem that the running bv finds in
     /// <c>buildvana.jsonc</c> as a warning.</para>
     /// <para>When a Buildvana version of the repository is above the target version, the update would lower it.
@@ -176,13 +176,13 @@ internal sealed partial class SelfVersionService
     /// set.</para>
     /// <para>When the target version is not the version of the running bv, the method updates the tool manifest
     /// alone. The target version then makes the rest of the update, in a process of its own. The result holds
-    /// the exit code of that process and no summary, because that process prints its own.</para>
+    /// the exit code of that process and no report, because that process prints its own.</para>
     /// </remarks>
     /// <param name="request">The request of the invocation, which says how to choose the target version, and
     /// whether the update may lower a version.</param>
     /// <param name="cancellationToken">A token that, when signalled, terminates the ongoing operation.</param>
     /// <returns>A task that represents the asynchronous operation. The task result holds the exit code of the
-    /// run, and the summary of the update when the running bv made it.</returns>
+    /// run, and the report of the update when the running bv made it.</returns>
     /// <exception cref="BuildFailedException">
     /// <para>A file could not be read or written.</para>
     /// <para>- or -</para>
@@ -233,7 +233,7 @@ internal sealed partial class SelfVersionService
         var globalJsonLine = UpdateGlobalJson(sdkVersionText, sdkVersion, target);
         var otherFileLines = _versionUpdater.UpdateVersions(buildvanaVersions, target);
         var configFileLine = UpdateConfigSchemaReference(target);
-        return SelfUpdateResult.InPlace(new SelfUpdateSummary(toolManifestLine, globalJsonLine, otherFileLines, configFileLine));
+        return SelfUpdateResult.InPlace(new SelfUpdateReport(toolManifestLine, globalJsonLine, otherFileLines, configFileLine));
     }
 
     // The .NET CLI parses the version of an entry with NuGetVersion.TryParse, as ToolManifest.ReadBvEntry does.

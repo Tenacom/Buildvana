@@ -17,7 +17,7 @@ internal sealed class SelfUpdateCommandTests
     private const string OwnVersion = "2.1.41-preview";
 
     [Test]
-    public async Task ExecuteAsync_PrintsTheSummary_AndReturnsZero()
+    public async Task ExecuteAsync_PrintsTheReport_AndReturnsZero()
     {
         using var home = new TempHome();
         WriteGlobalJson(home, OwnVersion);
@@ -113,7 +113,7 @@ internal sealed class SelfUpdateCommandTests
     }
 
     // The sources list 2.1.43-preview, so a default run would hand off to it and print nothing here. The
-    // summary of an in-place update is the observable proof that --to reached the service.
+    // report of an in-place update is the observable proof that --to reached the service.
     [Test]
     public async Task ExecuteAsync_ForwardsToVersionToTheUpdate()
     {
@@ -149,7 +149,7 @@ internal sealed class SelfUpdateCommandTests
         await Assert.That(runner.Runs.Count).IsEqualTo(0);
     }
 
-    // The summary belongs to the run that updated the files: a handed-off run prints nothing of its own, and
+    // The report belongs to the run that updated the files: a handed-off run prints nothing of its own, and
     // the exit code is the child's.
     [Test]
     public async Task ExecuteAsync_WhenHandedOff_PrintsNothing_AndReturnsTheChildExitCode()

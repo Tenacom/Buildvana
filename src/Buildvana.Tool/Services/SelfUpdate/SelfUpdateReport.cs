@@ -6,7 +6,7 @@ using System.Collections.Generic;
 namespace Buildvana.Tool.Services.SelfUpdate;
 
 /// <summary>
-/// Represents the summary of an update that <see cref="SelfVersionService.UpdateRepositoryAsync"/> made, as the
+/// Represents the report of an update that <see cref="SelfVersionService.UpdateRepositoryAsync"/> made, as the
 /// lines that <c>bv self-update</c> prints.
 /// </summary>
 /// <remarks>
@@ -19,7 +19,7 @@ namespace Buildvana.Tool.Services.SelfUpdate;
 /// found every version. The list is empty when no such file states a Buildvana version.</param>
 /// <param name="ConfigFileLine">The line about the schema reference of <c>buildvana.jsonc</c>, or
 /// <see langword="null"/> when the repository has no <c>buildvana.jsonc</c>.</param>
-internal sealed record SelfUpdateSummary(
+internal sealed record SelfUpdateReport(
     string ToolManifestLine,
     string GlobalJsonLine,
     IReadOnlyList<string> OtherFileLines,
