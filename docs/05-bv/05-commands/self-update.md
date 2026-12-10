@@ -2,7 +2,7 @@
 title: Self-update
 description: "Lists what bv self-update updates, how it picks the target version, what it reports, and its options and exit codes."
 x-type: reference
-x-reader: "A developer who maintains a repository built with Buildvana. The reader moves the repository to a new version of Buildvana, and repairs it when its Buildvana versions disagree. The reader knows NuGet, central package management, `global.json`, the tool manifest, and the home directory of a repository built with Buildvana."
+x-reader: "A developer who maintains a repository built with Buildvana. The reader moves the repository to a new version of Buildvana, and repairs it when its Buildvana versions disagree. The reader knows NuGet, central package management, `global.json`, and the tool manifest. The reader also knows the basics of Buildvana: the home directory, `Common.props` and `Common.targets`, `buildvana.jsonc`, and the build pipeline of `bv`."
 x-questions:
   - "What does `bv self-update` change in my repository?"
   - "What does the command report?"
@@ -122,7 +122,8 @@ It therefore updates an item whatever a `Condition` says.
 
 A `Version` that is not one literal version stays as it is, and [the report](#the-report) says `left alone`.
 Examples are a property reference (`$(BuildvanaVersion)`), a version range (`[2.0.0,3.0.0)`), and a floating version (`2.*`).
-The command treats an exact match (`[2.2.6]`) as a range, as NuGet does.
+The command treats an exact match (`[2.2.6]`) as a range, as NuGet does.  
+`bv dependencies` leaves such versions alone too, and [its documentation](dependencies/01-pins-scopes-policies.md#unmanaged-versions) says why.
 
 The command does not read the following, and reports nothing about them:
 

@@ -30,8 +30,9 @@ Let's see what all the terms above mean, using the [MyProduct sample repository]
 
 ## Pins
 
-**A _pin_ is a single version of a dependency, written out literally.**
-We're going to break this down in a moment.
+**A _pin_ is a single version of a dependency, written out literally.**  
+That is the plainest way to write a version: one version number, typed as it is, right where the file names the dependency.
+In `<PackageVersion Include="Serilog" Version="3.0.1" />`, for example, 3.0.1 is a pin.
 
 `bv dependencies show` (or `bv deps show`, or even just `bv deps`) lists the pins of a repository.
 Let's run it in the sample repository:
@@ -79,48 +80,38 @@ Buildvana CLI tool v2.2.106-preview
 
 Every line that starts with `=` is a pin, with its update policy in parentheses (more on that later).
 
+In the sample, `MyApp` and `MyTool` turn central package management off, so their project files state versions of their own.
 The report groups pins by containing file, and gives each pin a line of its own:
 
 - Spectre.Console has two pins, in `MyApp.csproj` and in `MyTool.csproj`;
 - Humanizer.Core has one, in `Directory.Packages.props`, however many projects reference it;
-- Microsoft.Extensions.Logging has two pins in `MyApp.csproj` alone, one per target framework.
+- Microsoft.Extensions.Logging has two pins in `MyApp.csproj` alone, because the project states one version for each of its two target frameworks.
 
 ### Unmanaged versions
-
-<!--
-TODO: say why `bv` leaves alone a version that is not one literal version.
-The explanation may go in this section, or in another page about `bv dependencies`.
-Once it is written, `self-update.md` links it where it says `left alone`.
-The points to make:
-- A version range and an exact version match usually have a reason in the code that uses the package.
-  For example, the code still has to adapt to a new major version.
-  That reason is not `bv`'s to discuss, much less to disrupt.
-- An MSBuild property or expression, an item with `Update`, and anything that is not a normal `Include` show that the user maintains the MSBuild files by hand, as code.
-  `bv` does not reverse-engineer MSBuild logic to change them.
-- The sum: maximum freedom for advanced MSBuild users, and maximum ease of use for everybody else.
-  A user manages some dependencies in any way, and leaves the others to `bv`.
--->
 
 An _unmanaged version_ is a version `bv dependencies` will not touch: a non-pin, in other words.
 The report lists it without the `=`, and gives the reason in place of the update policy.
 
-A version can be unmanaged for the following reasons:
+A pin is the plainest way to write a version.
+**Whenever a version is written in any other way, `bv` assumes you had a reason, and leaves it alone.**  
+The reason may lie in the code that uses the package, or in the logic of your MSBuild files: either way, it is not `bv`'s to question.
+So you are free to manage some dependencies your own way, and to hand all the others to `bv`.
 
-- A version range (`[7.2.4,8.0.0)`) and a floating version (`13.*`) are unmanaged because they are not single versions.
-- A version held in an MSBuild property or expression (`Version="$(FluentValidationVersion)"`) is unmanaged because it is not a literal.
-  The report shows the value of the property as computed by MSBuild (`11.9.0`).
+Some unmanaged versions state a choice of yours about which versions to accept:
 
-A version of unknown origin is unmanaged too: `bv` cannot find the text that sets it, and so has nothing to rewrite.
-The usual cause is an item with an `Update` attribute, which sets the version of a package referenced by another item.
+- a version range (`[7.2.4,8.0.0)`) accepts some versions and rejects the rest, for instance because your code is not ready for the next major version;
+- an exact version match (`[13.0.3]`) is a range of one version, [as NuGet defines it](https://learn.microsoft.com/en-us/nuget/concepts/package-versioning#version-ranges): the brackets say "this version and no other";
+- a floating version (`13.*`) makes NuGet pick the latest matching version at every restore, so NuGet already keeps it up to date;
+- a `VersionOverride` makes one project depart from the version in `Directory.Packages.props`, which can still be a pin, as Serilog 3.0.1 is in the sample.
+
+The other unmanaged versions show that you maintain your MSBuild files by hand, as code, and `bv` will not try to work out your logic in order to change it.  
+A version held in a property (`Version="$(FluentValidationVersion)"`), or in any other MSBuild expression, is "not a literal".
+The report shows the value that MSBuild computes for it (`11.9.0`).
+
+A version of unknown origin is the last case: `bv` cannot find the text that sets it, and so has nothing to rewrite.
+The usual cause is an item with an `Update` attribute, which sets the version of a package referenced by another item.  
 In the sample, `MyTool.csproj` references CommandLineParser without a version, and the [`Common.targets`](../../../02-directory-structure.md#commonprops-and-commontargets) next to `Directory.Packages.props` holds `<PackageReference Update="CommandLineParser" Version="2.8.0" />`.
 The report lists 2.8.0 under `MyTool.csproj`, the file with the reference, whichever file holds the `Update` item.
-
-Additionally, `bv` will take the following as your decisions and not manage the versions involved:
-
-- a version in brackets (`[13.0.3]`), or "exact version match" as [NuGet defines it](https://learn.microsoft.com/en-us/nuget/concepts/package-versioning#version-ranges), which tells NuGet to accept that version and no other;
-- a `VersionOverride`, which makes one project depart from the version in `Directory.Packages.props`.
-
-The version overridden by a `VersionOverride` can still be a pin, as Serilog 3.0.1 is in the sample.
 
 ### The Buildvana family
 
@@ -214,7 +205,8 @@ If you edit the Serilog version in `Directory.Packages.props` to 4.0.0, `minor` 
 
 ### Which policy a pin gets
 
-Every pin has an update policy, whether stated explicitly or taken from a default.
+<!-- TODO: "on the pin itself" below should be a link to the explanation of the UpdatePolicy metadata in `./03-configuration.md`. -->
+Every pin has an update policy, whether stated explicitly, [in configuration](../../../03-configuration-file.md#settings) or on the pin itself, or taken from a default.
 Each scope has a default: `major` for `netsdk`, and `minor` for the other three.
 That is why most pins of the two reports above say `(minor)`.
 
@@ -241,8 +233,9 @@ You never have to work out which one wins, though.
 The choices stay with you:
 
 - you can decide which scopes `bv` manages;
-- you can explicitly assign policies to whole scopes, groups (globs) of packages, or single packages;
-- you can always change a version manually, and `bv` will re-evaluate its policy from there, for example when the sample code is ready for version 3 of Humanizer.Core;
+- you can explicitly assign policies to whole scopes, groups (globs) of packages, or single pins;
+- you can keep a dependency to yourself, by setting its update policy to `disable` or writing its version as an [unmanaged version](#unmanaged-versions);
+- you can always change a version manually, and the policy of the pin will measure from the new version, for example when the sample code is ready for version 3 of Humanizer.Core;
 - plus, of course, `bv` will move nothing until you run `bv dependencies update`.
 
 These topics are covered in more detail by [Configuration](03-configuration.md) and [Updating dependencies](02-updates.md).
