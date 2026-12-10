@@ -35,7 +35,7 @@ internal sealed class DependencyScopeSelectionTests
         await Assert.That(scopes).IsEquivalentTo([DependencyScope.NetSdk]);
     }
 
-    // Without an argument the stated version is the baseline's, so it must not reach another scope's pins.
+    // With no argument, the stated version is for the .NET SDK baseline alone.
     [Test]
     public async Task Narrow_WithAVersionAndAnotherScopeSelected_IsRefused()
     {
@@ -88,8 +88,8 @@ internal sealed class DependencyScopeSelectionTests
         await Assert.That(selected).IsEquivalentTo([DependencyScope.NetSdk, DependencyScope.Sdks, DependencyScope.Packages]);
     }
 
-    // A flag restricts a selection; it does not create one. Asking for a scope the configuration file
-    // disables would otherwise read as a scope with nothing in it.
+    // A flag does not enable a scope disabled in buildvana.jsonc.
+    // The warning tells a disabled scope from a scope with no version declaration.
     [Test]
     public async Task Resolve_NamingADisabledScope_WarnsAndLeavesItOut()
     {
@@ -100,7 +100,7 @@ internal sealed class DependencyScopeSelectionTests
         await Assert.That(reporter.Messages.Single().Message).Contains("tools");
     }
 
-    // Asking for a disabled scope not to be managed states what is already the case.
+    // Excluding a scope disabled in buildvana.jsonc needs no warning.
     [Test]
     public async Task Resolve_ExcludingADisabledScope_SaysNothing()
     {

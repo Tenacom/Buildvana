@@ -12,31 +12,24 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Decides which scopes an invocation manages, out of what the configuration file manages and what the
-/// command line asks for.
+/// Selects the scopes of an invocation of <c>bv dependencies</c>, from <c>buildvana.jsonc</c> and the command line.
 /// </summary>
-/// <remarks>
-/// <para>Configuration decides first: a scope whose policy is <c>disable</c> is not managed, and no flag
-/// brings it back. The command line then restricts what is left, through one of two families of flags:
-/// <c>--netsdk</c> and its siblings name the scopes to manage, <c>--no-netsdk</c> and its siblings name the
-/// scopes to leave out.</para>
-/// <para>The two families do not mix. Asking for one scope and against another in the same invocation
-/// states a selection twice, and the two statements can disagree, so it is a usage error rather than a
-/// question of precedence.</para>
-/// <para>An invocation may well be left with nothing to manage. That is not an error either: the report
-/// says what it found, which is nothing.</para>
-/// </remarks>
 internal static class DependencyScopeSelection
 {
     /// <summary>
-    /// Resolves the scopes an invocation manages.
+    /// Selects the scopes to manage.
     /// </summary>
-    /// <param name="included">The scopes the command line names to manage.</param>
-    /// <param name="excluded">The scopes the command line names to leave out.</param>
-    /// <param name="config">The resolved dependency configuration.</param>
-    /// <param name="reporter">The reporter to warn through.</param>
-    /// <returns>The scopes to manage.</returns>
-    /// <exception cref="BuildFailedException">The command line mixes the two families of flags.</exception>
+    /// <param name="included">The scopes named by the options that select scopes, such as <c>--netsdk</c>.</param>
+    /// <param name="excluded">The scopes named by the options that leave scopes out, such as <c>--no-netsdk</c>.</param>
+    /// <param name="config">The dependency configuration of <c>buildvana.jsonc</c>.</param>
+    /// <param name="reporter">The reporter for warnings.</param>
+    /// <returns>The scopes to manage. The set may be empty.</returns>
+    /// <exception cref="BuildFailedException">Both <paramref name="included"/> and <paramref name="excluded"/> hold
+    /// a scope.</exception>
+    /// <remarks>
+    /// <para>A scope whose policy in <c>buildvana.jsonc</c> is <c>disable</c> is never selected. An option that
+    /// selects such a scope gives a warning.</para>
+    /// </remarks>
     public static IReadOnlySet<DependencyScope> Resolve(
         IReadOnlyList<DependencyScope> included,
         IReadOnlyList<DependencyScope> excluded,
@@ -62,8 +55,7 @@ internal static class DependencyScopeSelection
 
         foreach (var scope in excluded)
         {
-            // A scope configuration already disables is one nothing was going to manage: asking for it not
-            // to be managed states what is already the case, and needs no warning.
+            // Excluding a scope disabled in buildvana.jsonc needs no warning.
             _ = managed.Remove(scope);
         }
 
@@ -71,18 +63,19 @@ internal static class DependencyScopeSelection
     }
 
     /// <summary>
-    /// Narrows a selection to what the arguments of an update run allow.
+    /// Narrows a selection of scopes to the arguments of <c>bv dependencies update</c>.
     /// </summary>
-    /// <param name="selected">The scopes the invocation selected.</param>
-    /// <param name="namesPackages">Whether an argument names the pins the run is about.</param>
-    /// <param name="statesVersion">Whether the command line states a version with <c>--to</c>.</param>
-    /// <returns>The scopes to manage.</returns>
-    /// <exception cref="BuildFailedException">A version is stated for the .NET SDK baseline while another
-    /// scope is selected.</exception>
+    /// <param name="selected">The selected scopes.</param>
+    /// <param name="namesPackages"><see langword="true"/> if the command line names package ids; otherwise,
+    /// <see langword="false"/>.</param>
+    /// <param name="statesVersion"><see langword="true"/> if the command line states a version with <c>--to</c>;
+    /// otherwise, <see langword="false"/>.</param>
+    /// <returns><paramref name="selected"/> without the <c>netsdk</c> scope, if <paramref name="namesPackages"/> is
+    /// <see langword="true"/>; otherwise, <paramref name="selected"/>.</returns>
+    /// <exception cref="BuildFailedException">The command line states a version and names no package id, and
+    /// <paramref name="selected"/> is not the <c>netsdk</c> scope alone.</exception>
     /// <remarks>
-    /// <para>An argument names package ids, and the .NET SDK has none, so a run that names pins leaves the
-    /// baseline alone. Stating a version without naming a pin goes the other way: the version is the
-    /// baseline's, and it is an edit of that scope alone.</para>
+    /// <para>With no package id, a stated version is for the .NET SDK baseline.</para>
     /// </remarks>
     public static IReadOnlySet<DependencyScope> Narrow(IReadOnlySet<DependencyScope> selected, bool namesPackages, bool statesVersion)
     {
@@ -126,9 +119,8 @@ internal static class DependencyScopeSelection
         }
     }
 
-    // Asking for a scope the configuration file disables states two things that disagree, and the file is
-    // the one that means it: the flag restricts a selection, it does not create one. The warning says so,
-    // because a silent no-op would read as a scope with nothing in it.
+    // A flag does not enable a scope disabled in buildvana.jsonc.
+    // The warning tells a disabled scope from a scope with no version declaration.
     private static HashSet<DependencyScope> ApplyIncluded(
         IReadOnlyList<DependencyScope> included,
         HashSet<DependencyScope> managed,

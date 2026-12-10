@@ -4,11 +4,11 @@
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// One kind of dependency <c>bv dependencies</c> manages, together with the files that record it.
+/// Specifies the kinds of dependency managed by <c>bv dependencies</c>.
 /// </summary>
 internal enum DependencyScope
 {
-    /// <summary>The .NET SDK version, in the <c>sdk</c> section of <c>global.json</c>.</summary>
+    /// <summary>The .NET SDK, in the <c>sdk</c> section of <c>global.json</c>.</summary>
     NetSdk,
 
     /// <summary>
@@ -17,11 +17,11 @@ internal enum DependencyScope
     /// </summary>
     Sdks,
 
-    /// <summary>The .NET local tools, in the tool manifest.</summary>
+    /// <summary>The .NET local tools, in the tool manifests.</summary>
     Tools,
 
     /// <summary>
-    /// The NuGet package pins: the ones MSBuild evaluates, the ones an additional group declares, and the
+    /// The NuGet packages, in the MSBuild files of the solution and of the additional package groups, and in the
     /// <c>#:package</c> directives of file-based apps.
     /// </summary>
     Packages,

@@ -4,22 +4,19 @@
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// What an update policy answered for one pin.
+/// Specifies the outcome of the selection of a target version by <see cref="UpdatePolicyEngine"/>.
 /// </summary>
 internal enum TargetSelectionOutcome
 {
-    /// <summary>
-    /// The policy is <c>disable</c>, so no target was resolved. The latest-version members of
-    /// <see cref="TargetSelection"/> still report whatever candidates the caller supplied.
-    /// </summary>
+    /// <summary>The update policy is <c>disable</c>, and the selection has no target version.</summary>
     Disabled,
 
-    /// <summary>The pin already sits at the best version its policy allows.</summary>
+    /// <summary>The pin is already at the best version allowed by the update policy.</summary>
     UpToDate,
 
-    /// <summary>The policy allows a version above the pin: <see cref="TargetSelection.Target"/> names it.</summary>
+    /// <summary>The update policy allows a version above the pin, and <see cref="TargetSelection.Target"/> holds it.</summary>
     Update,
 
-    /// <summary>The policy allows no version at or above the pin, so the pin does not move.</summary>
+    /// <summary>The update policy allows no candidate at or above the pin, so the pin keeps its version.</summary>
     Held,
 }

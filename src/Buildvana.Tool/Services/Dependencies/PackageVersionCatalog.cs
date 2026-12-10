@@ -8,40 +8,37 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// What the configured package sources know about one package id: the versions they list, and the versions
-/// they know and have delisted.
+/// Represents the versions of a package in the package sources.
 /// </summary>
 /// <remarks>
-/// <para>Only a listed version is a candidate for an update. A delisted version is often a vulnerable one, so
-/// moving a pin onto one would be perverse, while a pin already stating one is a finding of its own.</para>
-/// <para>Versions compare by precedence, not by text, so a pin reading <c>13.0</c> is found among sources
-/// listing <c>13.0.0</c>.</para>
-/// <para>Both lists are ordered by precedence, lowest first, and hold no version twice. A version one source
-/// lists and another has delisted counts as listed: a restore would accept it.</para>
+/// <para><see cref="Knows"/> and <see cref="IsListed"/> compare versions by precedence. For example,
+/// <c>13.0</c> finds <c>13.0.0</c>.</para>
 /// </remarks>
 internal sealed record PackageVersionCatalog
 {
-    /// <summary>Gets the catalog of a package id no configured source knows.</summary>
+    /// <summary>Gets a catalog with no version.</summary>
     public static PackageVersionCatalog Empty { get; } = new() { Listed = [], Unlisted = [] };
 
-    /// <summary>Gets the versions the sources list.</summary>
+    /// <summary>Gets the listed versions.</summary>
     public required IReadOnlyList<NuGetVersion> Listed { get; init; }
 
-    /// <summary>Gets the versions the sources know and have delisted.</summary>
+    /// <summary>Gets the delisted versions.</summary>
     public required IReadOnlyList<NuGetVersion> Unlisted { get; init; }
 
     /// <summary>
-    /// Tells whether any configured source knows the version, listed or delisted.
+    /// Determines whether a version is listed or delisted.
     /// </summary>
-    /// <param name="version">The version to look for.</param>
-    /// <returns><see langword="true"/> if a source knows the version; otherwise, <see langword="false"/>.</returns>
+    /// <param name="version">The version.</param>
+    /// <returns><see langword="true"/> if <paramref name="version"/> is listed or delisted; otherwise,
+    /// <see langword="false"/>.</returns>
     public bool Knows(NuGetVersion version) => IsListed(version) || Contains(Unlisted, version);
 
     /// <summary>
-    /// Tells whether the sources list the version.
+    /// Determines whether a version is listed.
     /// </summary>
-    /// <param name="version">The version to look for.</param>
-    /// <returns><see langword="true"/> if a source lists the version; otherwise, <see langword="false"/>.</returns>
+    /// <param name="version">The version.</param>
+    /// <returns><see langword="true"/> if <paramref name="version"/> is listed; otherwise,
+    /// <see langword="false"/>.</returns>
     public bool IsListed(NuGetVersion version) => Contains(Listed, version);
 
     private static bool Contains(IReadOnlyList<NuGetVersion> versions, NuGetVersion version)

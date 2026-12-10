@@ -4,36 +4,28 @@
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// What a run made of one pin.
+/// Specifies the outcome of the resolution of a version declaration.
 /// </summary>
 /// <remarks>
-/// <para>A check run and an apply run reach the same state for the same pin. The two differ in what happens
-/// next, not in what was decided.</para>
+/// <para>A check run and an apply run give the same state for the same version declaration.</para>
 /// </remarks>
 internal enum VersionResolutionState
 {
-    /// <summary>The pin is at the version its policy would take it to.</summary>
+    /// <summary>The pin is already at the version selected for it.</summary>
     UpToDate,
 
-    /// <summary>The pin moved to its target, or would in a check run.</summary>
+    /// <summary>The pin has a target version, which an apply run writes.</summary>
     Updated,
 
-    /// <summary>The effective policy is <c>disable</c>, so nothing was resolved.</summary>
+    /// <summary>The effective policy is <c>disable</c>, and the run resolved no version.</summary>
     Disabled,
 
-    /// <summary>
-    /// <c>bv</c> does not manage the version of the pin, so nothing was resolved. <see cref="VersionManagement"/>
-    /// lists the reasons.
-    /// </summary>
+    /// <summary>The version declaration is an unmanaged version, and the run resolved no version.</summary>
     Unmanaged,
 
-    /// <summary>The invocation did not resolve the pin.</summary>
+    /// <summary>The run did not resolve the version declaration.</summary>
     Skipped,
 
-    /// <summary>
-    /// Resolution found no version the policy allows: a prerelease pin under a policy that takes only stable
-    /// versions with no stable release at or above it, a delisted pin with nothing listed above it, or a
-    /// short-term support .NET SDK pin under the <c>lts</c> policy.
-    /// </summary>
+    /// <summary>The effective policy allows no available version at or above the pin, so the pin keeps its version.</summary>
     Held,
 }

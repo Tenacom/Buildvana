@@ -161,8 +161,8 @@ internal sealed class UpdatePolicyEngineTests
         await Assert.That(selection.Target).IsNull();
     }
 
-    // The same scenario with the prerelease suffix. The higher prerelease was always inside the exact window;
-    // the stable-only filter is what held it back.
+    // The same case with the prerelease suffix.
+    // The stable-only filter, and not the window, holds back the higher prerelease in the case above.
     [Test]
     public async Task SelectPackage_WithPrereleasePinAndPrereleaseAllowed_TakesTheHigherPrerelease()
     {
@@ -172,7 +172,7 @@ internal sealed class UpdatePolicyEngineTests
         await Assert.That(selection.Target?.ToNormalizedString()).IsEqualTo("1.2.0-preview.2");
     }
 
-    // The shape of an unlisted pin: the sources know nothing at or above it, and it is not a downgrade.
+    // A delisted pin with no listed version above it does not move down.
     [Test]
     public async Task SelectPackage_WithNothingAtOrAboveThePin_Holds()
     {
@@ -234,8 +234,7 @@ internal sealed class UpdatePolicyEngineTests
         await Assert.That(selection.LatestPreview).IsNull();
     }
 
-    // No parse produces an undefined kind, but a constructor or a with expression can. The policy's ToString
-    // remarks promise that a pin carrying one does not move; this is the test that keeps the promise honest.
+    // A constructor or a with expression can produce an undefined kind, and a pin with one does not move.
     [Test]
     public async Task SelectPackage_WithUndefinedKind_Holds()
     {
@@ -339,7 +338,7 @@ internal sealed class UpdatePolicyEngineTests
         await Assert.That(selection.LatestStable?.ToNormalizedString()).IsEqualTo("13.0.100");
     }
 
-    // An STS pin above the latest LTS has no candidate: nothing to do, and no warning of its own.
+    // A short-term support pin above the latest long-term support release has no candidate.
     [Test]
     public async Task SelectNetSdk_WithLtsPolicyAndShortTermSupportPin_Holds()
     {
@@ -367,7 +366,7 @@ internal sealed class UpdatePolicyEngineTests
         await Assert.That(selection.LatestPreview).IsNull();
     }
 
-    // Same for the .NET SDK overload: its policy makes the same promise, kept by the same kind of switch arm.
+    // The same case for the .NET SDK overload.
     [Test]
     public async Task SelectNetSdk_WithUndefinedKind_Holds()
     {

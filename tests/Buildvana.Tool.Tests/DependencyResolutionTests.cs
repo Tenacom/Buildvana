@@ -8,8 +8,8 @@ internal sealed class DependencyResolutionTests
 {
     private const string CentralPinFileName = "Directory.Packages.props";
 
-    // A prune run resolves nothing and still answers for every pin, so that a hook deriving state from one
-    // particular pin is told about that pin in every run.
+    // A prune run resolves nothing, and its resolution still holds every version declaration.
+    // A hook that reads one version declaration then finds it in every run.
     [Test]
     public async Task Skipping_StatesEveryDeclarationOfEveryScopeAsSkipped()
     {
@@ -22,8 +22,8 @@ internal sealed class DependencyResolutionTests
         await Assert.That(resolutions.Select(static resolution => resolution.State).Distinct()).IsEquivalentTo([VersionResolutionState.Skipped]);
     }
 
-    // The args state the repository as the run leaves it, and a removed pin is one the repository no longer
-    // states. The other scopes hold pins no prune can remove, so they answer in full.
+    // The resolution describes the repository after the run, without the removed version declarations.
+    // A prune run removes nothing from the other scopes.
     [Test]
     public async Task Skipping_LeavesOutTheDeclarationsTheRunRemoved()
     {
@@ -67,7 +67,7 @@ internal sealed class DependencyResolutionTests
         await Assert.That(resolution.HasPendingWork).IsFalse();
     }
 
-    // A hook reads the policy governing a pin whatever the run made of the pin itself.
+    // A hook reads the policy of each version declaration, whatever its state.
     [Test]
     public async Task Skipping_StatesThePolicyGoverningEachDeclaration()
     {

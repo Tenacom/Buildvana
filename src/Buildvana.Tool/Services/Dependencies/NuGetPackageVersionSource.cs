@@ -19,14 +19,12 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Asks the repository's package sources what they know about a package id, through the same client
-/// libraries a restore uses.
+/// Reads the versions of packages from the package sources of the repository, with the NuGet client libraries.
 /// </summary>
 /// <remarks>
-/// <para>An id is looked up once per run and the answer kept: the same package is commonly pinned in several
-/// files, and each of those pins asks the same question.</para>
-/// <para>A source that cannot answer stops the run. A resolution against the sources that happened to reply
-/// could only be wrong in silence, and reporting a pin as up to date is a claim, not a guess.</para>
+/// <para>An instance asks the package sources once per package id, and keeps the answer.</para>
+/// <para>The lists of a <see cref="PackageVersionCatalog"/> are in ascending order of precedence, with no
+/// version twice. A version listed by one source and delisted by another is listed.</para>
 /// </remarks>
 internal sealed class NuGetPackageVersionSource : IPackageVersionSource, IDisposable
 {
@@ -40,8 +38,8 @@ internal sealed class NuGetPackageVersionSource : IPackageVersionSource, IDispos
     /// <summary>
     /// Initializes a new instance of the <see cref="NuGetPackageVersionSource"/> class.
     /// </summary>
-    /// <param name="catalog">The sources to ask.</param>
-    /// <param name="reporter">The reporter carrying what the client libraries have to say.</param>
+    /// <param name="catalog">The package sources to read.</param>
+    /// <param name="reporter">The reporter for the messages of the NuGet client libraries.</param>
     public NuGetPackageVersionSource(PackageSourceCatalog catalog, IReporter reporter)
     {
         Guard.IsNotNull(catalog);
@@ -49,8 +47,8 @@ internal sealed class NuGetPackageVersionSource : IPackageVersionSource, IDispos
         _catalog = catalog;
         _logger = new NuGetReporterLogger(reporter);
 
-        // Versions are looked up once per run, so the round trip is worth its cost: an answer served from
-        // the HTTP cache could report a pin as up to date hours after it stopped being so.
+        // An answer from the HTTP cache could miss the latest versions.
+        // The run asks once per package id, so a request to the source costs little.
         _cacheContext = new SourceCacheContext { NoCache = true };
     }
 
@@ -112,8 +110,7 @@ internal sealed class NuGetPackageVersionSource : IPackageVersionSource, IDispos
         }
         catch (Exception exception) when (exception is NuGetProtocolException || exception.IsIORelatedException)
         {
-            // A source that cannot be reached fails the same way whether the client libraries name the
-            // failure or the environment raises it: an unreadable cache directory is code 1, not a stack trace.
+            // An I/O failure, such as an unreadable cache directory, fails the run like a protocol failure.
             throw new BuildFailedException(
                 $"Package source '{source.Name}' could not be asked about {packageId}: {exception.Message}",
                 exception);
@@ -122,9 +119,8 @@ internal sealed class NuGetPackageVersionSource : IPackageVersionSource, IDispos
 
     private SourceRepository GetRepository(PackageSource source)
     {
-        // An authenticated source is reached with whatever credential providers the machine has, and never
-        // by asking: a command that stopped for a prompt would hang a CI run instead of failing it. The
-        // plumbing is process-wide state, so it is set up when a source that could need it first turns up.
+        // The credential providers run non-interactively, because a prompt would stop a CI run.
+        // The credential service is process-wide state, so it is set up once, for the first HTTP source.
         if (source.IsHttp && !_credentialsReady)
         {
             DefaultCredentialServiceUtility.SetupDefaultCredentialService(_logger, nonInteractive: true);

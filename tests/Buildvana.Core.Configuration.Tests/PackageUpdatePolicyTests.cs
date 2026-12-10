@@ -21,7 +21,7 @@ internal sealed class PackageUpdatePolicyTests
         await Assert.That(policy.AllowPrerelease).IsFalse();
     }
 
-    // The suffix parses on every kind, disable included; what an update makes of it is another matter.
+    // The suffix parses on every kind, disable included.
     [Test]
     [Arguments("disable-", PackageUpdatePolicyKind.Disable)]
     [Arguments("exact-", PackageUpdatePolicyKind.Exact)]

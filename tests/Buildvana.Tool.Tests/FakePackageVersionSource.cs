@@ -5,25 +5,25 @@ using Buildvana.Tool.Services.Dependencies;
 using NuGet.Versioning;
 
 /// <summary>
-/// A package version source scripted with what each id's sources know, recording what was asked of it.
+/// Provides scripted package versions, and records the package ids asked about.
 /// </summary>
 internal sealed class FakePackageVersionSource : IPackageVersionSource
 {
     private readonly Dictionary<string, PackageVersionCatalog> _catalogs = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Gets the names of the configured sources.</summary>
+    /// <summary>Gets the names of the package sources.</summary>
     public IReadOnlyList<string> Sources { get; init; } = ["local"];
 
-    /// <summary>Gets the ids that were asked about, in order.</summary>
+    /// <summary>Gets the package ids asked about, in order.</summary>
     public List<string> Asked { get; } = [];
 
     /// <summary>
-    /// Scripts what the sources know about an id.
+    /// Sets the versions of a package.
     /// </summary>
     /// <param name="id">The package id.</param>
-    /// <param name="listed">The versions the sources list.</param>
-    /// <param name="unlisted">The versions the sources know and have delisted.</param>
-    /// <returns>This instance, for chaining.</returns>
+    /// <param name="listed">The listed versions.</param>
+    /// <param name="unlisted">The delisted versions, or <see langword="null"/> for none.</param>
+    /// <returns>This instance.</returns>
     public FakePackageVersionSource Knows(string id, string[] listed, string[]? unlisted = null)
     {
         _catalogs[id] = new PackageVersionCatalog {

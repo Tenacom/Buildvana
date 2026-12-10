@@ -6,9 +6,8 @@ using Buildvana.Core.Testing;
 using Buildvana.Tool.Services.Dependencies;
 using NuGet.Versioning;
 
-// The source under test talks to a folder feed, which NuGet reads through the same client libraries it reads
-// a server with. What a folder cannot express — a delisted version, a source that refuses to answer — is not
-// tested here: the catalog's own tests cover the shape of the answer.
+// The tests use a folder feed, which NuGet reads through the same client libraries as a server.
+// A folder feed has no delisted version, and always answers, so these tests cover neither case.
 internal sealed class NuGetPackageVersionSourceTests
 {
     private const string ConfigFileName = "nuget.config";

@@ -6,12 +6,9 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// A candidate .NET SDK release, as <see cref="UpdatePolicyEngine"/> needs to see it.
+/// Represents a .NET SDK version of the .NET release index.
 /// </summary>
-/// <param name="Version">The SDK version.</param>
-/// <param name="IsLts"><see langword="true"/> if the release belongs to a long-term support channel.</param>
-/// <remarks>
-/// <para>Whether a release is long-term support comes from the release type of its channel in the .NET
-/// release index.</para>
-/// </remarks>
+/// <param name="Version">The .NET SDK version.</param>
+/// <param name="IsLts"><see langword="true"/> if the release belongs to a long-term support channel; otherwise,
+/// <see langword="false"/>.</param>
 internal sealed record NetSdkRelease(NuGetVersion Version, bool IsLts);

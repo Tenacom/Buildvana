@@ -9,18 +9,17 @@ using JetBrains.Annotations;
 namespace Buildvana.Core.Configuration;
 
 /// <summary>
-/// Models one member of the <c>dependencies.policies</c> object: a pattern over package ids, written as the
-/// member name, and the policy governing every pin whose id it matches, written as the member value.
+/// Models a member of the <c>dependencies.policies</c> object, which binds a package id pattern to an update policy.
 /// </summary>
 [JsonKeyedObject(nameof(Pattern), nameof(Policy))]
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record UpdatePolicyRuleJsonConfig
 {
-    /// <summary>Gets the pattern, which is the member name.</summary>
+    /// <summary>Gets the package id pattern, which is the member name.</summary>
     [JsonSchemaExample("\"Some.Package.*\"")]
     public required string Pattern { get; init; }
 
-    /// <summary>Gets the policy, which is the member value.</summary>
+    /// <summary>Gets the policy string, which is the member value.</summary>
     [JsonAllowedValues(UpdatePolicySyntax.PackagePolicyValues)]
     [JsonSchemaExample("\"patch\"")]
     [Description("How far an automatic update may move a pin whose id matches.")]
