@@ -118,6 +118,7 @@ internal sealed class PackageDeclarationReader(IHomeDirectoryProvider home, IRep
             return declaration;
         }
 
-        return declaration with { Management = _declarations.Classify(declaration.DeclaringFile, itemType, declaration.Id, declaration.VersionText) };
+        var management = _declarations.Classify(declaration.DeclaringFile, itemType, declaration.Id, declaration.VersionText);
+        return declaration with { Management = management };
     }
 }
