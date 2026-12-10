@@ -73,9 +73,8 @@ internal sealed class NetSdkPinWriterTests
         await Assert.That(home.ReadFile("global.json")).Contains("\"allowPrerelease\": true");
     }
 
-    // A setting that is neither true nor false reads as no setting at all, so the writer takes the branch that
-    // inserts one, and the file already has the name. Reporting that write would leave every later check run
-    // failing over a file no run can fix.
+    // A value that is neither true nor false gives the baseline no allowPrerelease.
+    // The insertion then finds the property in place, and the writer fails instead of reporting a write.
     [Test]
     public async Task Write_WhenAllowPrereleaseIsNeitherTrueNorFalse_Fails()
     {

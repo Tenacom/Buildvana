@@ -15,27 +15,22 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Moves the .NET local tools a run updates, one at a time.
+/// Moves .NET local tools to their target versions through <c>dotnet tool update</c>.
 /// </summary>
-/// <remarks>
-/// <para>The manifest is never edited here: <c>dotnet tool update</c> writes it and installs the tool, and
-/// keeping both halves in the CLI's hands is what makes the manifest agree with what is installed. The pin's
-/// own manifest is named with <c>--tool-manifest</c>, so a pin read from a subdirectory's manifest is written
-/// back there, and the CLI's upward walk from the home directory plays no part.</para>
-/// <para>One tool at a time is forced. <c>--all</c> insists on the latest stable version of every tool, which
-/// is a downgrade for a tool pinned to a prerelease line, and it refuses to do it — failing the whole
-/// run.</para>
-/// </remarks>
 internal sealed class ToolPinUpdater(IProcessRunner processRunner, IHomeDirectoryProvider home, IReporter reporter)
 {
     /// <summary>
-    /// Updates the tools that move.
+    /// Asynchronously updates each .NET local tool that moves, one at a time.
     /// </summary>
-    /// <param name="resolutions">What the run made of the tool pins. Only the ones that move are updated.</param>
-    /// <param name="cancellationToken">A token that, when signalled, terminates the spawned process.</param>
+    /// <param name="resolutions">The resolutions of the version declarations of the .NET local tools.</param>
+    /// <param name="cancellationToken">A token that, when signalled, ends the running <c>dotnet tool update</c>.</param>
     /// <returns>A task representing the ongoing operation.</returns>
-    /// <exception cref="BuildFailedException">A tool update failed. Nothing after it runs, the remaining
-    /// tools included.</exception>
+    /// <exception cref="BuildFailedException"><c>dotnet tool update</c> failed for a tool. The method updates no
+    /// tool after it.</exception>
+    /// <remarks>
+    /// <para>Each update writes the tool manifest that has an entry for the tool. It also installs the tool.</para>
+    /// <para>A target version may be below the current version. The method allows that downgrade.</para>
+    /// </remarks>
     public async Task UpdateAsync(IReadOnlyList<VersionResolution> resolutions, CancellationToken cancellationToken = default)
     {
         Guard.IsNotNull(resolutions);
@@ -51,8 +46,6 @@ internal sealed class ToolPinUpdater(IProcessRunner processRunner, IHomeDirector
         }
     }
 
-    // The CLI has a downgrade guard of its own, and it stays armed unless the run is an assisted manual
-    // edit: a policy-driven update never lowers a pin, so a downgrade the CLI blocks there is a bug caught.
     private static bool IsDowngrade(PinMove move)
         => move.Pin.Version is { } current && VersionComparer.VersionRelease.Compare(move.Target, current) < 0;
 

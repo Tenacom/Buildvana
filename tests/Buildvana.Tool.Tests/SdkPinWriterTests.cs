@@ -63,8 +63,8 @@ internal sealed class SdkPinWriterTests
         await Assert.That(home.ReadFile("global.json")).IsEqualTo(GlobalJson);
     }
 
-    // Every pin came out of this file, so a file stating none of them changed under us. Reporting the write
-    // would leave a pin behind, and a report saying it had moved.
+    // The run read every pin from this file, so a file that states none of them changed after the read.
+    // A report of the write would say that a pin moved, and the pin would stay.
     [Test]
     public async Task Write_WhenTheFileStatesNoPinThatMoves_Fails()
     {

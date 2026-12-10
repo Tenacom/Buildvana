@@ -4,13 +4,12 @@
 namespace Buildvana.Tool.Utilities;
 
 /// <summary>
-/// A managed directive found in a file-based app's leading directive block.
+/// Represents a <c>#:package</c> or <c>#:sdk</c> directive of a file-based app.
 /// </summary>
-/// <param name="Kind">The directive's kind.</param>
-/// <param name="Id">The package or SDK id, as spelled in the file. NuGet package ids are case-insensitive;
-/// compare accordingly.</param>
-/// <param name="VersionText">The text after the <c>@</c> separator, trimmed, or <see langword="null"/> when
-/// the directive has no separator. A versionless <c>#:package</c> resolves through central package
-/// management and is a reference to a pin, not a pin itself. The text is empty when the separator has
-/// nothing after it, and is otherwise not guaranteed to parse as a version.</param>
+/// <param name="Kind">The kind of the directive.</param>
+/// <param name="Id">The package id or the SDK id, as written in the file. Compare ids without regard to
+/// case.</param>
+/// <param name="VersionText">The text after the <c>@</c>, without the whitespace around it, or
+/// <see langword="null"/> if the directive has no <c>@</c>. The text may be empty. It may also be an
+/// unmanaged version.</param>
 internal sealed record AppDirective(AppDirectiveKind Kind, string Id, string? VersionText);

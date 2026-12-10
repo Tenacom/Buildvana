@@ -4,17 +4,17 @@
 namespace Buildvana.Tool.Utilities;
 
 /// <summary>
-/// The kind of a managed file-based-app directive.
+/// Specifies the kind of a directive of a file-based app.
 /// </summary>
 internal enum AppDirectiveKind
 {
     /// <summary>
-    /// A <c>#:package</c> directive: a NuGet package reference.
+    /// A <c>#:package</c> directive, which references a NuGet package.
     /// </summary>
     Package,
 
     /// <summary>
-    /// A <c>#:sdk</c> directive: an MSBuild project SDK reference.
+    /// A <c>#:sdk</c> directive, which references an MSBuild project SDK.
     /// </summary>
     Sdk,
 }

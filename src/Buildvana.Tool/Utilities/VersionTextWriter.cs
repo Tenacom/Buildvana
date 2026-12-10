@@ -6,22 +6,21 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Utilities;
 
 /// <summary>
-/// States a target version in the place a file already gives to a version.
+/// Restates a version text with a new version, and keeps the whitespace around it.
 /// </summary>
-/// <remarks>
-/// <para>MSBuild carries the layout of a <c>&lt;Version&gt;</c> child element into the value it evaluates, so
-/// the text a splice replaces may have whitespace around the version. That whitespace belongs to the file,
-/// and a rewrite gives it back.</para>
-/// </remarks>
 internal static class VersionTextWriter
 {
     /// <summary>
-    /// States the target version in place of the version a file holds.
+    /// Restates a version text with a target version.
     /// </summary>
-    /// <param name="versionText">The version text as the file states it, whitespace included.</param>
-    /// <param name="target">The version to state.</param>
-    /// <returns>The text to write in place of <paramref name="versionText"/>, or <see langword="null"/> when
-    /// the text is not a literal version, or already states the target.</returns>
+    /// <param name="versionText">The version text, as stated in the file, whitespace included.</param>
+    /// <param name="target">The target version.</param>
+    /// <returns>The text to write in place of <paramref name="versionText"/>, or <see langword="null"/> if
+    /// <paramref name="versionText"/> is not a version or already states the target version.</returns>
+    /// <remarks>
+    /// <para>The text to write keeps the whitespace around the version. It states the target version in
+    /// normalized form.</para>
+    /// </remarks>
     public static string? Restate(string versionText, NuGetVersion target)
     {
         var start = 0;

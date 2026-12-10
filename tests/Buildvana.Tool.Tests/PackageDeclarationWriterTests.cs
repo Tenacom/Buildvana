@@ -74,7 +74,7 @@ internal sealed class PackageDeclarationWriterTests
         await Assert.That(home.ReadFile(PropsFile)).IsEqualTo(TwoPinsWithSerilogMoved);
     }
 
-    // MSBuild evaluated both declarations as one pin, and the splice moves both.
+    // MSBuild evaluated both declarations as one pin, so the writer moves both.
     [Test]
     public async Task Write_MovesEveryDeclarationThatStatesTheSameVersion()
     {
@@ -95,8 +95,8 @@ internal sealed class PackageDeclarationWriterTests
         await Assert.That(home.ReadFile(PropsFile)).IsEqualTo(TwoVersionsOfOneIdWithTheOlderMoved);
     }
 
-    // Every pin came out of this file, so a file stating none of them changed under us. Reporting the write
-    // would leave a pin behind, and a report saying it had moved.
+    // The run read every pin from this file, so a file that states none of them changed after the read.
+    // A report of the write would say that a pin moved, and the pin would stay.
     [Test]
     public async Task Write_WhenTheFileStatesNoPinThatMoves_Fails()
     {
@@ -153,8 +153,7 @@ internal sealed class PackageDeclarationWriterTests
         await Assert.That(home.ReadFile(PropsFile)).IsEqualTo(onePin);
     }
 
-    // A directive is the reference itself, so nothing here removes one: what is not an MSBuild item is left
-    // to whoever wrote it.
+    // A directive is the package reference itself, so the writer removes no directive.
     [Test]
     public async Task Remove_LeavesADirectiveAlone()
     {
@@ -170,7 +169,7 @@ internal sealed class PackageDeclarationWriterTests
         await Assert.That(home.ReadFile("tools/build.cs")).IsEqualTo(app);
     }
 
-    // The pin came out of this file, so a file no longer stating it changed under us.
+    // The run read the version declaration from this file, so a file that no longer states it changed after the read.
     [Test]
     public async Task Remove_WhenTheFileStatesNoDeclarationThatGoes_Fails()
     {

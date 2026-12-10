@@ -8,9 +8,7 @@ namespace Buildvana.Tool.Utilities;
 
 partial class AppDirectiveEditor
 {
-    // Scans the leading directive block of a file-based app's text for managed directives. Lines end at
-    // the line terminators of C# itself (ECMA-334 §6.3.2), which the SDK's parser inherits through Roslyn:
-    // CR, LF, CRLF as a pair, NEL (U+0085), LS (U+2028), and PS (U+2029).
+    // The .NET SDK reads directives through Roslyn, so a line ends at any line terminator of C# (ECMA-334 §6.3.2).
     private static List<DirectiveMatch> Scan(string text)
     {
         var matches = new List<DirectiveMatch>();
@@ -40,11 +38,9 @@ partial class AppDirectiveEditor
     private static bool IsLineTerminator(char c)
         => c is '\r' or '\n' or '\u0085' or '\u2028' or '\u2029';
 
-    // Handles one line (or, on recursion, the rest of a line after a closed block comment). Returns false
-    // when the line ends the directive block: the first line that is neither blank, nor a comment, nor a
-    // "#:" directive, nor the file-opening shebang. After a closed block comment only blank text or
-    // another comment continues the block: C# rejects a directive that is not first on its line (CS1040),
-    // so a file with one does not build; rather than rewrite a version in it, the editor ends the block.
+    // Returns false for a line that ends the directive block.
+    // After a block comment, the rest of a line continues the block only when it is blank or another comment.
+    // C# rejects a directive that is not first on its line (CS1040), so a file with such a line does not build.
     private static bool ProcessLine(
         string text,
         int start,
@@ -119,8 +115,6 @@ partial class AppDirectiveEditor
         return false;
     }
 
-    // The start of the line following the terminator at lineEnd: past a CRLF pair as a whole, past any
-    // other terminator alone.
     private static int NextLineStart(string text, int lineEnd)
     {
         if (lineEnd >= text.Length)
@@ -138,8 +132,7 @@ partial class AppDirectiveEditor
     private static bool HasAt(string text, int index, string value)
         => text.AsSpan(index).StartsWith(value, StringComparison.Ordinal);
 
-    // Parses one "#:" directive into a match, mirroring the SDK's parser (see the class remarks). The kind
-    // runs from just after "#:" to the first non-letter; unmanaged and malformed directives add nothing.
+    // The parse follows FileLevelDirectiveHelpers of dotnet/sdk. An unmanaged or malformed directive adds no match.
     private static void ParseDirective(string text, int start, int end, List<DirectiveMatch> matches)
     {
         var k = start;

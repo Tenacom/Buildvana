@@ -12,8 +12,8 @@ using NuGet.Versioning;
 
 internal sealed class ToolPinUpdaterTests
 {
-    // Each pin's own manifest is named on the command line, so a pin read from a subdirectory's manifest is
-    // written back there.
+    // The command line names the tool manifest of each pin.
+    // A pin read from a tool manifest in a subdirectory then goes back to that tool manifest.
     [Test]
     public async Task UpdateAsync_DelegatesEachToolToTheCli()
     {

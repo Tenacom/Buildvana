@@ -4,15 +4,12 @@
 namespace Buildvana.Tool.Utilities;
 
 /// <summary>
-/// A package pin found in an MSBuild-syntax file: an item element of a well-known type, an identity, and the
-/// raw text of its <c>Version</c> value.
+/// Represents a package item of an MSBuild file, as written in the file.
 /// </summary>
-/// <param name="ItemType">The item element's name, as spelled in the file (e.g. <c>PackageVersion</c>).</param>
-/// <param name="Id">The package id, from the item's <c>Include</c> attribute, as spelled in the file.
-/// NuGet package ids are case-insensitive; compare accordingly.</param>
-/// <param name="VersionText">The raw text of the item's <c>Version</c> value, whether attribute or child
-/// element. Not guaranteed to parse as a version: it may be a property reference (<c>$(...)</c>), a range,
-/// or a floating version, and deciding what to do with those forms is the caller's business. The text of
-/// a child element is taken whole: whitespace around the version, which MSBuild does not trim either,
-/// stays part of the value.</param>
+/// <param name="ItemType">The item type, such as <c>PackageVersion</c>.</param>
+/// <param name="Id">The package id, from the <c>Include</c> attribute. Compare package ids without regard to
+/// case.</param>
+/// <param name="VersionText">The version text, from the <c>Version</c> attribute or child element, whitespace
+/// included. The text may be an unmanaged version, such as a version range or a <c>$(Property)</c>
+/// reference.</param>
 internal sealed record MsBuildPackageItem(string ItemType, string Id, string VersionText);

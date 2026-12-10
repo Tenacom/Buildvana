@@ -10,53 +10,47 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Utilities;
 
 /// <summary>
-/// Reads and rewrites package pins in MSBuild-syntax files (<c>Directory.Packages.props</c>, project files,
-/// shared props/targets files) by splicing raw text, never by round-tripping through an XML writer.
+/// Reads, rewrites, and removes package items in MSBuild files, by splicing text.
 /// </summary>
 /// <remarks>
-/// <para>A pin is an item element of a caller-named type that carries an <c>Include</c> attribute and a
-/// <c>Version</c> value, the latter as an attribute or as a child element (the attribute wins when both are
-/// present). Item elements are located anywhere in the file, by element name, case-insensitively — matching
-/// MSBuild's own insensitivity to item-type casing — with any attribute order and either quoting style.
-/// Comments, CDATA sections, and processing instructions are skipped, so a commented-out item is never read
-/// or edited. Items without an <c>Include</c> or without a <c>Version</c> are not pins and are not seen; in
-/// particular, <c>Update</c>-form items are invisible to this editor by design — whoever manages references
-/// through <c>Update</c> items manages their versions too.</para>
-/// <para>The editor never evaluates: conditions are ignored, and properties are not expanded. A pin whose
-/// version is written as <c>$(SomeProperty)</c> reaches the caller verbatim; leaving the indirection alone
-/// is the caller's decision. Two declarations of one id — e.g. conditioned per target framework — are two
-/// pins, each presented on its own, in document order.</para>
-/// <para>A rewrite splices only the version value. Formatting, comments, attribute order, quoting, line
-/// endings, and encoding (byte order mark included) all survive byte for byte. An XML writer would reformat:
-/// <c>dotnet package</c> compacts imported files for exactly that reason, which is why this editor never
-/// loads the document as XML.</para>
+/// <para>The editor reads each element of an item type named by the caller, with a non-empty <c>Include</c>
+/// attribute and a <c>Version</c> value. The <c>Version</c> value is an attribute or a child element. When an
+/// element has both, the editor reads the attribute. The editor evaluates nothing, so it reads an item whatever
+/// its condition. It skips an item inside a comment.</para>
+/// <para>A rewrite or a removal changes no byte of the file outside the package item. The file keeps its
+/// encoding and its byte order mark.</para>
 /// </remarks>
 internal static partial class MsBuildPackageItemEditor
 {
     /// <summary>
-    /// Reads the pins of the given item types from a file.
+    /// Reads the package items of the given item types from a file.
     /// </summary>
     /// <param name="path">The path of the file to read.</param>
-    /// <param name="itemTypes">The item element names to look for (e.g. <c>PackageVersion</c>).</param>
-    /// <returns>The pins found, in document order.</returns>
+    /// <param name="itemTypes">The item types to read, such as <c>PackageVersion</c>.</param>
+    /// <returns>The package items, in document order.</returns>
+    /// <exception cref="Buildvana.Core.BuildFailedException">The file could not be opened.</exception>
+    /// <exception cref="System.Text.DecoderFallbackException">The file has no byte order mark, and is not valid
+    /// UTF-8.</exception>
     public static IReadOnlyList<MsBuildPackageItem> ReadItems(string path, IReadOnlyCollection<string> itemTypes)
     {
         Guard.IsNotNull(path);
         Guard.IsNotNull(itemTypes);
         var (text, _) = TextSpliceHelper.ReadAllTextWithEncoding(path);
-        return [.. Scan(text, itemTypes).Select(m => m.Pin)];
+        return [.. Scan(text, itemTypes).Select(m => m.Item)];
     }
 
     /// <summary>
-    /// Rewrites the versions of the pins of the given item types in a file, in place.
+    /// Rewrites the version texts of the package items of the given item types in a file.
     /// </summary>
     /// <param name="path">The path of the file to edit.</param>
-    /// <param name="itemTypes">The item element names to look for (e.g. <c>PackageVersion</c>).</param>
-    /// <param name="getNewVersionText">Called once per pin, in document order; returns the new version text
-    /// for the pin, or <see langword="null"/> to leave it alone. Text ordinally equal to the current version
-    /// leaves the pin alone too.</param>
-    /// <returns><see langword="true"/> if the file was modified; otherwise, <see langword="false"/>.
-    /// The file is written only when it was modified.</returns>
+    /// <param name="itemTypes">The item types to rewrite, such as <c>PackageVersion</c>.</param>
+    /// <param name="getNewVersionText">A function called once per package item, in document order. It returns
+    /// the new version text, or <see langword="null"/> to leave the item as it is. A text equal to the current
+    /// one also leaves the item as it is.</param>
+    /// <returns><see langword="true"/> if the method wrote the file; otherwise, <see langword="false"/>.</returns>
+    /// <exception cref="Buildvana.Core.BuildFailedException">The file could not be opened or written.</exception>
+    /// <exception cref="System.Text.DecoderFallbackException">The file has no byte order mark, and is not valid
+    /// UTF-8.</exception>
     public static bool RewriteVersions(
         string path,
         IReadOnlyCollection<string> itemTypes,
@@ -69,10 +63,10 @@ internal static partial class MsBuildPackageItemEditor
         var edits = new List<TextEdit>();
         foreach (var match in Scan(text, itemTypes))
         {
-            var newVersionText = getNewVersionText(match.Pin);
-            if (newVersionText is not null && !string.Equals(newVersionText, match.Pin.VersionText, StringComparison.Ordinal))
+            var newVersionText = getNewVersionText(match.Item);
+            if (newVersionText is not null && !string.Equals(newVersionText, match.Item.VersionText, StringComparison.Ordinal))
             {
-                edits.Add(new TextEdit(match.VersionStart, match.Pin.VersionText.Length, newVersionText));
+                edits.Add(new TextEdit(match.VersionStart, match.Item.VersionText.Length, newVersionText));
             }
         }
 
