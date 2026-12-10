@@ -3,13 +3,13 @@
 
 // One MSBuild build manager serves the whole process, so target tests run one at a time.
 [NotInParallel]
-internal sealed class PinDumpTests
+internal sealed class PackageItemDumpTests
 {
     [Test]
     public async Task Dump_StatesTheItemsAndTheEvaluationTheyComeFrom()
     {
-        using var fixture = new PinDumpFixture();
-        var dump = fixture.DumpPins(
+        using var fixture = new PackageItemDumpFixture();
+        var dump = fixture.DumpPackageItems(
             """
               <PropertyGroup>
                 <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
@@ -35,7 +35,7 @@ internal sealed class PinDumpTests
     [Test]
     public async Task Dump_NamesTheFileThatDeclaresEachItem()
     {
-        using var fixture = new PinDumpFixture();
+        using var fixture = new PackageItemDumpFixture();
         const string content = """
                                <Project>
                                  <ItemGroup>
@@ -44,15 +44,15 @@ internal sealed class PinDumpTests
                                </Project>
                                """;
         var declaringFile = fixture.WriteFile("Packages.props", content);
-        var dump = fixture.DumpPins("""  <Import Project="Packages.props" />""").Single();
+        var dump = fixture.DumpPackageItems("""  <Import Project="Packages.props" />""").Single();
         await Assert.That(dump.Items.Single().DefiningProjectFullPath).IsEqualTo(declaringFile);
     }
 
     [Test]
     public async Task Dump_OfAMultiTargetingProject_HasOneDumpPerTargetFramework()
     {
-        using var fixture = new PinDumpFixture();
-        var dumps = fixture.DumpPins(
+        using var fixture = new PackageItemDumpFixture();
+        var dumps = fixture.DumpPackageItems(
             """
               <PropertyGroup>
                 <TargetFrameworks>net9.0;net10.0</TargetFrameworks>
@@ -75,8 +75,8 @@ internal sealed class PinDumpTests
     [Test]
     public async Task Dump_OfAMetadatumStatedAsAChildElement_KeepsItsWhitespace()
     {
-        using var fixture = new PinDumpFixture();
-        var dump = fixture.DumpPins(
+        using var fixture = new PackageItemDumpFixture();
+        var dump = fixture.DumpPackageItems(
             """
               <ItemGroup>
                 <PackageVersion Include="Serilog">
@@ -97,8 +97,8 @@ internal sealed class PinDumpTests
     [Test]
     public async Task Dump_StatesTheAssetsFileAndTheAuditLevelOfTheEvaluation()
     {
-        using var fixture = new PinDumpFixture();
-        var dump = fixture.DumpPins(
+        using var fixture = new PackageItemDumpFixture();
+        var dump = fixture.DumpPackageItems(
             """
               <PropertyGroup>
                 <ProjectAssetsFile>$(MSBuildProjectDirectory)/artifacts/obj/project.assets.json</ProjectAssetsFile>
@@ -115,8 +115,8 @@ internal sealed class PinDumpTests
     [Test]
     public async Task Dump_StatesAnImplicitlyDefinedReferenceLikeAnyOther()
     {
-        using var fixture = new PinDumpFixture();
-        var dump = fixture.DumpPins(
+        using var fixture = new PackageItemDumpFixture();
+        var dump = fixture.DumpPackageItems(
             """
               <ItemGroup>
                 <PackageReference Include="Serilog" Version="4.0.0" IsImplicitlyDefined="true" />

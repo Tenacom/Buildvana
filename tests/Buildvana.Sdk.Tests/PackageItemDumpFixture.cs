@@ -8,16 +8,16 @@ using Buildvana.Core.Testing;
 using Microsoft.Build.Evaluation;
 using Microsoft.Build.Execution;
 
-// Runs the real pin dump target against a temporary project, and reads back what it wrote.
+// Runs the real package item dump target against a temporary project, and reads back what it wrote.
 // The project imports the module file under test and declares the task itself, so the test exercises the
 // target's own logic - which items it dumps, and how it treats a multi-targeting project - without a stub
 // of the whole SDK layout around it. The task is loaded in process: the task host the SDK asks for is
 // MSBuild's business, not this target's.
-internal sealed class PinDumpFixture : IDisposable
+internal sealed class PackageItemDumpFixture : IDisposable
 {
     private readonly string _root;
 
-    public PinDumpFixture()
+    public PackageItemDumpFixture()
     {
         _root = Path.Combine(Path.GetTempPath(), "bvtest_" + Guid.NewGuid().ToString("N"));
         ProjectDirectory = Path.Combine(_root, "project");
@@ -40,14 +40,14 @@ internal sealed class PinDumpFixture : IDisposable
         return path;
     }
 
-    // Writes a project made of the given body, runs the pin dump target on it, and returns the dumps it
+    // Writes a project made of the given body, runs the package item dump target on it, and returns the dumps it
     // wrote, ordered by target framework so that a multi-targeting project reads back predictably.
-    public IReadOnlyList<PackagePinDump> DumpPins(string projectBody)
+    public IReadOnlyList<PackageItemDump> DumpPackageItems(string projectBody)
     {
         var tasksAssembly = Path.Combine(AppContext.BaseDirectory, "Buildvana.Sdk.Tasks.dll");
         var content = $"""
                        <Project>
-                         <UsingTask TaskName="WritePackagePinDump" AssemblyFile="{tasksAssembly}" />
+                         <UsingTask TaskName="WritePackageItemDump" AssemblyFile="{tasksAssembly}" />
                        {projectBody}
                          <Import Project="{GetMetadata("RealDependenciesModuleTargetsPath")}" />
                        </Project>
@@ -63,23 +63,25 @@ internal sealed class PinDumpFixture : IDisposable
     public void Dispose() => TestDirectory.Delete(_root);
 
     private static string GetMetadata(string key)
-        => typeof(PinDumpFixture).Assembly.GetMetadata(key);
+        => typeof(PackageItemDumpFixture).Assembly.GetMetadata(key);
 
-    private static PackagePinDump ReadDump(string path)
-        => JsonSerializer.Deserialize(File.ReadAllText(path), PackagePinDumpJsonContext.Default.PackagePinDump)
-            ?? throw new InvalidOperationException($"The pin dump '{path}' reads as null.");
+    private static PackageItemDump ReadDump(string path)
+        => JsonSerializer.Deserialize(File.ReadAllText(path), PackageItemDumpJsonContext.Default.PackageItemDump)
+            ?? throw new InvalidOperationException($"The package item dump '{path}' reads as null.");
 
     private void Run(string projectPath)
     {
-        var globalProperties = new Dictionary<string, string?> { ["BV_PinDumpDirectory"] = DumpDirectory + Path.DirectorySeparatorChar };
+        var globalProperties = new Dictionary<string, string?> {
+            ["BV_PackageItemDumpDirectory"] = DumpDirectory + Path.DirectorySeparatorChar,
+        };
         using var collection = new ProjectCollection(globalProperties);
         var logger = new RecordingMSBuildLogger();
         var parameters = new BuildParameters(collection) { Loggers = [logger] };
-        var request = new BuildRequestData(projectPath, globalProperties, null, ["BV_DumpPackagePins"], null);
+        var request = new BuildRequestData(projectPath, globalProperties, null, ["BV_DumpPackageItems"], null);
         var result = BuildManager.DefaultBuildManager.Build(parameters, request);
         if (result.OverallResult != BuildResultCode.Success)
         {
-            throw new InvalidOperationException("The pin dump target failed: " + string.Join("; ", logger.Errors));
+            throw new InvalidOperationException("The package item dump target failed: " + string.Join("; ", logger.Errors));
         }
     }
 }

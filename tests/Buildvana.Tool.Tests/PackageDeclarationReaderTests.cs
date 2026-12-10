@@ -330,7 +330,7 @@ internal sealed class PackageDeclarationReaderTests
         // Derived from the home directory, never written out: a literal Windows path is a relative path on
         // Linux, and would resolve to a file inside the repository.
         var outside = Path.GetFullPath(Path.Combine(home.RootPath, "..", "elsewhere", "Directory.Packages.props"));
-        var dump = new PackagePinDump {
+        var dump = new PackageItemDump {
             ProjectFullPath = home.GetFullPath(ProjectFileName),
             Items = [Item("PackageVersion", "Serilog", "4.0.0") with { DefiningProjectFullPath = outside }],
         };
@@ -338,16 +338,16 @@ internal sealed class PackageDeclarationReaderTests
         await Assert.That(Read(home, dump)).IsEmpty();
     }
 
-    private static IReadOnlyList<VersionDeclaration> Read(TempHome home, params PackagePinDump[] dumps)
+    private static IReadOnlyList<VersionDeclaration> Read(TempHome home, params PackageItemDump[] dumps)
         => new PackageDeclarationReader(home.Provider, NullReporter.Instance).Read(dumps);
 
-    private static PackagePinDump Dump(TempHome home, params PackagePinDumpItem[] items)
+    private static PackageItemDump Dump(TempHome home, params DumpedPackageItem[] items)
         => new() {
             ProjectFullPath = home.GetFullPath(ProjectFileName),
             Items = [.. items.Select(item => item with { DefiningProjectFullPath = home.GetFullPath(ProjectFileName) })],
         };
 
-    private static PackagePinDumpItem Item(
+    private static DumpedPackageItem Item(
         string itemType,
         string id,
         string? version,

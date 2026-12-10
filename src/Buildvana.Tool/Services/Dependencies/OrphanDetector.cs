@@ -122,10 +122,10 @@ internal sealed class OrphanDetector(
 
     // A project is evaluated once per target framework, and one assets file answers for all of them.
     private static IReadOnlyList<(string ProjectFullPath, string AssetsFilePath)> ProjectsOf(
-        IReadOnlyList<PackagePinDump> evaluations)
+        IReadOnlyList<PackageItemDump> evaluations)
     {
         return [
-            .. PackagePinDumps.WithAssetsFile(evaluations)
+            .. PackageItemDumps.WithAssetsFile(evaluations)
                 .GroupBy(static dump => dump.Evaluation.ProjectFullPath, StringComparer.OrdinalIgnoreCase)
                 .Select(static grouped => (grouped.Key, grouped.First().AssetsFilePath)),
         ];

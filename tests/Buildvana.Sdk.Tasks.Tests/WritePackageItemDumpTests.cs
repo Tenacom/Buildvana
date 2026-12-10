@@ -8,7 +8,7 @@ using Buildvana.Sdk.Tasks;
 using Microsoft.Build.Framework;
 using TaskItem = Microsoft.Build.Utilities.TaskItem;
 
-internal sealed class WritePackagePinDumpTests
+internal sealed class WritePackageItemDumpTests
 {
     private const string ProjectFullPath = @"C:\repo\src\Test\Test.csproj";
 
@@ -148,7 +148,7 @@ internal sealed class WritePackagePinDumpTests
         await Assert.That(engine.Errors[0].Message).Contains("BVSDK1050");
     }
 
-    private static WritePackagePinDump CreateTask(IBuildEngine engine, string outputDirectory)
+    private static WritePackageItemDump CreateTask(IBuildEngine engine, string outputDirectory)
         => new() {
             BuildEngine = engine,
             OutputDirectory = outputDirectory,
@@ -158,12 +158,12 @@ internal sealed class WritePackagePinDumpTests
     private static TaskItem Item(string id, params (string Name, string Value)[] metadata)
         => new(id, metadata.ToDictionary(static m => m.Name, static m => m.Value));
 
-    private static async Task<PackagePinDump> ReadDumpAsync(string directory)
+    private static async Task<PackageItemDump> ReadDumpAsync(string directory)
     {
         var path = Directory.GetFiles(directory).Single();
         var content = await File.ReadAllTextAsync(path).ConfigureAwait(false);
-        return JsonSerializer.Deserialize(content, PackagePinDumpJsonContext.Default.PackagePinDump)
-            ?? throw new InvalidOperationException($"The pin dump '{path}' reads as null.");
+        return JsonSerializer.Deserialize(content, PackageItemDumpJsonContext.Default.PackageItemDump)
+            ?? throw new InvalidOperationException($"The package item dump '{path}' reads as null.");
     }
 
     private static async Task RunInTempDirectory(Func<RecordingBuildEngine, string, Task> test)

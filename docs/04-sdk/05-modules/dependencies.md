@@ -9,8 +9,8 @@ It dumps the package items of a project to a file when `bv dependencies` asks fo
 ## Configuration
 
 The module has no property of its own, and Buildvana SDK imports it into every project.
-`bv dependencies` passes two [internal-use properties](../03-internal-use-properties.md#dependency-management) on the command line, `BV_PinDumpDirectory` and `BV_SuppressTransitiveOverrides`, and the module reads them.
-A build sets neither property, so the module imports every transitive override file that exists, and nothing runs `BV_DumpPackagePins`.
+`bv dependencies` passes two [internal-use properties](../03-internal-use-properties.md#dependency-management) on the command line, `BV_PackageItemDumpDirectory` and `BV_SuppressTransitiveOverrides`, and the module reads them.
+A build sets neither property, so the module imports every transitive override file that exists, and nothing runs `BV_DumpPackageItems`.
 
 ## Usage
 
@@ -25,8 +25,8 @@ An apply run of `bv dependencies update` writes them to two kinds of file:
 The module imports each file that exists, and creates neither.
 When [`BV_SuppressTransitiveOverrides`](../03-internal-use-properties.md#bv_suppresstransitiveoverrides) is `true`, it imports neither file.
 
-### `BV_DumpPackagePins` target
+### `BV_DumpPackageItems` target
 
-The target writes the evaluated `PackageVersion`, `GlobalPackageReference`, and `PackageReference` items of the project to a file in the directory that [`BV_PinDumpDirectory`](../03-internal-use-properties.md#bv_pindumpdirectory) names.
+The target writes the evaluated `PackageVersion`, `GlobalPackageReference`, and `PackageReference` items of the project to a file in the directory that [`BV_PackageItemDumpDirectory`](../03-internal-use-properties.md#bv_packageitemdumpdirectory) names.
 `bv dependencies` sets the property, runs the target over the projects of the solution, and reads the files back.
-No build target depends on `BV_DumpPackagePins`, so a build never runs it.
+No build target depends on `BV_DumpPackageItems`, so a build never runs it.

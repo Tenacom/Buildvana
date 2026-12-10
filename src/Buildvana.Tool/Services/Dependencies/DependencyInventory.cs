@@ -45,7 +45,7 @@ internal sealed record DependencyInventory
     public IReadOnlyList<string> DirectiveReferences { get; init; } = [];
 
     /// <summary>
-    /// Gets the evaluations the solution's projects answered the pin dump with, one per project and target
+    /// Gets the evaluations the solution's projects answered the package item dump with, one per project and target
     /// framework, empty where the <c>packages</c> scope was not selected.
     /// </summary>
     /// <remarks>
@@ -53,5 +53,5 @@ internal sealed record DependencyInventory
     /// besides them: where a restore writes each project's dependency graph, the severity that project audits
     /// from, and whether it manages its package versions centrally.</para>
     /// </remarks>
-    public IReadOnlyList<PackagePinDump> Evaluations { get; init; } = [];
+    public IReadOnlyList<PackageItemDump> Evaluations { get; init; } = [];
 }

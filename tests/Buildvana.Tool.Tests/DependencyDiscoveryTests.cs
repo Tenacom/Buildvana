@@ -12,7 +12,7 @@ using Buildvana.Tool.Services.Dependencies;
 using Buildvana.Tool.Services.Solution;
 
 // Discovery is where the readers meet, so these tests build a small repository on disk and let the real
-// readers loose on it. Only MSBuild is faked: the process runner writes the pin dump its target would have
+// readers loose on it. Only MSBuild is faked: the process runner writes the package item dump its target would have
 // written.
 internal sealed class DependencyDiscoveryTests
 {
@@ -88,7 +88,7 @@ internal sealed class DependencyDiscoveryTests
             new GlobalJsonDeclarationReader(provider, jsonHelper),
             new ToolDeclarationReader(provider, jsonHelper),
             new DirectiveDeclarationReader(provider, config),
-            new SolutionPinReader(new SolutionTargetRunner(provider, runner, reporter), reporter),
+            new SolutionPackageItemReader(new SolutionTargetRunner(provider, runner, reporter), reporter),
             new PackageDeclarationReader(provider, reporter),
             new AdditionalGroupDeclarationReader(provider, config, runner, reporter));
 
@@ -106,13 +106,13 @@ internal sealed class DependencyDiscoveryTests
 
     private static Func<string, IReadOnlyList<string>, ProcessResult> WriteDump(TempHome home)
         => (executable, args) => {
-            const string prefix = "-property:BV_PinDumpDirectory=";
+            const string prefix = "-property:BV_PackageItemDumpDirectory=";
             var directory = args.Single(arg => arg.StartsWith(prefix, StringComparison.Ordinal))[prefix.Length..];
             var projectPath = home.GetFullPath("src/App/App.csproj");
-            var dump = new PackagePinDump {
+            var dump = new PackageItemDump {
                 ProjectFullPath = projectPath,
                 Items = [
-                    new PackagePinDumpItem {
+                    new DumpedPackageItem {
                         ItemType = "PackageReference",
                         Id = "Serilog",
                         Version = "4.0.0",
@@ -124,7 +124,7 @@ internal sealed class DependencyDiscoveryTests
             _ = Directory.CreateDirectory(directory);
             File.WriteAllText(
                 Path.Combine(directory, "app.json"),
-                JsonSerializer.Serialize(dump, PackagePinDumpJsonContext.Default.PackagePinDump));
+                JsonSerializer.Serialize(dump, PackageItemDumpJsonContext.Default.PackageItemDump));
             return new ProcessResult(executable, 0, string.Empty, string.Empty, TimeSpan.Zero);
         };
 }

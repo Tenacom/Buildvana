@@ -17,31 +17,31 @@ namespace Buildvana.Tool.Services.Dependencies;
 /// Reads the package items of a solution's projects, as MSBuild evaluates them.
 /// </summary>
 /// <remarks>
-/// <para>The reader runs the SDK's pin dump target on every project of the solution, through
+/// <para>The reader runs the SDK's package item dump target on every project of the solution, through
 /// <see cref="SolutionTargetRunner"/>, and reads the files the target writes.</para>
 /// </remarks>
-internal sealed class SolutionPinReader(SolutionTargetRunner runner, IReporter reporter)
+internal sealed class SolutionPackageItemReader(SolutionTargetRunner runner, IReporter reporter)
 {
-    private static readonly SolutionTarget<PackagePinDump> Target = new(
-        Name: "BV_DumpPackagePins",
-        OutputDirectory: CommonPaths.PinDump,
-        OutputDirectoryProperty: "BV_PinDumpDirectory",
+    private static readonly SolutionTarget<PackageItemDump> Target = new(
+        Name: "BV_DumpPackageItems",
+        OutputDirectory: CommonPaths.PackageItemDump,
+        OutputDirectoryProperty: "BV_PackageItemDumpDirectory",
         ContentDescription: "package pins",
-        TypeInfo: PackagePinDumpJsonContext.Default.PackagePinDump);
+        TypeInfo: PackageItemDumpJsonContext.Default.PackageItemDump);
 
     private static readonly Dictionary<string, string> Properties = new() {
         [TransitiveOverrides.SuppressionProperty] = "true",
     };
 
     /// <summary>
-    /// Runs the pin dump target on every project of a solution and returns what it wrote.
+    /// Runs the package item dump target on every project of a solution and returns what it wrote.
     /// </summary>
     /// <param name="solution">The solution whose projects the target runs on.</param>
     /// <param name="cancellationToken">A token that, when signalled, terminates the spawned process.</param>
     /// <returns>One dump per evaluation: one per project, or one per target framework of a multi-targeting
     /// project. A project the Buildvana SDK does not reach contributes none.</returns>
     /// <exception cref="BuildFailedException">The evaluation failed, or a dump could not be read.</exception>
-    public async Task<IReadOnlyList<PackagePinDump>> ReadAsync(
+    public async Task<IReadOnlyList<PackageItemDump>> ReadAsync(
         SolutionContext solution,
         CancellationToken cancellationToken = default)
     {

@@ -7,7 +7,7 @@ using Microsoft.Build.Execution;
 
 // Runs the real targets of the Versioning module, together with the real pack targets of NuGet, against a
 // temporary Git repository. The project declares the ComputeVersion task itself, loaded in process, as
-// PinDumpFixture does. One MSBuild build manager serves the whole process, so target tests run one at a time.
+// PackageItemDumpFixture does. One MSBuild build manager serves the whole process, so target tests run one at a time.
 [NotInParallel]
 internal sealed class VersioningModuleTests
 {

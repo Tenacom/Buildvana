@@ -21,7 +21,7 @@ internal static class CommonPaths
     /// The path of the directory where the Buildvana SDK writes the package pins of the solution's projects,
     /// one file per evaluation, for <c>bv dependencies</c> to read. Emptied at the start of every read.
     /// </summary>
-    public const string PinDump = Scratch + "/pin-dump";
+    public const string PackageItemDump = Scratch + "/package-item-dump";
 
     /// <summary>
     /// The path of the directory where the Buildvana SDK writes the evaluated facts of the solution's projects,

@@ -220,7 +220,7 @@ internal sealed class OrphanDetectorTests
     private static VersionDeclaration Pin(string id, string itemType)
         => VersionDeclaration.Create(DependencyScope.Packages, id, "1.0.0", CentralPinFileName) with { ItemType = itemType };
 
-    private static PackagePinDump Evaluation(TempHome home)
+    private static PackageItemDump Evaluation(TempHome home)
         => new() {
             ProjectFullPath = home.GetFullPath(ProjectPath),
             ProjectAssetsFile = home.GetFullPath(AssetsPath),

@@ -9,7 +9,7 @@ using Microsoft.Build.Evaluation;
 using Microsoft.Build.Execution;
 
 // Runs the real project evaluation target against a temporary project, and reads back what it wrote.
-// The project imports the module file under test and declares the task itself, as in PinDumpFixture. The
+// The project imports the module file under test and declares the task itself, as in PackageItemDumpFixture. The
 // project states the properties and items the .NET SDK would evaluate, such as TargetPath and FinalDocFile,
 // so the test exercises which evaluation each fact comes from, and not the .NET SDK's own logic.
 internal sealed class ProjectEvaluationDumpFixture : IDisposable
