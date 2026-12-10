@@ -15,23 +15,21 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Writes the MSBuild project SDK pins a run moves.
+/// Writes the new versions of MSBuild project SDKs, in <c>global.json</c> and in file-based apps.
 /// </summary>
-/// <remarks>
-/// <para>The scope spans two kinds of file: the <c>msbuild-sdks</c> section of <c>global.json</c>, whose
-/// entries are string values, and the <c>#:sdk</c> directives of file-based apps. Each is spliced in place,
-/// so nothing outside a version changes.</para>
-/// </remarks>
 internal sealed class SdkPinWriter(IHomeDirectoryProvider home, IJsonHelper jsonHelper, IReporter reporter)
 {
     private const string MsBuildSdksSectionName = "msbuild-sdks";
 
     /// <summary>
-    /// Writes the pins that move.
+    /// Writes the target version of each MSBuild project SDK pin that moves.
     /// </summary>
-    /// <param name="resolutions">What the run made of the project SDK pins. Only the ones that move are written.</param>
-    /// <exception cref="BuildFailedException">A file could not be read or written, or no longer states a pin
-    /// the run moves.</exception>
+    /// <param name="resolutions">The resolutions of the version declarations of the MSBuild project SDKs.</param>
+    /// <exception cref="BuildFailedException">
+    /// <para>A file could not be read or written.</para>
+    /// <para>- or -</para>
+    /// <para>A file no longer states any of the pins that move in it.</para>
+    /// </exception>
     public void Write(IReadOnlyList<VersionResolution> resolutions)
     {
         Guard.IsNotNull(resolutions);
@@ -56,8 +54,8 @@ internal sealed class SdkPinWriter(IHomeDirectoryProvider home, IJsonHelper json
         }
     }
 
-    // An editor says whether it wrote anything, and a writer that ignored the answer would report a run it
-    // did not make. The file was read moments ago, so a refusal means it changed under us.
+    // The run read each version declaration from this file.
+    // When an editor writes nothing, the file changed after that read.
     private static void EnsureWritten(bool written, string path)
         => BuildFailedException.ThrowIfNot(written, $"{path} no longer states a project SDK version this run moves.");
 

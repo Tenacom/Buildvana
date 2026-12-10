@@ -8,9 +8,7 @@ namespace Buildvana.Tool.Utilities;
 
 partial class MsBuildPackageItemEditor
 {
-    // Scans raw MSBuild-syntax text for item elements of the wanted types that carry an Include attribute
-    // and a Version value. Tolerant by design: malformed content never throws — what cannot be parsed is
-    // skipped, resynchronizing at the next '<'.
+    // Malformed content throws nothing. The scan skips what it cannot parse, and resumes at the next '<'.
     private static List<ItemMatch> Scan(string text, IReadOnlyCollection<string> itemTypes)
     {
         var wanted = new HashSet<string>(itemTypes, StringComparer.OrdinalIgnoreCase);
@@ -73,8 +71,7 @@ partial class MsBuildPackageItemEditor
         return matches;
     }
 
-    // Whether the '<' at the given index introduces anything but a start tag: a comment, a CDATA section,
-    // a processing instruction, a doctype, or an end tag.
+    // True when the '<' opens a comment, a CDATA section, a processing instruction, a doctype, or an end tag.
     private static bool IsMarkupStart(string text, int lt)
         => lt + 1 < text.Length && text[lt + 1] is '!' or '?' or '/';
 
@@ -95,14 +92,13 @@ partial class MsBuildPackageItemEditor
             return SkipTo(text, lt + 2, "?>");
         }
 
-        // An end tag, a doctype, or any other "<!" construct. No '>' can hide inside these in an MSBuild
-        // file: attribute values (the one place XML allows a raw '>') occur in start tags only.
+        // In an MSBuild file, an end tag, a doctype, or another "<!" construct ends at its first '>'.
+        // XML allows a raw '>' in an attribute value, which only a start tag holds.
         return SkipTo(text, lt + 1, ">");
     }
 
-    // Parses a start tag at the given '<'. Returns false on malformed content, leaving the caller to
-    // resynchronize. Attributes are parsed in full — never skipped by searching for '>' — because XML
-    // allows a raw '>' inside a quoted attribute value, and MSBuild Condition attributes actually use one.
+    // The attributes are parsed in full, because a search for the closing '>' could stop inside one.
+    // XML allows a raw '>' in a quoted attribute value, and an MSBuild condition may hold one.
     private static bool TryParseStartTag(string text, int lt, out StartTag tag)
     {
         tag = default;
@@ -170,9 +166,7 @@ partial class MsBuildPackageItemEditor
         }
     }
 
-    // Parses one name="value" attribute starting at i (its first character). Advances i past the closing
-    // quote on success. Either quoting style is accepted; the value span is taken raw, entities and all —
-    // package ids and version texts never contain any.
+    // The value is taken raw, without decoding entities. A package id or a version text holds none.
     private static bool TryParseAttribute(
         string text,
         ref int i,
@@ -230,9 +224,8 @@ partial class MsBuildPackageItemEditor
         return true;
     }
 
-    // Scans the content of an open item element for a direct <Version> child holding plain text. Returns
-    // the text's span, or null when the element closes (or the text ends) without such a child; either
-    // way, continueAt is where the outer scan should resume, just past whatever was consumed.
+    // Finds a direct Version child of an open item element, with plain text as its content.
+    // continueAt is where the outer scan resumes, also when the method finds no child.
     private static VersionChild? FindVersionChild(string text, int contentStart, out int continueAt)
     {
         var depth = 1;
@@ -284,8 +277,8 @@ partial class MsBuildPackageItemEditor
                 continue;
             }
 
-            // The child's content must be plain text up to its own end tag; anything else (a comment,
-            // nested markup) makes this Version element unusable, and the scan continues past it.
+            // A Version child that holds markup, such as a comment, states no version text.
+            // The scan goes on past it.
             var valueEnd = text.IndexOf('<', tag.End);
             if (valueEnd < 0)
             {
@@ -306,9 +299,8 @@ partial class MsBuildPackageItemEditor
         return null;
     }
 
-    // Scans from inside an open item element to just past its own end tag, and returns that position, or -1
-    // when the text ends first. A removal cuts the element out whole, so it needs the element's own end
-    // rather than the position the outer scan resumes from.
+    // Returns the index just past the end tag of an open item element, or -1 when the text ends first.
+    // The outer scan resumes inside the element, so a removal needs this index to cut out the whole element.
     private static int FindElementEnd(string text, int contentStart)
     {
         var depth = 1;
@@ -361,8 +353,6 @@ partial class MsBuildPackageItemEditor
         return -1;
     }
 
-    // Whether the '<' at the given index opens an end tag for the given name (any casing, optional
-    // whitespace before the '>').
     private static bool IsEndTag(string text, int lt, string name)
     {
         var i = lt + 1;
@@ -386,8 +376,6 @@ partial class MsBuildPackageItemEditor
         return i < text.Length && text[i] == '>';
     }
 
-    // Skips to just past the next occurrence of the given terminator, or to the end of the text when the
-    // terminator never occurs (malformed content; the scan just ends).
     private static int SkipTo(string text, int start, string terminator)
     {
         var index = text.IndexOf(terminator, start, StringComparison.Ordinal);

@@ -9,22 +9,22 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// What every writer of pins needs: which pins move, and which version each of them moves to.
+/// Provides the moves of a run, and lookups of version declarations keyed by item type, id, and version text.
 /// </summary>
 /// <remarks>
-/// <para>A pin is looked up by item type, id and version text. Ids and item types are compared without
-/// regard to case, as MSBuild and NuGet compare them, and a version text is compared without the whitespace
-/// a file may have put around it.</para>
-/// <para>The declaring file is not part of the key. A caller indexes the declarations of one file at a time,
-/// so that a move in one file is never read as a move in another.</para>
+/// <para>A lookup compares item types and ids without regard to case. It compares version texts without the
+/// whitespace around them.</para>
+/// <para>The declaring file is not part of the key. Build one lookup per file, so that a move in one file does
+/// not apply to another.</para>
 /// </remarks>
 internal static class DeclarationWriting
 {
     /// <summary>
-    /// Names the pins a run moves.
+    /// Selects the pins that move, each with its target version.
     /// </summary>
-    /// <param name="resolutions">What the run made of a scope's pins.</param>
-    /// <returns>The pins that move, each with the version it moves to.</returns>
+    /// <param name="resolutions">The resolutions of the version declarations of a scope.</param>
+    /// <returns>A move for each resolution in the <see cref="VersionResolutionState.Updated"/> state, in the
+    /// order of <paramref name="resolutions"/>.</returns>
     public static IEnumerable<PinMove> Moving(IEnumerable<VersionResolution> resolutions)
     {
         foreach (var resolution in resolutions)
@@ -37,10 +37,10 @@ internal static class DeclarationWriting
     }
 
     /// <summary>
-    /// Indexes the versions a set of pins moves to, by what identifies each pin in its file.
+    /// Builds a lookup of the target versions of a set of moves.
     /// </summary>
-    /// <param name="moves">The pins that move.</param>
-    /// <returns>The lookup a rewrite consults for every declaration it walks past.</returns>
+    /// <param name="moves">The moves of one file.</param>
+    /// <returns>A lookup for <see cref="Restate"/> and <see cref="TargetOf"/>.</returns>
     public static Dictionary<DeclarationKey, NuGetVersion> TargetsOf(IEnumerable<PinMove> moves)
     {
         var targets = new Dictionary<DeclarationKey, NuGetVersion>();
@@ -53,21 +53,22 @@ internal static class DeclarationWriting
     }
 
     /// <summary>
-    /// Indexes a set of pins by what identifies each of them in its file.
+    /// Builds a lookup of a set of version declarations.
     /// </summary>
-    /// <param name="declarations">The pins, all of them declared in one file.</param>
-    /// <returns>The lookup a removal consults for every declaration it walks past.</returns>
+    /// <param name="declarations">The version declarations of one file.</param>
+    /// <returns>A lookup for <see cref="Names"/>.</returns>
     public static HashSet<DeclarationKey> KeysOf(IEnumerable<VersionDeclaration> declarations)
         => [.. declarations.Select(static declaration => KeyOf(declaration.ItemType, declaration.Id, declaration.VersionText))];
 
     /// <summary>
-    /// States the version a declaration moves to, in the place the file gives it.
+    /// Restates the version text of a version declaration with its target version.
     /// </summary>
-    /// <param name="targets">The lookup from <see cref="TargetsOf"/>.</param>
-    /// <param name="itemType">The item type of the declaration, or <see langword="null"/> for a directive.</param>
-    /// <param name="id">The id the declaration names.</param>
-    /// <param name="versionText">The version text the declaration holds.</param>
-    /// <returns>The text to write, or <see langword="null"/> to leave the declaration alone.</returns>
+    /// <param name="targets">A lookup from <see cref="TargetsOf"/>.</param>
+    /// <param name="itemType">The MSBuild item type, or <see langword="null"/> for a directive.</param>
+    /// <param name="id">The package id.</param>
+    /// <param name="versionText">The version text, as stated in the file.</param>
+    /// <returns>The text to write in place of <paramref name="versionText"/>, or <see langword="null"/> to leave
+    /// the version declaration as it is.</returns>
     public static string? Restate(
         Dictionary<DeclarationKey, NuGetVersion> targets,
         string? itemType,
@@ -79,14 +80,14 @@ internal static class DeclarationWriting
     }
 
     /// <summary>
-    /// Names the version a declaration moves to.
+    /// Gets the target version of a version declaration.
     /// </summary>
-    /// <param name="targets">The lookup from <see cref="TargetsOf"/>.</param>
-    /// <param name="itemType">The item type of the declaration, or <see langword="null"/> for a directive.</param>
-    /// <param name="id">The id the declaration names.</param>
-    /// <param name="versionText">The version text the declaration holds.</param>
-    /// <returns>The version the declaration moves to, or <see langword="null"/> for one that stays where it
-    /// is.</returns>
+    /// <param name="targets">A lookup from <see cref="TargetsOf"/>.</param>
+    /// <param name="itemType">The MSBuild item type, or <see langword="null"/> for a directive.</param>
+    /// <param name="id">The package id.</param>
+    /// <param name="versionText">The version text, as stated in the file.</param>
+    /// <returns>The target version, or <see langword="null"/> if the version declaration does not
+    /// move.</returns>
     public static NuGetVersion? TargetOf(
         Dictionary<DeclarationKey, NuGetVersion> targets,
         string? itemType,
@@ -95,13 +96,13 @@ internal static class DeclarationWriting
         => targets.GetValueOrDefault(KeyOf(itemType, id, versionText));
 
     /// <summary>
-    /// Says whether a declaration is one of the pins indexed.
+    /// Determines whether a lookup holds a version declaration.
     /// </summary>
-    /// <param name="keys">The lookup from <see cref="KeysOf"/>.</param>
-    /// <param name="itemType">The item type of the declaration, or <see langword="null"/> for a directive.</param>
-    /// <param name="id">The id the declaration names.</param>
-    /// <param name="versionText">The version text the declaration holds.</param>
-    /// <returns><see langword="true"/> when the declaration is one of the pins; otherwise,
+    /// <param name="keys">A lookup from <see cref="KeysOf"/>.</param>
+    /// <param name="itemType">The MSBuild item type, or <see langword="null"/> for a directive.</param>
+    /// <param name="id">The package id.</param>
+    /// <param name="versionText">The version text, as stated in the file.</param>
+    /// <returns><see langword="true"/> if <paramref name="keys"/> holds the version declaration; otherwise,
     /// <see langword="false"/>.</returns>
     public static bool Names(HashSet<DeclarationKey> keys, string? itemType, string id, string versionText)
         => keys.Contains(KeyOf(itemType, id, versionText));

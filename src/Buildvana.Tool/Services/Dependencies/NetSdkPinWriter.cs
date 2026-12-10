@@ -12,16 +12,8 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Writes the .NET SDK baseline, and the setting that must agree with its policy.
+/// Writes the .NET SDK version and <c>sdk.allowPrerelease</c> in <c>global.json</c>.
 /// </summary>
-/// <remarks>
-/// <para><c>sdk.allowPrerelease</c> is derived state: the policy is where the intent to follow previews is
-/// stated, and the resolver of <c>global.json</c> must be told the same thing. An apply run writes it,
-/// adding it when the file states none.</para>
-/// <para>This is the last thing an apply run writes. A <c>global.json</c> naming an SDK that is not
-/// installed breaks every later <c>dotnet</c> invocation, because <c>rollForward</c> never rolls down to an
-/// older patch.</para>
-/// </remarks>
 internal sealed class NetSdkPinWriter(IHomeDirectoryProvider home, IJsonHelper jsonHelper, IReporter reporter)
 {
     private const string SdkSectionName = "sdk";
@@ -29,11 +21,19 @@ internal sealed class NetSdkPinWriter(IHomeDirectoryProvider home, IJsonHelper j
     private const string AllowPrereleaseMemberName = "allowPrerelease";
 
     /// <summary>
-    /// Writes the baseline and its setting.
+    /// Writes the target version of the .NET SDK baseline, and sets <c>sdk.allowPrerelease</c> to match its
+    /// update policy.
     /// </summary>
-    /// <param name="resolution">What the run made of the baseline.</param>
-    /// <exception cref="BuildFailedException"><c>global.json</c> could not be read or written, or no longer
-    /// states what the run resolved.</exception>
+    /// <param name="resolution">The resolution of the .NET SDK baseline.
+    /// <see cref="NetSdkResolution.WritesAllowPrerelease"/> decides whether the method writes
+    /// <c>sdk.allowPrerelease</c>.</param>
+    /// <exception cref="BuildFailedException">
+    /// <para><c>global.json</c> could not be read or written.</para>
+    /// <para>- or -</para>
+    /// <para><c>sdk.allowPrerelease</c> in <c>global.json</c> is neither <c>true</c> nor <c>false</c>.</para>
+    /// <para>- or -</para>
+    /// <para><c>global.json</c> has changed since the run read it.</para>
+    /// </exception>
     public void Write(NetSdkResolution resolution)
     {
         Guard.IsNotNull(resolution);
@@ -58,10 +58,8 @@ internal sealed class NetSdkPinWriter(IHomeDirectoryProvider home, IJsonHelper j
         var allowPrerelease = resolution.Policy.AllowPrerelease;
         if (resolution.Baseline.AllowPrerelease is null)
         {
-            // The pin says the file states no setting, and a refused insertion says the file has one after
-            // all: a value that is neither true nor false, which the reader reads as no setting at all. It is
-            // not ours to guess at, and reporting a write we did not make would leave every later check run
-            // failing with nothing a run can fix.
+            // A value that is neither true nor false gives the baseline no allowPrerelease.
+            // The insertion then finds the property in place, and fails.
             var inserted = jsonHelper.InsertProperty(
                 path,
                 [SdkSectionName],

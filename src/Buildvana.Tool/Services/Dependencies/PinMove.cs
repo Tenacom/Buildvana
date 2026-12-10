@@ -6,8 +6,8 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// A pin a run moves, with the version it moves to.
+/// Represents a pin that moves, with its target version.
 /// </summary>
-/// <param name="Pin">The pin, as the repository states it.</param>
-/// <param name="Target">The version the pin moves to.</param>
+/// <param name="Pin">The version declaration of the pin.</param>
+/// <param name="Target">The target version of the pin.</param>
 internal readonly record struct PinMove(VersionDeclaration Pin, NuGetVersion Target);

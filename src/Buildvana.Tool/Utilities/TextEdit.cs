@@ -4,8 +4,7 @@
 namespace Buildvana.Tool.Utilities;
 
 /// <summary>
-/// A single splice into a text: the <see cref="Length"/> characters starting at <see cref="Start"/> are
-/// replaced by <see cref="Text"/>.
+/// Represents the replacement of a range of characters of a text.
 /// </summary>
 /// <param name="Start">The index of the first replaced character.</param>
 /// <param name="Length">The number of replaced characters.</param>

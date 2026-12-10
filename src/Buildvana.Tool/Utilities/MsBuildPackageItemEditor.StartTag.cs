@@ -5,8 +5,7 @@ namespace Buildvana.Tool.Utilities;
 
 partial class MsBuildPackageItemEditor
 {
-    // The parts of a parsed start tag that the scanner uses. VersionStart is negative when the tag carries
-    // no Version attribute; End is the index just past the tag's closing '>'.
+    // VersionStart is -1 for a tag without a Version attribute. End is the index just past the closing '>'.
     private readonly record struct StartTag(
         string Name,
         string? IncludeValue,

@@ -9,20 +9,20 @@ using Buildvana.Core.IO;
 namespace Buildvana.Tool.Utilities;
 
 /// <summary>
-/// File plumbing shared by the splice-editing components (<see cref="MsBuildPackageItemEditor"/> and
-/// <see cref="AppDirectiveEditor"/>): reads a file remembering its encoding, and applies
-/// <see cref="TextEdit"/>s to a text without touching anything outside the edited ranges.
+/// Provides the file I/O and the splice shared by <see cref="MsBuildPackageItemEditor"/> and
+/// <see cref="AppDirectiveEditor"/>.
 /// </summary>
 internal static class TextSpliceHelper
 {
     /// <summary>
-    /// Reads a file's whole text, detecting the encoding from a byte order mark when present.
+    /// Reads the whole text of a file, with the encoding to write it back with.
     /// </summary>
     /// <param name="path">The path of the file to read.</param>
-    /// <returns>The text, and the encoding to use when rewriting the file so that the rewrite preserves the
-    /// original encoding exactly. The fallback when no byte order mark is present is UTF-8 without one;
-    /// using the static <see cref="Encoding.UTF8"/> as fallback (which has <c>emitBOM=true</c>) would
-    /// silently add a mark on rewrite to files that did not have one.</returns>
+    /// <returns>The text, and the encoding of the file. A file without a byte order mark gives UTF-8 without a
+    /// byte order mark.</returns>
+    /// <exception cref="Buildvana.Core.BuildFailedException">The file could not be opened.</exception>
+    /// <exception cref="DecoderFallbackException">The file has no byte order mark, and is not valid
+    /// UTF-8.</exception>
     public static (string Text, Encoding Encoding) ReadAllTextWithEncoding(string path)
     {
         using var reader = UserFile.OpenText(path, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: true);
@@ -31,10 +31,10 @@ internal static class TextSpliceHelper
     }
 
     /// <summary>
-    /// Applies a set of non-overlapping edits to a text.
+    /// Applies a set of edits to a text.
     /// </summary>
     /// <param name="text">The text to edit.</param>
-    /// <param name="edits">The edits to apply, in any order.</param>
+    /// <param name="edits">The edits to apply, in any order. No two edits may overlap.</param>
     /// <returns>The edited text.</returns>
     public static string ApplyEdits(string text, IReadOnlyList<TextEdit> edits)
     {

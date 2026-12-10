@@ -13,24 +13,19 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Writes the package pins a run moves, in the files that declare them.
+/// Writes the new versions of the <c>packages</c> scope, and removes orphaned versions.
 /// </summary>
-/// <remarks>
-/// <para>An MSBuild item is edited by splicing its version value, and a file-based app's directive by
-/// splicing the text after its <c>@</c>. Neither file is round-tripped through a writer, so formatting,
-/// comments and encoding survive byte for byte.</para>
-/// <para>A pin is found by item type, id and version text, which is what tells apart two declarations of one
-/// id conditioned per target framework. Two declarations that state the same version are one pin, and the
-/// splice moves both, because MSBuild evaluated them as one.</para>
-/// </remarks>
 internal sealed class PackageDeclarationWriter(IHomeDirectoryProvider home, IReporter reporter)
 {
     /// <summary>
-    /// Writes the pins that move.
+    /// Writes the target version of each package pin that moves.
     /// </summary>
-    /// <param name="resolutions">What the run made of the package pins. Only the ones that move are written.</param>
-    /// <exception cref="BuildFailedException">A file could not be read or written, or no longer states a pin
-    /// the run moves.</exception>
+    /// <param name="resolutions">The resolutions of the version declarations of the packages.</param>
+    /// <exception cref="BuildFailedException">
+    /// <para>A file could not be read or written.</para>
+    /// <para>- or -</para>
+    /// <para>A file no longer states any of the pins that move in it.</para>
+    /// </exception>
     public void Write(IReadOnlyList<VersionResolution> resolutions)
     {
         Guard.IsNotNull(resolutions);
@@ -71,12 +66,15 @@ internal sealed class PackageDeclarationWriter(IHomeDirectoryProvider home, IRep
     }
 
     /// <summary>
-    /// Removes pins, in the files that declare them.
+    /// Removes orphaned versions from the files that state them.
     /// </summary>
-    /// <param name="declarations">The pins to remove. Only MSBuild items are removed: a directive is a reference,
-    /// and a reference is removed by whoever wrote it.</param>
-    /// <exception cref="BuildFailedException">A file could not be read or written, or no longer states a pin
-    /// the run removes.</exception>
+    /// <param name="declarations">The orphaned versions. A version declaration that is not an MSBuild item stays
+    /// in place.</param>
+    /// <exception cref="BuildFailedException">
+    /// <para>A file could not be read or written.</para>
+    /// <para>- or -</para>
+    /// <para>A file no longer states any of the orphaned versions to remove from it.</para>
+    /// </exception>
     public void Remove(IReadOnlyList<VersionDeclaration> declarations)
     {
         Guard.IsNotNull(declarations);
@@ -101,8 +99,8 @@ internal sealed class PackageDeclarationWriter(IHomeDirectoryProvider home, IRep
         }
     }
 
-    // An editor says whether it wrote anything, and a writer that ignored the answer would report a run it
-    // did not make. The file was read moments ago, so a refusal means it changed under us.
+    // The run read each version declaration from this file.
+    // When an editor writes nothing, the file changed after that read.
     private static void EnsureEdited(bool edited, string path, string verb)
         => BuildFailedException.ThrowIfNot(edited, $"{path} no longer states a package version this run {verb}.");
 }

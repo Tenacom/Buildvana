@@ -108,7 +108,7 @@ internal sealed class MsBuildPackageItemEditorTests
         await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "1.0.0")]);
     }
 
-    // A Version child whose content is not plain text up to its end tag is unusable, and yields no pin.
+    // A Version child that holds markup states no version text, and yields no item.
     [Test]
     public async Task ReadItems_IgnoresAVersionChildContainingMarkup()
     {
@@ -246,8 +246,8 @@ internal sealed class MsBuildPackageItemEditorTests
         await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("GlobalPackageReference", "Alpha", "1.0.0")]);
     }
 
-    // MSBuild treats item-type names case-insensitively; so does the editor. The pin reports the file's
-    // own spelling.
+    // MSBuild compares item types without regard to case, and so does the editor.
+    // The item keeps the spelling of the file.
     [Test]
     public async Task ReadItems_MatchesItemTypesCaseInsensitively()
     {
@@ -266,8 +266,8 @@ internal sealed class MsBuildPackageItemEditorTests
         await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("packageVERSION", "Alpha", "1.0.0")]);
     }
 
-    // XML allows a raw '>' inside a quoted attribute value, and MSBuild conditions actually use one; a
-    // scanner that searched for the tag's '>' would break here.
+    // XML allows a raw '>' in a quoted attribute value, and an MSBuild condition may hold one.
+    // A scanner that searched for the closing '>' of the tag would stop inside the condition.
     [Test]
     public async Task ReadItems_ParsesAConditionContainingAGreaterThanSign()
     {
@@ -304,7 +304,7 @@ internal sealed class MsBuildPackageItemEditorTests
         await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "$(AlphaVersion)")]);
     }
 
-    // Two declarations of one id — e.g. conditioned per target framework — are two pins.
+    // Two declarations of one id, such as one per target framework, are two items.
     [Test]
     public async Task ReadItems_ReturnsEveryDeclarationOfAnId()
     {
@@ -327,8 +327,8 @@ internal sealed class MsBuildPackageItemEditorTests
         ]);
     }
 
-    // Malformed content never throws: what cannot be parsed is skipped. The unclosed quote swallows the
-    // rest of the file from the scanner's point of view, so only the item before it is found.
+    // Malformed content throws nothing, and the scan skips what it cannot parse.
+    // The quote without its pair hides the rest of the file, so the scan finds only the item before it.
     [Test]
     public async Task ReadItems_ToleratesMalformedContent()
     {
@@ -590,7 +590,8 @@ internal sealed class MsBuildPackageItemEditorTests
         await Assert.That(home.ReadFile(FileName)).IsEqualTo(expected);
     }
 
-    // Two declarations conditioned per target framework are two pins, and a caller naming the id names both.
+    // Two declarations with different target framework conditions are two items.
+    // A caller that names both removes both.
     [Test]
     public async Task RemoveItems_RemovesEveryDeclarationTheCallerNames()
     {

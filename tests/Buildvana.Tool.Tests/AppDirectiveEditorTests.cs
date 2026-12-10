@@ -69,8 +69,8 @@ internal sealed class AppDirectiveEditorTests
         await Assert.That(directives).IsEquivalentTo([new AppDirective(AppDirectiveKind.Package, "Alpha", "1.0.0")]);
     }
 
-    // C# rejects a directive that is not first on its line (CS1040), so a file with one does not build;
-    // rather than rewrite a version in such a file, the editor treats the line as ending the block.
+    // C# rejects a directive that is not first on its line (CS1040), so a file with one does not build.
+    // The editor ends the directive block at such a line.
     [Test]
     public async Task ReadDirectives_StopsAtADirectiveAfterAClosedBlockComment()
     {
@@ -103,8 +103,8 @@ internal sealed class AppDirectiveEditorTests
         await Assert.That(directives).IsEquivalentTo([new AppDirective(AppDirectiveKind.Package, "Alpha", "1.0.0")]);
     }
 
-    // C# recognizes five line terminators (ECMA-334 §6.3.2): CR, LF, CRLF, NEL, LS, and PS. The scanner
-    // must split lines on all of them, not at LF alone.
+    // C# ends a line at CR, LF, CRLF, NEL, LS, and PS (ECMA-334 §6.3.2).
+    // The scanner splits lines at each of them.
     [Test]
     public async Task ReadDirectives_AcceptsAllCSharpLineTerminators()
     {
@@ -120,8 +120,8 @@ internal sealed class AppDirectiveEditorTests
         ]);
     }
 
-    // The SDK's own parser matches directive kinds case-sensitively; so does the editor. The line is still
-    // a directive, so it does not end the block.
+    // The .NET SDK matches directive kinds case-sensitively, and so does the editor.
+    // The line is still a directive, so it does not end the block.
     [Test]
     public async Task ReadDirectives_MatchesDirectiveKindsCaseSensitively()
     {
@@ -138,8 +138,8 @@ internal sealed class AppDirectiveEditorTests
         await Assert.That(directives).IsEquivalentTo([new AppDirective(AppDirectiveKind.Package, "Beta", "2.0.0")]);
     }
 
-    // Mirrors the SDK's parser: the value splits at its first '@', the id trimmed at its end and the
-    // version at its start.
+    // As in the .NET SDK, the value splits at its first '@'.
+    // The id loses the white space at its end, and the version the white space at its start.
     [Test]
     public async Task ReadDirectives_TrimsAroundTheSeparator()
     {
@@ -151,8 +151,7 @@ internal sealed class AppDirectiveEditorTests
         await Assert.That(directives).IsEquivalentTo([new AppDirective(AppDirectiveKind.Package, "Alpha", "1.0.0")]);
     }
 
-    // A separator with nothing after it yields empty version text, not a versionless directive — again
-    // mirroring the SDK's parser.
+    // As in the .NET SDK, a separator with nothing after it gives an empty version text, not a null one.
     [Test]
     public async Task ReadDirectives_ReturnsEmptyVersionText_WhenNothingFollowsTheSeparator()
     {
@@ -242,8 +241,8 @@ internal sealed class AppDirectiveEditorTests
         await Assert.That(home.ReadFile(FileName)).IsEqualTo(content);
     }
 
-    // A lone CR is a line terminator to C#; a scanner splitting at LF alone would read this whole file as
-    // one line, take everything after the '@' as version text, and splice the code away on rewrite.
+    // A lone CR ends a line in C#.
+    // A scanner that split lines at LF alone would read the file as one line, and delete the code after the '@'.
     [Test]
     public async Task RewriteVersions_PreservesCrOnlyLineEndings()
     {

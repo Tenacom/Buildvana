@@ -11,18 +11,19 @@ namespace Buildvana.Tool.Utilities;
 partial class MsBuildPackageItemEditor
 {
     /// <summary>
-    /// Removes pins of the given item types from a file, in place.
+    /// Removes package items of the given item types from a file.
     /// </summary>
     /// <param name="path">The path of the file to edit.</param>
-    /// <param name="itemTypes">The item element names to look for (e.g. <c>PackageVersion</c>).</param>
-    /// <param name="shouldRemove">Called once per pin, in document order; returns <see langword="true"/> for
-    /// a pin to remove and <see langword="false"/> for one to leave alone.</param>
-    /// <returns><see langword="true"/> if the file was modified; otherwise, <see langword="false"/>.
-    /// The file is written only when it was modified.</returns>
+    /// <param name="itemTypes">The item types to remove, such as <c>PackageVersion</c>.</param>
+    /// <param name="shouldRemove">A function called once per package item, in document order. It returns
+    /// <see langword="true"/> to remove the item. The method skips an element whose end tag is missing.</param>
+    /// <returns><see langword="true"/> if the method wrote the file; otherwise, <see langword="false"/>.</returns>
+    /// <exception cref="Buildvana.Core.BuildFailedException">The file could not be opened or written.</exception>
+    /// <exception cref="System.Text.DecoderFallbackException">The file has no byte order mark, and is not valid
+    /// UTF-8.</exception>
     /// <remarks>
-    /// <para>An element alone on its line takes the whole line with it, indentation and line ending included.
-    /// One that shares its line is cut out on its own, because what stands beside it is not this editor's to
-    /// move. Nothing else is reformatted: an item group left with no items stays where it is, empty.</para>
+    /// <para>When an element is alone on its line, the method removes the whole line. Otherwise, it removes the
+    /// element alone. An item group left with no items stays in the file.</para>
     /// </remarks>
     public static bool RemoveItems(
         string path,
@@ -36,9 +37,8 @@ partial class MsBuildPackageItemEditor
         var edits = new List<TextEdit>();
         foreach (var match in Scan(text, itemTypes))
         {
-            // An element whose end tag the file never states is one this editor leaves alone: where such an
-            // element ends is a guess, and a wrong guess deletes whatever follows it.
-            if (match.ElementEnd >= 0 && shouldRemove(match.Pin))
+            // The end of an element without an end tag is a guess, and a wrong guess deletes the text after it.
+            if (match.ElementEnd >= 0 && shouldRemove(match.Item))
             {
                 edits.Add(RemovalOf(text, match));
             }
@@ -53,8 +53,6 @@ partial class MsBuildPackageItemEditor
         return true;
     }
 
-    // What one removal cuts out: the whole line when the element has the line to itself, and the element
-    // alone when anything else shares it.
     private static TextEdit RemovalOf(string text, ItemMatch match)
     {
         var lineStart = StartOfLine(text, match.ElementStart);
@@ -78,8 +76,6 @@ partial class MsBuildPackageItemEditor
         return 0;
     }
 
-    // The index just past the line ending that closes the line, or the end of the text where the last line
-    // ends without one.
     private static int EndOfLine(string text, int index)
     {
         var lineEnd = text.IndexOf('\n', index);
