@@ -224,7 +224,7 @@ A manifest that cannot be read is reported the same way.
 Three things keep the invoked `bv` in place:
 
 - `--skip-delegation`.
-- The `self-update` command, which picks the target version itself and [hands the rest of the run](05-commands/self-update.md#handoff) to that version.
+- The `self-update` command, which picks the target version itself, and may [hand the rest of the run](05-commands/self-update.md#handoff) to the `bv` at that version.
 - The [`BV_DELEGATED`](02-environment-variables.md#bv_delegated) environment variable, which `bv` sets on the delegated run, so that a delegated run never delegates again.
 
 A `bv` invoked outside a repository finds no manifest, and runs in place.
