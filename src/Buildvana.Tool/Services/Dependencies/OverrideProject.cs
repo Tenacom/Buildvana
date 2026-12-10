@@ -13,44 +13,43 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// One project of the solution, as the transitive override lifecycle needs to see it.
+/// Represents a project of the solution, with the facts needed by <see cref="OverrideLifecycle"/>.
 /// </summary>
-/// <remarks>
-/// <para>A multi-targeting project is evaluated once per target framework, and an override is written per
-/// project, so the evaluations of one project are folded into one view of it here.</para>
-/// </remarks>
 internal sealed record OverrideProject
 {
     /// <summary>Gets the full path of the project.</summary>
     public required string ProjectFullPath { get; init; }
 
-    /// <summary>Gets the full path of the file a restore writes the project's dependency graph to.</summary>
+    /// <summary>Gets the full path of the project assets file.</summary>
     public required string AssetsFilePath { get; init; }
 
-    /// <summary>Gets the severity the project's audit reports from.</summary>
+    /// <summary>Gets the lowest severity reported by the NuGet audit of the project.</summary>
     public required PackageVulnerabilitySeverity AuditLevel { get; init; }
 
-    /// <summary>Gets a value indicating whether the project manages its package versions centrally.</summary>
+    /// <summary>Gets a value indicating whether the project uses central package management.</summary>
     public required bool ManagesVersionsCentrally { get; init; }
 
     /// <summary>
-    /// Gets the versions the repository pins centrally, by package id, as this project's evaluations see
-    /// them and as this run has since left them. It is empty for a project that does not manage its versions
-    /// centrally.
+    /// Gets the version stated by the <c>PackageVersion</c> item of each package, by package id.
     /// </summary>
+    /// <remarks>
+    /// <para>A pin moved by the run has its target version. A version declaration removed by the run has no
+    /// entry. A version range has no entry either.</para>
+    /// <para>The dictionary is empty for a project without central package management.</para>
+    /// </remarks>
     public required IReadOnlyDictionary<string, NuGetVersion> CentralVersions { get; init; }
 
     /// <summary>
-    /// Folds the evaluations of the solution's projects into one view per project.
+    /// Creates one instance per project of the solution, from the package item dumps of its evaluations.
     /// </summary>
-    /// <param name="home">The home directory, against which a declaring file is named.</param>
-    /// <param name="evaluations">The evaluations the package item dump answered with.</param>
-    /// <param name="packages">What the run made of the package pins. The evaluations were taken before the
-    /// run wrote anything, so a pin it moved is stated there at the version it left behind, and this is what
-    /// says where that pin now stands.</param>
-    /// <param name="removed">The pins the run removed, which the evaluations still state as well.</param>
-    /// <returns>One view per project whose evaluation states where its dependency graph is written. A project
-    /// that states none is left out: the Buildvana SDK never reached it, and neither does the lifecycle.</returns>
+    /// <param name="home">The provider of the home directory.</param>
+    /// <param name="evaluations">The package item dumps of the solution, one per evaluation of a project.</param>
+    /// <param name="packages">The resolutions of the version declarations of the packages. A pin that moves
+    /// counts at its target version.</param>
+    /// <param name="removed">The version declarations removed by the run. The package item dumps still hold
+    /// them, because they predate the run.</param>
+    /// <returns>One instance per project, ordered by project path. A project without a <c>ProjectAssetsFile</c>
+    /// in its package item dumps is left out.</returns>
     public static IReadOnlyList<OverrideProject> Create(
         IHomeDirectoryProvider home,
         IReadOnlyList<PackageItemDump> evaluations,
@@ -71,9 +70,8 @@ internal sealed record OverrideProject
         ];
     }
 
-    // Only the central pins are of interest here. A pin is what one file says about one id at one version,
-    // and the writer groups by declaring file before it looks one up, so this indexes them the same way: two
-    // files may pin one package at one version, and a move of one of them says nothing about the other.
+    // Indexes the moved central pins by declaring file, as PackageDeclarationWriter does.
+    // Two files may each have a pin of one package at one version, and only one of the pins may move.
     private static Dictionary<string, Dictionary<DeclarationKey, NuGetVersion>> MovedCentralPins(
         IReadOnlyList<VersionResolution> packages)
     {
@@ -81,8 +79,8 @@ internal sealed record OverrideProject
             .Where(static move => string.Equals(move.Pin.ItemType, "PackageVersion", StringComparison.Ordinal))
             .GroupBy(static move => move.Pin.DeclaringFile, StringComparer.Ordinal);
 
-        // Folded by hand rather than with ToDictionary: passing TargetsOf there as a method group crashes
-        // ReSharper's overload resolution, and inspectcode reports the whole file as unresolvable.
+        // A loop, because ToDictionary with TargetsOf as a method group crashes the overload resolution of ReSharper.
+        // inspectcode then reports the whole file as unresolvable.
         var moved = new Dictionary<string, Dictionary<DeclarationKey, NuGetVersion>>(StringComparer.Ordinal);
         foreach (var file in central)
         {
@@ -92,8 +90,8 @@ internal sealed record OverrideProject
         return moved;
     }
 
-    // The central pins the run removed, indexed by declaring file as the moved ones are. A removed pin is
-    // one the evaluations still state, and one no lookup here may find.
+    // Indexes the central version declarations removed by the run, by declaring file, as MovedCentralPins does.
+    // The evaluations still state them.
     private static Dictionary<string, HashSet<DeclarationKey>> RemovedCentralDeclarations(
         IReadOnlyList<VersionDeclaration> removed)
     {
@@ -110,8 +108,8 @@ internal sealed record OverrideProject
         return gone;
     }
 
-    // Where two evaluations of one project disagree, the lower of the two answers wins: it is the one that
-    // reports more findings and blocks more promotions, and no automatic step should be the bolder reading.
+    // Where the evaluations of one project disagree, the lower audit level and the lower central version win.
+    // The lower audit level reports more findings. The lower central version blocks more promotions.
     private static OverrideProject Fold(
         IHomeDirectoryProvider home,
         IGrouping<string, (PackageItemDump Evaluation, string AssetsFilePath)> evaluations,
@@ -137,8 +135,8 @@ internal sealed record OverrideProject
         };
     }
 
-    // NuGet audits from low severity where a project states no level, and it names the levels as its own
-    // severity enumeration does. A value that is neither is read as the default, exactly as NuGet reads it.
+    // NuGet reads NuGetAuditLevel as the name of a severity from low to critical, and falls back to low.
+    // Enum.TryParse also accepts a number and Unknown, so the method rejects both.
     private static PackageVulnerabilitySeverity AuditLevelOf(PackageItemDump evaluation)
     {
         var stated = evaluation.NuGetAuditLevel?.Trim() ?? string.Empty;
@@ -148,8 +146,8 @@ internal sealed record OverrideProject
             : PackageVulnerabilitySeverity.Low;
     }
 
-    // A pin whose version is not a plain version says nothing this lifecycle can compare, so it is left out
-    // and the package is treated as one the repository does not pin.
+    // An item without a plain version gives no version to compare.
+    // The method skips it, and the package then has no central version.
     private static void AddCentralVersions(
         IHomeDirectoryProvider home,
         Dictionary<string, NuGetVersion> versions,
@@ -170,9 +168,8 @@ internal sealed record OverrideProject
                 continue;
             }
 
-            // A pin the run removed is one the repository no longer states, whatever the evaluation, taken
-            // before the removal, says. The package is one nothing pins, and an override may give it a
-            // version of its own.
+            // The evaluation predates the run, so it still states a pin removed by the run.
+            // An override may give that package a version of its own.
             if (WasRemoved(home, gone, item, versionText))
             {
                 continue;
@@ -187,8 +184,7 @@ internal sealed record OverrideProject
         }
     }
 
-    // Whether the run removed the pin this item is declared by. An item declared outside the repository
-    // never became a pin, so nothing removed it either.
+    // An item declared outside the home directory is no pin, so the run did not remove it.
     private static bool WasRemoved(
         IHomeDirectoryProvider home,
         Dictionary<string, HashSet<DeclarationKey>> gone,
@@ -203,8 +199,8 @@ internal sealed record OverrideProject
         return gone.TryGetValue(declaringFile, out var keys) && DeclarationWriting.Names(keys, item.ItemType, item.Id, versionText);
     }
 
-    // The version a moved pin now states, or null for one this run left where it was. An item declared
-    // outside the repository never became a pin, so it never moved either, and it reads as it is stated.
+    // Returns the target version of a moved pin, or null for an item that did not move.
+    // An item declared outside the home directory is no pin, so it did not move.
     private static NuGetVersion? MovedTo(
         IHomeDirectoryProvider home,
         Dictionary<string, Dictionary<DeclarationKey, NuGetVersion>> moved,

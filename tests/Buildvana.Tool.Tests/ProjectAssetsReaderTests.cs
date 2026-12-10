@@ -11,10 +11,10 @@ internal sealed class ProjectAssetsReaderTests
     private const string ProjectFileName = "Test.csproj";
     private const string AssetsFileName = "obj/project.assets.json";
 
-    // A restore's own output, cut down to the sections bv reads. The second log entry names its target graph
-    // in the long form, which is the form older assets files use for every one of them.
-    // Do not trim it further: NuGet's reader resolves a framework of the project through the alias its
-    // restore metadata states, and a file without those two sections fails to parse as a whole.
+    // An assets file written by a restore, cut down to the sections that bv reads.
+    // The second log entry names its target graph in the long form, as older assets files do.
+    // Keep both targetAlias properties. LockFileFormat.Read finds a framework of the project through its alias.
+    // Without the aliases, the whole file fails to parse.
     private const string AssetsContent = """
                                          {
                                            "version": 4,
@@ -100,8 +100,7 @@ internal sealed class ProjectAssetsReaderTests
         await Assert.That(entry.Message).Contains("moderate severity");
     }
 
-    // The point of naming a target graph in one form: a caller matches a finding against the graph it
-    // concerns by comparing the two names.
+    // A caller matches a finding to its target graph by comparing the two names, so a graph has one name.
     [Test]
     public async Task Read_NamesOneTargetGraphOneWay()
     {

@@ -7,38 +7,35 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// What the transitive override mechanism is made of, where more than one part of <c>bv</c> needs to know it.
+/// Provides the names of the transitive override files, and of the MSBuild property that suppresses them.
 /// </summary>
-/// <remarks>
-/// <para>The Buildvana SDK imports the override files, and <c>bv</c> alone decides what they hold. The
-/// property named here is the whole of the SDK's side of the conversation, and it is documented as an
-/// internal-use property in <c>docs/04-sdk/03-internal-use-properties.md</c>.</para>
-/// </remarks>
 internal static class TransitiveOverrides
 {
     /// <summary>
-    /// The MSBuild property that tells the Buildvana SDK to leave the override files out of an evaluation.
+    /// The name of the MSBuild property that leaves the transitive override files out of an evaluation.
     /// </summary>
     /// <remarks>
-    /// <para>Suppressing the import is how the graph as it stands without overrides is obtained. It is
-    /// preferred to deleting the files, which would leave an interrupted run with nothing to put back.</para>
+    /// <para>The <c>Dependencies</c> module of Buildvana SDK reads the property.
+    /// <c>docs/04-sdk/03-internal-use-properties.md</c> documents it.</para>
     /// </remarks>
     public const string SuppressionProperty = "BV_SuppressTransitiveOverrides";
 
     /// <summary>
-    /// The name of the override file at the home directory, which states the versions for the projects that
-    /// manage their package versions centrally.
+    /// The name of the transitive override file in the home directory, for the projects with central package
+    /// management.
     /// </summary>
     public const string CentralFileName = "Directory.TransitiveOverrides.props";
 
     /// <summary>
-    /// What a project's own override file is named after the project: the project's file name without its
-    /// extension, which is what MSBuild calls the project name, and this.
+    /// The text after the project name in the name of the transitive override file of a project.
     /// </summary>
+    /// <remarks>
+    /// <para>The project name is the name of the project file without its extension.</para>
+    /// </remarks>
     public const string ProjectFileSuffix = ".TransitiveOverrides.props";
 
     /// <summary>
-    /// Gets the full path of a project's own override file.
+    /// Gets the full path of the transitive override file of a project.
     /// </summary>
     /// <param name="projectFullPath">The full path of the project.</param>
     /// <returns>The full path of the file, whether or not it exists.</returns>

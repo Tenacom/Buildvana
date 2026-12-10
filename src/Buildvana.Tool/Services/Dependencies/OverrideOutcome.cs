@@ -4,29 +4,27 @@
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// What the override lifecycle can make of one vulnerable package of one project.
+/// Specifies what to do about one vulnerable package of one project.
 /// </summary>
 internal enum OverrideOutcome
 {
-    /// <summary>The package is promoted to a reference of the project, at a version of its own.</summary>
+    /// <summary>The project gets a reference to the package, at a new version outside every advisory.</summary>
     Override,
 
     /// <summary>
-    /// The package is promoted to a reference of the project, with no version: the repository pins it
-    /// centrally, at a version that is both safe and no lower than the one the project resolves.
+    /// The project gets a reference to the package, at the version stated by its <c>PackageVersion</c> item.
     /// </summary>
     Promote,
 
     /// <summary>
-    /// Nothing can be written, because no version the sources list would end the vulnerability within what
-    /// the package's policy allows.
+    /// Nothing is written, because the package sources list no version that ends the vulnerability within the
+    /// update policy.
     /// </summary>
     NoFix,
 
     /// <summary>
-    /// Nothing may be written, because a decision the repository stated itself is in the way: the project
-    /// references the package directly, or its central pin is vulnerable, or its central pin is below the
-    /// version the project resolves.
+    /// Nothing is written, because a reference or a <c>PackageVersion</c> item of the repository rules out an
+    /// override.
     /// </summary>
     Blocked,
 }

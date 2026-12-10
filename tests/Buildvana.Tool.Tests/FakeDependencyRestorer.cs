@@ -5,24 +5,21 @@ using Buildvana.Tool.Services;
 using Buildvana.Tool.Services.Solution;
 
 /// <summary>
-/// A restorer that runs a test's own script instead of <c>dotnet restore</c>, so that a pass of the override
-/// lifecycle sees the graph the test decided it would.
+/// Implements <see cref="IDependencyRestorer"/> with a callback of the test, instead of <c>dotnet restore</c>.
 /// </summary>
-/// <remarks>
-/// <para>The callback stands where the child process would: it writes the assets files the next read finds,
-/// and its answer is the exit code the restore reports.</para>
-/// </remarks>
 internal sealed class FakeDependencyRestorer : IDependencyRestorer
 {
     /// <summary>
-    /// Gets or sets what a restore does. Its argument says whether the override files are suppressed, and
-    /// its result is the exit code.
+    /// Gets or sets the callback that runs at each restore.
     /// </summary>
+    /// <remarks>
+    /// <para>The argument of the callback is the value of <c>suppressTransitiveOverrides</c>. The callback can
+    /// write the project assets files for the next read. Its result is the exit code of the restore.</para>
+    /// </remarks>
     public Func<bool, int> OnRestore { get; set; } = static _ => 0;
 
     /// <summary>
-    /// Gets one entry per restore, stating whether the override files were suppressed, and whether the
-    /// warnings were kept from being errors.
+    /// Gets the Boolean arguments of each restore, in the order of the calls.
     /// </summary>
     public List<(bool SuppressTransitiveOverrides, bool DisableWarningsAsErrors)> Restores { get; } = [];
 

@@ -6,22 +6,20 @@ using System.Collections.Generic;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// What the transitive override files are to hold at the end of a run.
+/// Represents the content of every transitive override file at the end of a run.
 /// </summary>
-/// <remarks>
-/// <para>A plan describes the whole repository, never one invocation's corner of it: the files reflect the
-/// dependency graph, and the graph does not care which pins the command line named. This is also what makes
-/// a stale override disappear on its own, with no pruning step of its own.</para>
-/// </remarks>
 internal sealed record TransitiveOverridePlan
 {
     /// <summary>
-    /// Gets the versions the central file is to state, for the packages the repository does not pin itself.
+    /// Gets the entries of the <see cref="TransitiveOverrides.CentralFileName"/> file, each with a version.
     /// </summary>
     public required IReadOnlyList<PackageOverride> Central { get; init; }
 
     /// <summary>
-    /// Gets what each project's own file is to hold, one entry per project of the solution.
+    /// Gets the content of the transitive override file of each project, one entry per project of the solution.
     /// </summary>
+    /// <remarks>
+    /// <para>A project missing from the list keeps its file as it is.</para>
+    /// </remarks>
     public required IReadOnlyList<ProjectOverrides> Projects { get; init; }
 }

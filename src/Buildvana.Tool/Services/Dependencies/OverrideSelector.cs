@@ -12,23 +12,18 @@ namespace Buildvana.Tool.Services.Dependencies;
 /// <summary>
 /// Chooses what to do about one vulnerable package of one project.
 /// </summary>
-/// <remarks>
-/// <para>The choice is pure: everything it depends on is in the request, and nothing here reads a file or a
-/// package source.</para>
-/// <para>An override is a lower bound, so the version chosen is the lowest one that ends the finding, never
-/// the furthest the policy would reach. Raising a transitive package further than the advisory requires is a
-/// version decision, and version decisions are the repository's.</para>
-/// <para>bv never introduces a version for a package the repository pins or references itself. What it may
-/// do there is promote: a project that resolves a vulnerable version of a centrally pinned package gets a
-/// reference at the pinned version, and no new version appears anywhere.</para>
-/// </remarks>
 internal static class OverrideSelector
 {
     /// <summary>
-    /// Chooses what to do about a vulnerable package.
+    /// Chooses what to do about a vulnerable package of a project.
     /// </summary>
-    /// <param name="request">What the choice depends on.</param>
-    /// <returns>The decision.</returns>
+    /// <param name="request">The facts about the package and the project.</param>
+    /// <returns>The decision, which never moves the package to a lower version. An
+    /// <see cref="OverrideOutcome.Override"/> decision has the lowest candidate version outside every advisory
+    /// and allowed by the update policy.</returns>
+    /// <remarks>
+    /// <para>An advisory below <see cref="OverrideRequest.AuditLevel"/> does not count.</para>
+    /// </remarks>
     public static OverrideDecision Select(OverrideRequest request)
     {
         Guard.IsNotNull(request);
@@ -40,9 +35,8 @@ internal static class OverrideSelector
         var advisories = Applicable(request);
         if (!IsCovered(advisories, request.ResolvedVersion))
         {
-            // Restore said the package is vulnerable and the sources' own data does not say which versions
-            // are. The two answers come from the same sources, so this means they disagree, and choosing a
-            // version from data that does not describe the finding would be a guess.
+            // The restore reported the package, but no advisory covers the resolved version.
+            // Both answers come from the same sources, so the sources disagree, and any version chosen here would be a guess.
             return NoFix("no advisory the sources state covers the version the project resolves");
         }
 
@@ -51,9 +45,9 @@ internal static class OverrideSelector
             : SelectVersion(request, advisories);
     }
 
-    // NuGet's audit reports an advisory whose severity is at or above the project's audit level, and its
-    // severity for an advisory it cannot rank is Unknown, which sorts below every level. The lifecycle reads
-    // the same data the same way, so that it never lifts a graph out of a finding restore does not report.
+    // The audit of NuGet reports an advisory at or above the audit level of the project.
+    // An advisory without a known severity has Unknown, which is below every level.
+    // The selector filters the same way, so that it never acts on a finding not reported by the restore.
     private static List<PackageAdvisory> Applicable(OverrideRequest request)
         => [.. request.Advisories.Where(advisory => advisory.Severity >= request.AuditLevel)];
 

@@ -9,13 +9,8 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// What the package sources know about vulnerable packages, by package id.
+/// Represents a set of security advisories, indexed by package id.
 /// </summary>
-/// <remarks>
-/// <para>A source states its whole vulnerability database at once, so the run reads it once and asks it
-/// about one package at a time. The advisories of every source are merged: a package one source knows
-/// nothing about may be covered by another's data.</para>
-/// </remarks>
 internal sealed class AdvisoryIndex
 {
     private readonly Dictionary<string, IReadOnlyList<PackageAdvisory>> _advisories;
@@ -23,8 +18,7 @@ internal sealed class AdvisoryIndex
     /// <summary>
     /// Initializes a new instance of the <see cref="AdvisoryIndex"/> class.
     /// </summary>
-    /// <param name="advisories">The advisories, each with the id of the package it covers, in any order and
-    /// from any number of sources.</param>
+    /// <param name="advisories">The advisories, each with the id of the covered package, in any order.</param>
     public AdvisoryIndex(IReadOnlyList<(string PackageId, PackageAdvisory Advisory)> advisories)
     {
         Guard.IsNotNull(advisories);
@@ -37,15 +31,15 @@ internal sealed class AdvisoryIndex
     }
 
     /// <summary>
-    /// Gets an index that knows of no advisory at all.
+    /// Gets an index without advisories.
     /// </summary>
     public static AdvisoryIndex Empty { get; } = new([]);
 
     /// <summary>
-    /// Gets the advisories covering a package.
+    /// Gets the advisories of a package.
     /// </summary>
-    /// <param name="packageId">The package id.</param>
-    /// <returns>Every advisory known for the id, empty when none is.</returns>
+    /// <param name="packageId">The package id, compared without regard to case.</param>
+    /// <returns>The advisories of the package, or an empty list for none.</returns>
     public IReadOnlyList<PackageAdvisory> For(string packageId)
     {
         Guard.IsNotNullOrWhiteSpace(packageId);

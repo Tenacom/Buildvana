@@ -6,10 +6,12 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// What the lifecycle decided about one vulnerable package of one project.
+/// Represents a decision of <see cref="OverrideSelector"/> about one vulnerable package of one project.
 /// </summary>
-/// <param name="Outcome">What is to be done.</param>
-/// <param name="Version">The version to write, stated only by <see cref="OverrideOutcome.Override"/>.</param>
-/// <param name="Reason">Why nothing is to be done, stated only by <see cref="OverrideOutcome.NoFix"/> and
-/// <see cref="OverrideOutcome.Blocked"/>. It is a sentence, and the caller names the package before it.</param>
+/// <param name="Outcome">What to do about the package.</param>
+/// <param name="Version">The version to write, for <see cref="OverrideOutcome.Override"/>; otherwise,
+/// <see langword="null"/>.</param>
+/// <param name="Reason">The reason for writing nothing, for <see cref="OverrideOutcome.NoFix"/> and
+/// <see cref="OverrideOutcome.Blocked"/>; otherwise, <see langword="null"/>. The reason is a lowercase clause
+/// with no full stop.</param>
 internal sealed record OverrideDecision(OverrideOutcome Outcome, NuGetVersion? Version, string? Reason);

@@ -10,22 +10,22 @@ namespace Buildvana.Tool.Services.Dependencies;
 
 internal sealed partial class OverrideLifecycle
 {
-    // What a run has selected so far, across every pass of it. Each pass writes the union rather than its own
-    // findings alone: the second pass's graph no longer reports what the first one lifted, and writing only
-    // the latest findings would drop that override and bring the vulnerability back.
+    // The overrides selected so far by the passes of a run. Each pass writes all of them.
+    // The graph of a later pass no longer reports a finding fixed by an earlier override.
+    // A pass that wrote its own findings alone would remove that override, and the vulnerability would come back.
     private sealed class RunState
     {
         private readonly Dictionary<string, NuGetVersion> _central = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Dictionary<string, NuGetVersion?>> _promotions = new(StringComparer.OrdinalIgnoreCase);
 
-        // Whether anything at all has been selected, which is also whether any file will exist after a write.
+        // True when the run has selected an override, so that a write leaves at least one override file.
         public bool HasAny => _central.Count > 0 || _promotions.Values.Any(static promotions => promotions.Count > 0);
 
         public bool HasPromotion(string projectFullPath, string packageId)
             => _promotions.TryGetValue(projectFullPath, out var promotions) && promotions.ContainsKey(packageId);
 
-        // Two projects needing one package take the higher of the two versions: a version is a floor, so the
-        // higher one satisfies both, and one central entry answers for every project.
+        // The central file holds one version per package, for every project.
+        // An override is a lower bound, so the higher of two versions satisfies both projects.
         public void AddCentral(string packageId, NuGetVersion version)
         {
             var isHigher = !_central.TryGetValue(packageId, out var known)
@@ -54,8 +54,8 @@ internal sealed partial class OverrideLifecycle
             }
         }
 
-        // Every project of the solution is in the plan, including the ones with nothing to promote: that is
-        // what removes a file an earlier run left behind.
+        // The plan holds every project of the solution.
+        // An entry with no promotion makes SidecarWriter remove the file of an earlier run.
         public TransitiveOverridePlan ToPlan(IReadOnlyList<OverrideProject> projects)
             => new() {
                 Central = [.. _central.Select(static entry => new PackageOverride(entry.Key, entry.Value))],

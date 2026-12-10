@@ -16,8 +16,8 @@ internal sealed class OverrideSelectorTests
         await Assert.That(decision.Version?.ToNormalizedString()).IsEqualTo("12.0.3");
     }
 
-    // Every advisory counts, not only the one that covers the resolved version: a version chosen inside
-    // another's range would be reported, and lifted again, on the next run.
+    // Every advisory counts, also one that does not cover the resolved version.
+    // A version that another advisory covers would get a finding at the next run.
     [Test]
     public async Task Select_SkipsAVersionAnotherAdvisoryCovers()
     {
@@ -126,7 +126,7 @@ internal sealed class OverrideSelectorTests
         await Assert.That(decision.Reason).Contains("advisory covers");
     }
 
-    // The sources' data and restore's verdict come from the same place, so this means the two disagree.
+    // The advisories and the findings of the restore come from the same sources, so here the sources disagree.
     [Test]
     public async Task Select_WhenNoAdvisoryCoversTheResolvedVersion_HasNoFix()
     {

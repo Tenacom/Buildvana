@@ -39,7 +39,7 @@ internal sealed class SidecarReaderTests
         await Assert.That(entries[0].DeclaringFile).IsEqualTo(CentralFileName);
     }
 
-    // A promotion of a centrally pinned package carries no version of its own, and the report says which.
+    // A promotion of a package with a central version states no version of its own.
     [Test]
     public async Task Read_StatesAPromotionWithNoVersionOfItsOwn()
     {
@@ -60,7 +60,7 @@ internal sealed class SidecarReaderTests
         await Assert.That(Read(home)).IsEmpty();
     }
 
-    // The next apply run rewrites the file whole, so one nothing can parse costs a warning, not the report.
+    // The next apply run rewrites the file whole, so a file that does not parse costs a warning, not the report.
     [Test]
     public async Task Read_WithAFileThatDoesNotParse_WarnsAndLeavesItOut()
     {
