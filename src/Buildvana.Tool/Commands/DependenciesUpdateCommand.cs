@@ -14,13 +14,12 @@ using Buildvana.Tool.Services.Hooks;
 namespace Buildvana.Tool.Commands;
 
 /// <summary>
-/// Moves the repository's dependency pins as far as their policies allow.
+/// Moves the pins of the selected scopes as far as their policies allow.
 /// </summary>
 /// <remarks>
-/// <para>Every pin of every selected scope is resolved before anything is applied, so that a run either has
-/// a target for each pin it manages or changes nothing at all.</para>
-/// <para>The command exits 1 when a check run finds pending work. That is the same 1 a failure exits with,
-/// and deliberately so: a repository whose pins have fallen behind is a failed check.</para>
+/// <para>When a pin cannot be resolved, the command fails before it changes any file.</para>
+/// <para>A check run returns 1 when an apply run would change a file, or when the hook reports pending work.
+/// The exit code 1 is also the default exit code of a failure.</para>
 /// </remarks>
 [ImplementsCommand(
     "dependencies update | deps update",
@@ -51,16 +50,15 @@ internal sealed class DependenciesUpdateCommand(
         {
             await applier.ApplyPinsAsync(resolution, scopes, cancellationToken).ConfigureAwait(false);
 
-            // A check run leaves the lifecycle alone entirely: it predicts pin movement, and predicting what
-            // a restore would find is not prediction but a restore.
+            // OverrideLifecycle needs a restore, which a check run does not run.
             if (scopes.Contains(DependencyScope.Packages))
             {
                 await overrides.RunAsync(inventory.Evaluations, resolution.Packages, removed: [], cancellationToken).ConfigureAwait(false);
             }
         }
 
-        // The hook runs before the baseline is written, so the global.json it sees still states the old .NET
-        // SDK version, and its args state the foreseen one.
+        // A .NET SDK version that is not installed breaks every later dotnet invocation, the hook included.
+        // global.json is therefore written last, and the hook finds the new .NET SDK version in its args alone.
         var hookOutcome = await hookRunner
             .RunHookAsync(
                 token => hookArgsFactory.CreateAsync(resolution, settings.Check, token),

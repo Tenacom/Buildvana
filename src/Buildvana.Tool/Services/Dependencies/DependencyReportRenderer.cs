@@ -10,25 +10,10 @@ using Spectre.Console;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Writes what a repository pins, scope by scope, with the policy governing every pin.
+/// Writes the reports of the subcommands of <c>bv dependencies</c>.
 /// </summary>
 /// <remarks>
-/// <para>The report is the command's deliverable, not narration: it goes to the console whatever the verbosity,
-/// like the report of <c>bv version show</c>.</para>
-/// <para>Dependency versions are grouped by the file that states them.</para>
-/// <para>A selected scope for which no versions are found is still listed, and says that it has none.</para>
-/// <para>Every pin carries a marker:</para>
-/// <list type="bullet">
-/// <item><description><c>&gt;</c> indicates a pin moved by <c>update</c>;</description></item>
-/// <item><description><c>=</c> indicates a pin that stays;</description></item>
-/// <item><description><c>-</c> indicates an orphaned version, managed or not, removed by <c>prune</c>;</description></item>
-/// <item><description><c>*</c> indicates the managed .NET SDK version, when <c>update</c> changes only its
-/// <c>allowPrerelease</c>.</description></item>
-/// </list>
-/// <para>An unmanaged version is listed with the reason, and carries no marker unless it is orphaned.</para>
-/// <para>A transitive override carries no marker.</para>
-/// <para>Every version is listed on one line. Additional facts about a pin, if any, go under the line, indented,
-/// and wrap there as prose. No column layout, as it would be way too wide for the average console.</para>
+/// <para>The reports go to the console at every verbosity.</para>
 /// </remarks>
 internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePolicyResolver policies)
 {
@@ -41,10 +26,10 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     private const string NoMarker = "  ";
 
     /// <summary>
-    /// Writes the report of what the selected scopes pin.
+    /// Writes the report of <c>bv dependencies show</c> for the selected scopes.
     /// </summary>
-    /// <param name="inventory">What the repository pins.</param>
-    /// <param name="scopes">The scopes the invocation selected.</param>
+    /// <param name="inventory">The version declarations of the repository.</param>
+    /// <param name="scopes">The selected scopes.</param>
     public void Write(DependencyInventory inventory, IReadOnlySet<DependencyScope> scopes)
     {
         Guard.IsNotNull(inventory);
@@ -71,14 +56,9 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     }
 
     /// <summary>
-    /// Writes the transitive overrides the repository's files state.
+    /// Writes the entries of the transitive override files.
     /// </summary>
-    /// <param name="overrides">The overrides in effect.</param>
-    /// <remarks>
-    /// <para>These are the state the last apply run left behind, read from the files. They are listed rather
-    /// than judged: whether they are still needed is a question a restore answers, and this report is
-    /// offline.</para>
-    /// </remarks>
+    /// <param name="overrides">The entries, as read from the files.</param>
     public void WriteOverrides(IReadOnlyList<TransitiveOverrideEntry> overrides)
     {
         Guard.IsNotNull(overrides);
@@ -101,12 +81,14 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     }
 
     /// <summary>
-    /// Writes the report of what a run made of the selected scopes.
+    /// Writes the report of <c>bv dependencies update</c> for the selected scopes.
     /// </summary>
-    /// <param name="resolution">What the run made of every pin.</param>
-    /// <param name="scopes">The scopes the invocation selected.</param>
-    /// <param name="listUpToDate">Whether the report lists the pins that are already at their target.</param>
-    /// <param name="applied">Whether the run made the changes it reports, as opposed to foreseeing them.</param>
+    /// <param name="resolution">The resolutions of the version declarations.</param>
+    /// <param name="scopes">The selected scopes.</param>
+    /// <param name="listUpToDate"><see langword="true"/> to list the up-to-date and skipped version declarations
+    /// too; otherwise, <see langword="false"/>.</param>
+    /// <param name="applied"><see langword="true"/> to report the changes as made, after an apply run; otherwise,
+    /// <see langword="false"/>.</param>
     public void WriteUpdate(
         DependencyResolution resolution,
         IReadOnlySet<DependencyScope> scopes,
@@ -137,14 +119,11 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     }
 
     /// <summary>
-    /// Writes the report of the orphaned pins a run found.
+    /// Writes the report of <c>bv dependencies prune</c>.
     /// </summary>
-    /// <param name="orphans">The pins nothing references any more.</param>
-    /// <param name="removed">Whether the run removed them, as opposed to foreseeing their removal.</param>
-    /// <remarks>
-    /// <para>No policy is stated here. A policy says how far a pin may move, and an orphan is not moved: it
-    /// is a pin the repository states and nothing uses, whatever its policy allows.</para>
-    /// </remarks>
+    /// <param name="orphans">The orphaned versions.</param>
+    /// <param name="removed"><see langword="true"/> to report the orphaned versions as removed; otherwise,
+    /// <see langword="false"/>.</param>
     public void WritePrune(IReadOnlyList<VersionDeclaration> orphans, bool removed)
     {
         Guard.IsNotNull(orphans);
@@ -208,13 +187,12 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         return $"{NetSdkName} {baseline.VersionText} ({resolution.Policy}) -> {outcome}{latest}";
     }
 
-    // No policy acts on a version bv does not manage, and no run resolves anything for it.
+    // An unmanaged version has no policy and no target, so its line shows the reason in their place.
     private static string UnmanagedLine(string name, string versionText, VersionManagement management)
         => $"{name} {versionText} (unmanaged: {VersionNotes.Unmanaged(management)})";
 
-    // What the arrow points at: the version a pin moves to, or the words that say why it moves nowhere. An
-    // unmanaged version has no arrow, so the last state is Held, which is resolution finding nothing the policy
-    // allows.
+    // The text after the arrow: the target, or the reason why the pin stays.
+    // An unmanaged version has no arrow, so the default case is Held.
     private static string Outcome(VersionResolutionState state, NuGetVersion? target)
         => state switch {
             VersionResolutionState.Updated => VersionText(target),
@@ -224,7 +202,6 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
             _ => "held",
         };
 
-    // What the sources have beyond the pin, stable first, and nothing at all where they have nothing to add.
     private static string Latest(NuGetVersion? stable, NuGetVersion? preview)
         => (stable, preview) switch {
             (null, null) => string.Empty,
@@ -275,16 +252,14 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         WriteFileGroups(declarations);
     }
 
-    // An additional group is a section of its own, under the caption its configuration gives it: its pins
-    // are package pins, and the group is how a reader recognizes them.
     private void WritePackages(IReadOnlyList<VersionDeclaration> declarations)
     {
         var ungrouped = declarations.Where(static declaration => declaration.GroupCaption is null).ToArray();
         var groups = declarations.Where(static declaration => declaration.GroupCaption is not null).GroupBy(static declaration => declaration.GroupCaption).ToArray();
         WriteHeading("NuGet packages", DependencyScope.Packages);
 
-        // "no version stated" is said of the scope, not of one heading: with a group's pins listed below, the
-        // scope has pins, and the heading of what belongs to no group says nothing at all.
+        // "no version stated" describes the whole scope.
+        // When only the additional groups have versions, the heading of the scope has nothing under it.
         if (ungrouped.Length > 0 || groups.Length == 0)
         {
             WriteFileGroups(ungrouped);
@@ -327,8 +302,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         WriteDeclarationLine(KeepMarker, $"{declaration.Id} {declaration.VersionText} ({policy})", VersionNotes.For(declaration, policy));
     }
 
-    // The baseline is one row, listed when it has news: a version to move to, or an allowPrerelease setting
-    // an apply run will write.
+    // A baseline at an up-to-date version is still listed when an apply run writes its allowPrerelease setting.
     private void WriteNetSdkUpdate(NetSdkResolution? resolution, bool listUpToDate, bool applied)
     {
         WriteHeading(".NET SDK", DependencyScope.NetSdk);
@@ -362,7 +336,6 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         WriteScopeCounts(resolutions, listUpToDate, applied);
     }
 
-    // An additional group is a section of its own here as well, under the caption its configuration gives it.
     private void WritePackagesUpdate(IReadOnlyList<VersionResolution> resolutions, bool listUpToDate, bool applied)
     {
         var ungrouped = resolutions.Where(static resolution => resolution.Declaration.GroupCaption is null).ToArray();
@@ -393,7 +366,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
             return;
         }
 
-        // A pin no filter named has no news either: the report leaves it out with the up-to-date ones.
+        // Nothing happened to a skipped version, so the report lists it only with the up-to-date ones.
         var listed = resolutions.Where(resolution => listUpToDate || resolution.State is not (VersionResolutionState.UpToDate or VersionResolutionState.Skipped))
             .ToArray();
         foreach (var file in listed.GroupBy(static resolution => resolution.Declaration.DeclaringFile))
@@ -427,12 +400,9 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         }
     }
 
-    // A line is markup, and a version is data: `[13.0.4]` names one version, and Spectre would read it as a
-    // style tag. Both halves go in as interpolated values, which Spectre escapes for us. A pin with nothing
-    // to say beyond its line gets no second line, so a report of pins nothing is wrong with carries none.
-    // The two lines are written as lines, not as an indented block: Spectre pads every line of a block to
-    // the block's width, and a report full of trailing spaces is a poor thing to paste into an issue. The
-    // cost is that a line too long for the console continues at column 0.
+    // MarkupLineInterpolated escapes the values, so that Spectre does not read a version such as [13.0.4] as a style tag.
+    // Each line is written alone, because Spectre pads every line of a block with trailing spaces to the width of the block.
+    // A line too long for the console therefore continues at column 0.
     private void WriteDeclarationLine(string marker, string line, string note)
     {
         console.MarkupLineInterpolated($"      {marker}{line}");

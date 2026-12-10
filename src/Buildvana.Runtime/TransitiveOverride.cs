@@ -6,26 +6,25 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// One transitive override in effect, as the generated files state it.
+/// Represents one entry of a transitive override file.
 /// </summary>
-/// <remarks>
-/// <para>An override forces the resolved version of a package the repository does not reference directly.
-/// <c>bv</c> writes one to lift a transitive dependency out of a version a security advisory covers, and
-/// rewrites every one of them at each apply run that manages the <c>packages</c> scope.</para>
-/// <para>These are the files as they stand when the hook runs, which a check run never touches.</para>
-/// </remarks>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record TransitiveOverride
 {
-    /// <summary>Gets the id of the package the override is about.</summary>
+    /// <summary>Gets the package id.</summary>
     public required string PackageId { get; init; }
 
     /// <summary>
-    /// Gets the version the override states, or <see langword="null"/> where it states none: a promotion of a
-    /// package whose version the repository's own central pin supplies.
+    /// Gets the version stated by the entry, or <see langword="null"/> for none.
     /// </summary>
+    /// <remarks>
+    /// <para>An entry without a version takes its version from a <c>PackageVersion</c> item of the
+    /// repository.</para>
+    /// </remarks>
     public string? Version { get; init; }
 
-    /// <summary>Gets the generated file stating the override, relative to the home directory.</summary>
+    /// <summary>
+    /// Gets the path of the transitive override file, relative to the home directory, with forward slashes.
+    /// </summary>
     public required string DeclaringFile { get; init; }
 }

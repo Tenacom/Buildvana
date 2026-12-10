@@ -7,8 +7,8 @@ using Buildvana.Tool.Services.Dependencies;
 using NuGet.Versioning;
 using Spectre.Console.Testing;
 
-// The update report of `bv dependencies update`, which says what a run made of every pin. The pins here are
-// resolutions built by hand: what the resolver decides is its own tests' business.
+// Tests of the report of `bv dependencies update`.
+// The resolutions are built by hand, because DependencyResolverTests cover the resolver.
 internal sealed class DependencyUpdateReportTests
 {
     private static readonly DependencyScope[] AllScopes =
@@ -23,8 +23,7 @@ internal sealed class DependencyUpdateReportTests
         await Assert.That(output).Contains("1 pin would change.");
     }
 
-    // The report at the width of a CI log. A name and a version stay whole, whatever it costs the alignment:
-    // a line breaks between words, where a column layout used to break inside them.
+    // At the width of a CI log, a line breaks between words, so that no name and no version is cut.
     [Test]
     public async Task WriteUpdate_AtEightyColumns_BreaksNoNameAndNoVersion()
     {
@@ -132,7 +131,7 @@ internal sealed class DependencyUpdateReportTests
         await Assert.That(lines[index + 1]).IsEqualTo("    No pin would change.");
     }
 
-    // The baseline has news of its own: a setting an apply run writes, whether or not the version moves.
+    // An apply run may write allowPrerelease without moving the version, and the report then lists the baseline too.
     [Test]
     public async Task WriteUpdate_ListsTheNetSdkWhenOnlyAllowPrereleaseWouldChange()
     {
@@ -325,8 +324,7 @@ internal sealed class DependencyUpdateReportTests
         bool applied = false,
         int width = 200)
     {
-        // Wide enough by default that no line wraps: what most of these tests are about is what the report
-        // says, not how a narrow terminal breaks it.
+        // Wide enough by default that no line wraps, because most of these tests check the text of the report.
         using var console = new TestConsole();
         _ = console.Width(width);
         var renderer = new DependencyReportRenderer(console, new EffectivePolicyResolver(new DependenciesConfig()));

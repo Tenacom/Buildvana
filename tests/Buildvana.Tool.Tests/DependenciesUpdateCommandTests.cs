@@ -3,12 +3,12 @@
 
 using Buildvana.Core;
 
-// The order `bv dependencies update` writes in, and the verdict a check run returns. Both live in the
-// command itself, where a refactor can undo them without any other test noticing.
+// DependenciesUpdateCommand holds the order of the writes and the exit code of a check run.
+// No test of a service covers them.
 internal sealed class DependenciesUpdateCommandTests
 {
-    // global.json goes last of everything, because a baseline naming an SDK that is not installed breaks
-    // every later dotnet invocation. The tool update runs before the hook, and the hook before the baseline.
+    // A .NET SDK version that is not installed breaks every later dotnet invocation, so global.json is written last.
+    // The tool update runs before the hook, and the hook before the baseline.
     [Test]
     public async Task ExecuteAsync_WritesTheBaselineLastOfAll()
     {
@@ -22,8 +22,8 @@ internal sealed class DependenciesUpdateCommandTests
         await Assert.That(harness.GlobalJsonNow).Contains(DependenciesCommandHarness.NewNetSdkVersion);
     }
 
-    // The hook is told the version the run foresees, and sees a global.json that still states the old one.
-    // The project SDK it also sees is already moved: that scope is written before the hook runs.
+    // The hook finds the new .NET SDK version in its args, and the old one in global.json.
+    // The project SDK of global.json is already at its target, because the sdks scope is written before the hook.
     [Test]
     public async Task ExecuteAsync_RunsTheHookBeforeTheBaselineIsWritten()
     {
@@ -35,7 +35,7 @@ internal sealed class DependenciesUpdateCommandTests
         await Assert.That(hook.GlobalJson).Contains("1.1.0");
     }
 
-    // A hook that would change something is pending work, exactly as a pin that has fallen behind is.
+    // A hook that would change a file makes a check run fail, as a pin behind its target does.
     [Test]
     public async Task ExecuteAsync_OfACheckRunWhoseHookFindsPendingWork_Fails()
     {
@@ -52,7 +52,7 @@ internal sealed class DependenciesUpdateCommandTests
         await Assert.That(exitCode).IsEqualTo(0);
     }
 
-    // A check run resolves everything an apply run does, and writes none of it.
+    // A check run resolves the same targets as an apply run, and writes none of them.
     [Test]
     public async Task ExecuteAsync_OfACheckRun_WritesNothing()
     {
@@ -64,7 +64,7 @@ internal sealed class DependenciesUpdateCommandTests
         await Assert.That(harness.Steps.Single().Name).IsEqualTo("hook");
     }
 
-    // The packages scope alone spawns MSBuild, and these runs leave it out.
+    // Only the packages scope spawns MSBuild, and these runs leave it out.
     [Test]
     public async Task ExecuteAsync_WithoutThePackagesScope_NeverReadsTheSolution()
     {

@@ -6,37 +6,41 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// One entry of <see cref="DependenciesConfig.AdditionalPackages"/>: a group of package pins declared in
-/// repository files of its own, beyond the ones the <c>packages</c> scope finds by itself.
+/// Represents an additional package group, a set of package versions declared as MSBuild items in files of
+/// their own.
 /// </summary>
 /// <remarks>
-/// <para>Items of an additional group are assumed to carry the same metadata as <c>PackageVersion</c> items.</para>
+/// <para>An item of the group states its version in <c>Version</c> metadata, as a <c>PackageVersion</c> item
+/// does. The item may also have <c>UpdatePolicy</c> metadata.</para>
 /// </remarks>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record AdditionalPackagesConfig
 {
     /// <summary>
-    /// Gets the group's caption: its display name in listings, and the key it is declared under in the
-    /// configuration file, which makes it unique among groups.
+    /// Gets the caption of the group, unique among the groups.
     /// </summary>
+    /// <remarks>
+    /// <para>The caption is the name of the member of <c>dependencies.additionalPackages</c> that states the
+    /// group.</para>
+    /// </remarks>
     public required string Caption { get; init; }
 
     /// <summary>
-    /// Gets the glob, relative to the home directory, selecting the files that declare the group's pins.
+    /// Gets the glob of the files of the group, relative to the home directory.
     /// </summary>
     public required string Files { get; init; }
 
-    /// <summary>Gets the MSBuild item name the group's pins are declared as, e.g. <c>BV_PackageVersion</c>.</summary>
+    /// <summary>Gets the MSBuild item type of the versions of the group, such as <c>BV_PackageVersion</c>.</summary>
     public required string Items { get; init; }
 
     /// <summary>
-    /// Gets the update policy governing the group's pins, as a package policy string; see
-    /// <see cref="DependencyScopesConfig"/> for the syntax.
+    /// Gets the update policy of the group, as a policy string (see <see cref="DependencyScopesConfig"/>).
     /// </summary>
     /// <remarks>
-    /// <para>A group that states no policy of its own resolves to <see cref="DependencyScopesConfig.Packages"/>,
-    /// so this member always names an actual policy. A pin matched by a <see cref="UpdatePolicyRule"/>, or
-    /// carrying <c>UpdatePolicy</c> metadata, is governed by that instead: both outrank a group policy.</para>
+    /// <para>When <c>buildvana.jsonc</c> states no policy for the group, the value is the policy of the
+    /// <c>packages</c> scope.</para>
+    /// <para>A matching <see cref="UpdatePolicyRule"/> outranks the policy of the group for a package. So does
+    /// <c>UpdatePolicy</c> metadata on an item.</para>
     /// </remarks>
     public required string Policy { get; init; }
 }

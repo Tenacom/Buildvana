@@ -57,7 +57,7 @@ internal sealed class DependencyReportRendererTests
         await Assert.That(lines).Contains("""=== NuGet packages (scope "packages") ===""");
     }
 
-    // A scope nobody selected is not a scope with nothing in it, and the report says neither about it.
+    // An unselected scope gets no section, not even the line of a scope without versions.
     [Test]
     public async Task Write_SaysNothingAboutAnUnselectedScope()
     {
@@ -75,8 +75,7 @@ internal sealed class DependencyReportRendererTests
         await Assert.That(output).Contains("no version stated");
     }
 
-    // The packages scope has group sections of its own, and says it too when it has neither a group nor a
-    // pin outside one.
+    // The packages scope has a section per additional group, and still has the line of a scope without versions.
     [Test]
     public async Task Write_OfThePackagesScopeWithNoDeclaration_SaysSo()
     {
@@ -117,7 +116,7 @@ internal sealed class DependencyReportRendererTests
     [Test]
     public async Task Write_OfAnUnmanagedNetSdkBaseline_StatesTheReasonAlone()
     {
-        // The setting disagrees with the default policy, and the report still says nothing of it.
+        // allowPrerelease disagrees with the default policy, and the line of an unmanaged version has no note about it.
         var inventory = new DependencyInventory { NetSdk = NetSdkBaseline.Create("[10.0.100]", allowPrerelease: true) };
         var lines = Lines(Render(inventory, [DependencyScope.NetSdk]));
         var index = Array.IndexOf(lines, "        (the .NET SDK) [10.0.100] (unmanaged: exact version match)");
@@ -125,7 +124,7 @@ internal sealed class DependencyReportRendererTests
         await Assert.That(lines[index + 1]).IsEmpty();
     }
 
-    // Nothing moves such a pin, and nothing moves it back either: the reader is the one who decides.
+    // No run moves such a pin, so the note leaves the choice to the reader.
     [Test]
     public async Task Write_OfAPrereleaseUnderAStableOnlyPolicy_SaysSo()
     {
@@ -152,7 +151,7 @@ internal sealed class DependencyReportRendererTests
         await Assert.That(Lines(output)).Contains("""=== NuGet packages: SDK package injections (scope "packages") ===""");
         await Assert.That(output).Contains("StyleCop.Analyzers");
 
-        // The scope has pins, so the heading above the group's section says nothing rather than the contrary.
+        // The scope has a version, so its heading has no "no version stated" line.
         await Assert.That(output).DoesNotContain("no version stated");
     }
 
@@ -226,8 +225,7 @@ internal sealed class DependencyReportRendererTests
 
     private static string Render(DependencyInventory inventory, IReadOnlyList<DependencyScope> scopes)
     {
-        // Wide enough that no note wraps: what these tests are about is what the report says, not how a
-        // narrow terminal breaks it.
+        // Wide enough that no note wraps, because these tests check the text of the report.
         using var console = new TestConsole();
         _ = console.Width(200);
         var renderer = new DependencyReportRenderer(console, new EffectivePolicyResolver(new DependenciesConfig()));

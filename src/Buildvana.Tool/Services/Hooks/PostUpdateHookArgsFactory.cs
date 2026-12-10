@@ -17,17 +17,13 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Hooks;
 
 /// <summary>
-/// Assembles the args for the <c>deps/post-update</c> hook (see <see cref="PostUpdateHookArgs"/>).
+/// Creates the <see cref="PostUpdateHookArgs"/> of the <c>deps/post-update</c> hook.
 /// </summary>
-/// <param name="home">The home directory provider.</param>
-/// <param name="configProvider">The provider of the configuration file this run reads.</param>
+/// <param name="home">The provider of the home directory.</param>
+/// <param name="configProvider">The provider of <c>buildvana.jsonc</c>.</param>
 /// <param name="configuration">The resolved configuration of the run.</param>
-/// <param name="solutions">The reader of the model of the solution's projects.</param>
-/// <param name="sidecars">The reader of the generated transitive override files.</param>
-/// <remarks>
-/// <para>The additional package groups are a section of their own here, where the resolution keeps their
-/// pins among the package ones: a hook reads a group by the caption its configuration gives it.</para>
-/// </remarks>
+/// <param name="solutions">The reader of the projects of the solution.</param>
+/// <param name="sidecars">The reader of the transitive override files.</param>
 internal sealed class PostUpdateHookArgsFactory(
     IHomeDirectoryProvider home,
     BuildvanaJsonConfigProvider configProvider,
@@ -37,18 +33,20 @@ internal sealed class PostUpdateHookArgsFactory(
     : HookArgsFactory<PostUpdateHookArgs>(home, configProvider, configuration, solutions)
 {
     /// <summary>
-    /// Creates the args for a <c>deps/post-update</c> hook run.
+    /// Asynchronously creates the args of a run of the hook.
     /// </summary>
-    /// <param name="resolution">What the run made of every pin.</param>
-    /// <param name="check">Whether the run reports what it would do and changes nothing.</param>
+    /// <param name="resolution">The resolutions of the version declarations.</param>
+    /// <param name="check"><see langword="true"/> for a check run; otherwise, <see langword="false"/>.</param>
     /// <param name="cancellationToken">A token that, when signalled, terminates the evaluation of the
     /// projects.</param>
-    /// <returns>A <see cref="Task{TResult}"/> representing the ongoing operation, whose result is a newly-created
-    /// <see cref="PostUpdateHookArgs"/> instance.</returns>
-    /// <remarks>
-    /// <para>The command builds nothing, so the projects are evaluated in <see cref="DotNetConfig.Configuration"/>,
-    /// the configuration of the build pipeline.</para>
-    /// </remarks>
+    /// <returns>A task whose result is the args.</returns>
+    /// <exception cref="Buildvana.Core.BuildFailedException">
+    /// <para>The solution file could not be parsed.</para>
+    /// <para>- or -</para>
+    /// <para>MSBuild could not evaluate the projects.</para>
+    /// <para>- or -</para>
+    /// <para>A file could not be read, or a directory could not be enumerated.</para>
+    /// </exception>
     public async Task<PostUpdateHookArgs> CreateAsync(
         DependencyResolution resolution,
         bool check,
@@ -69,9 +67,6 @@ internal sealed class PostUpdateHookArgsFactory(
                     .GroupBy(static grouped => grouped.Caption, static grouped => grouped.Resolution)
                     .Select(static group => new AdditionalPackagesResult { Caption = group.Key, Results = ResultsOf(group) }),
             ],
-
-            // The files as they stand, whatever the run did to them: an apply run managing the packages
-            // scope has just rewritten them, and every other run reports what the last one wrote.
             Overrides = OverridesOf(sidecars.Read()),
         };
     }

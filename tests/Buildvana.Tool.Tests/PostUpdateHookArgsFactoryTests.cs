@@ -45,7 +45,7 @@ internal sealed class PostUpdateHookArgsFactoryTests
         await Assert.That(args.AdditionalPackages).IsEmpty();
     }
 
-    // A group's pins are a section of their own, under the caption configuration gives the group.
+    // The versions of an additional group go in AdditionalPackages, under the caption of the group.
     [Test]
     public async Task Create_StatesAGroupsDeclarationsUnderItsCaption()
     {
@@ -64,8 +64,7 @@ internal sealed class PostUpdateHookArgsFactoryTests
         await Assert.That(args.AdditionalPackages.Single().Results.Single().Id).IsEqualTo("StyleCop.Analyzers");
     }
 
-    // The args reach a hook as JSON written by the source-generated context, which is what makes them
-    // readable in a file-based app, where reflection-based serialization is off.
+    // A file-based app has no reflection-based serialization, so the args must serialize through BuildvanaJsonContext.
     [Test]
     public async Task Create_ProducesArgsTheHookContractCanWrite()
     {
@@ -78,8 +77,7 @@ internal sealed class PostUpdateHookArgsFactoryTests
         await Assert.That(json).Contains("\"state\": \"Updated\"");
     }
 
-    // The overrides in the args are the files as they stand: an apply run has just rewritten them, and a
-    // check run reports what the last apply run wrote.
+    // The args state the transitive override files as they stand when the hook runs.
     [Test]
     public async Task Create_StatesTheOverridesInEffect()
     {
