@@ -229,6 +229,10 @@ Run these before you present a page, and before you report a change.
 
 The test measures whether a reader can use the page. Run it at the end of "Write a page". Run it in "Change a page" when a rewritten section belongs to a tutorial, a guide, or a concept page.
 
+Do a session break before each run. A run and its challenge add long reports to a context that already holds the rounds on the page. Update the handoff, suggest a new session to the user, and end the turn. The new session starts the run.
+
+A subagent has no session to break, so it starts the run at once.
+
 1. Start a fresh `docs-reader` subagent, defined in `.claude/agents/docs-reader.md`. It starts without `CLAUDE.md` and the rule files, because a reader has never seen them.
 2. Give it the path of the page, the `x-reader` of the page, and the questions of `x-questions`. The page may take `x-reader` from a `_folder.yml`, which the subagent does not read. For a tutorial or a guide, phrase each question as a task: "Which command do you run to update one package, and what does it print?"
 3. Tell it to answer each question from the page, and from the pages under `docs/` that the page links. It quotes the lines it used. It answers "the page does not say" when that is the case. It reads no other file.
