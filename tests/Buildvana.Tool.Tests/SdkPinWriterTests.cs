@@ -58,8 +58,8 @@ internal sealed class SdkPinWriterTests
     {
         using var home = new TempHome();
         home.WriteFile("global.json", GlobalJson);
-        var pin = DependencyPin.Create(DependencyScope.Sdks, "Contoso.Sdk", "1.0.0", "global.json");
-        Write(home, new PinResolution { Pin = pin, Policy = Policy(), State = PinResolutionState.UpToDate });
+        var pin = VersionDeclaration.Create(DependencyScope.Sdks, "Contoso.Sdk", "1.0.0", "global.json");
+        Write(home, new VersionResolution { Declaration = pin, Policy = Policy(), State = VersionResolutionState.UpToDate });
         await Assert.That(home.ReadFile("global.json")).IsEqualTo(GlobalJson);
     }
 
@@ -82,14 +82,14 @@ internal sealed class SdkPinWriterTests
         return policy;
     }
 
-    private static PinResolution Moving(string id, string from, string to, string file)
+    private static VersionResolution Moving(string id, string from, string to, string file)
         => new() {
-            Pin = DependencyPin.Create(DependencyScope.Sdks, id, from, file),
+            Declaration = VersionDeclaration.Create(DependencyScope.Sdks, id, from, file),
             Policy = Policy(),
-            State = PinResolutionState.Updated,
+            State = VersionResolutionState.Updated,
             Target = NuGetVersion.Parse(to),
         };
 
-    private static void Write(TempHome home, params PinResolution[] pins)
+    private static void Write(TempHome home, params VersionResolution[] pins)
         => new SdkPinWriter(home.Provider, new JsonHelper(), NullReporter.Instance).Write(pins);
 }

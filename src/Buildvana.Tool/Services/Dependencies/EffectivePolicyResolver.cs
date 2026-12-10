@@ -49,7 +49,7 @@ internal sealed class EffectivePolicyResolver
     /// <param name="pin">The pin.</param>
     /// <returns>The policy.</returns>
     /// <exception cref="BuildFailedException">The pin states a policy of its own that does not parse.</exception>
-    public PackageUpdatePolicy Resolve(DependencyPin pin)
+    public PackageUpdatePolicy Resolve(VersionDeclaration pin)
     {
         Guard.IsNotNull(pin);
         if (pin.MetadataPolicy is { } metadataPolicy)
@@ -113,7 +113,7 @@ internal sealed class EffectivePolicyResolver
         return null;
     }
 
-    private string? GroupPolicy(DependencyPin pin)
+    private string? GroupPolicy(VersionDeclaration pin)
         => pin.GroupCaption is { } caption && _groupPolicies.TryGetValue(caption, out var policy) ? policy : null;
 
     private string ScopeDefault(DependencyScope scope)

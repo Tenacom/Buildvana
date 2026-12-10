@@ -24,13 +24,13 @@ internal sealed record DependencyResolution
     public NetSdkResolution? NetSdk { get; init; }
 
     /// <summary>Gets what the run made of the MSBuild project SDK pins.</summary>
-    public IReadOnlyList<PinResolution> Sdks { get; init; } = [];
+    public IReadOnlyList<VersionResolution> Sdks { get; init; } = [];
 
     /// <summary>Gets what the run made of the .NET local tool pins.</summary>
-    public IReadOnlyList<PinResolution> Tools { get; init; } = [];
+    public IReadOnlyList<VersionResolution> Tools { get; init; } = [];
 
     /// <summary>Gets what the run made of the package pins, additional groups included.</summary>
-    public IReadOnlyList<PinResolution> Packages { get; init; } = [];
+    public IReadOnlyList<VersionResolution> Packages { get; init; } = [];
 
     /// <summary>
     /// Gets whether anything in the selected scopes is not where its policy would put it: a pin with a
@@ -38,8 +38,8 @@ internal sealed record DependencyResolution
     /// verdict of a check run.
     /// </summary>
     public bool HasPendingWork
-        => NetSdk is { State: PinResolutionState.Updated } or { WritesAllowPrerelease: true }
-            || Sdks.Concat(Tools).Concat(Packages).Any(static pin => pin.State == PinResolutionState.Updated);
+        => NetSdk is { State: VersionResolutionState.Updated } or { WritesAllowPrerelease: true }
+            || Sdks.Concat(Tools).Concat(Packages).Any(static pin => pin.State == VersionResolutionState.Updated);
 
     /// <summary>
     /// States every pin of an inventory as skipped, which is what a run that resolves none of them made of
@@ -56,12 +56,12 @@ internal sealed record DependencyResolution
     public static DependencyResolution Skipping(
         DependencyInventory inventory,
         EffectivePolicyResolver policies,
-        IReadOnlyList<DependencyPin> removed)
+        IReadOnlyList<VersionDeclaration> removed)
     {
         Guard.IsNotNull(inventory);
         Guard.IsNotNull(policies);
         Guard.IsNotNull(removed);
-        var gone = new HashSet<DependencyPin>(removed);
+        var gone = new HashSet<VersionDeclaration>(removed);
         return new DependencyResolution {
             NetSdk = inventory.NetSdk is { } netSdk ? Skipping(netSdk, policies) : null,
             Sdks = Skipping(inventory.Sdks, policies),
@@ -70,23 +70,23 @@ internal sealed record DependencyResolution
         };
     }
 
-    private static NetSdkResolution Skipping(NetSdkPin pin, EffectivePolicyResolver policies)
+    private static NetSdkResolution Skipping(NetSdkBaseline pin, EffectivePolicyResolver policies)
         => new() {
-            Pin = pin,
+            Baseline = pin,
             Policy = policies.ResolveNetSdk(),
-            State = PinResolutionState.Skipped,
+            State = VersionResolutionState.Skipped,
             WritesAllowPrerelease = false,
         };
 
-    private static IReadOnlyList<PinResolution> Skipping(
-        IEnumerable<DependencyPin> pins,
+    private static IReadOnlyList<VersionResolution> Skipping(
+        IEnumerable<VersionDeclaration> pins,
         EffectivePolicyResolver policies)
     {
         return [
-            .. pins.Select(pin => new PinResolution {
-                Pin = pin,
+            .. pins.Select(pin => new VersionResolution {
+                Declaration = pin,
                 Policy = policies.Resolve(pin),
-                State = PinResolutionState.Skipped,
+                State = VersionResolutionState.Skipped,
             }),
         ];
     }

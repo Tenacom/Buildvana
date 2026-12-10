@@ -37,17 +37,17 @@ internal sealed class NetSdkPinWriter(IHomeDirectoryProvider home, IJsonHelper j
     public void Write(NetSdkResolution resolution)
     {
         Guard.IsNotNull(resolution);
-        var path = home.GetFullPath(GlobalJsonPinReader.RelativePath);
+        var path = home.GetFullPath(GlobalJsonDeclarationReader.RelativePath);
         if (resolution.Target is { } target)
         {
             var stated = jsonHelper.RewriteStringValues(
                 path,
                 (propertyPath, currentValue) => propertyPath is [SdkSectionName, VersionMemberName]
-                    ? PinVersionText.Restate(currentValue, target)
+                    ? VersionTextWriter.Restate(currentValue, target)
                     : null);
 
             BuildFailedException.ThrowIfNot(stated, $"{path} no longer states a .NET SDK version this run can move.");
-            reporter.Detail($"Stated .NET SDK {target.ToNormalizedString()} in {GlobalJsonPinReader.RelativePath}.");
+            reporter.Detail($"Stated .NET SDK {target.ToNormalizedString()} in {GlobalJsonDeclarationReader.RelativePath}.");
         }
 
         if (!resolution.WritesAllowPrerelease)
@@ -56,7 +56,7 @@ internal sealed class NetSdkPinWriter(IHomeDirectoryProvider home, IJsonHelper j
         }
 
         var allowPrerelease = resolution.Policy.AllowPrerelease;
-        if (resolution.Pin.AllowPrerelease is null)
+        if (resolution.Baseline.AllowPrerelease is null)
         {
             // The pin says the file states no setting, and a refused insertion says the file has one after
             // all: a value that is neither true nor false, which the reader reads as no setting at all. It is
@@ -79,6 +79,6 @@ internal sealed class NetSdkPinWriter(IHomeDirectoryProvider home, IJsonHelper j
             BuildFailedException.ThrowIfNot(rewritten, $"{path} no longer states {AllowPrereleaseMemberName} as a boolean.");
         }
 
-        reporter.Detail($"Stated {AllowPrereleaseMemberName} as {allowPrerelease} in {GlobalJsonPinReader.RelativePath}.");
+        reporter.Detail($"Stated {AllowPrereleaseMemberName} as {allowPrerelease} in {GlobalJsonDeclarationReader.RelativePath}.");
     }
 }

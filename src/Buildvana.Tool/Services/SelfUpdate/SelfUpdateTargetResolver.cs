@@ -83,8 +83,8 @@ internal sealed class SelfUpdateTargetResolver
 
         if (request.Repair)
         {
-            return manifestEntry.Version is { } pinned
-                ? new SelfUpdateTarget(pinned, $"The tool manifest has {ToolPackageId} {pinned.ToNormalizedString()}")
+            return manifestEntry.Version is { } manifestVersion
+                ? new SelfUpdateTarget(manifestVersion, $"The tool manifest has {ToolPackageId} {manifestVersion.ToNormalizedString()}")
                 : throw new BuildFailedException(
                     $"--repair updates the repository to the {ToolPackageId} version that the tool manifest states, "
                     + $"but {ToolManifest.FileName} has no {ToolPackageId} entry. "

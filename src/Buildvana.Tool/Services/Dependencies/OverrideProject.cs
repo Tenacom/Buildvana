@@ -38,7 +38,7 @@ internal sealed record OverrideProject
     /// them and as this run has since left them. It is empty for a project that does not manage its versions
     /// centrally.
     /// </summary>
-    public required IReadOnlyDictionary<string, NuGetVersion> CentralPins { get; init; }
+    public required IReadOnlyDictionary<string, NuGetVersion> CentralVersions { get; init; }
 
     /// <summary>
     /// Folds the evaluations of the solution's projects into one view per project.
@@ -54,15 +54,15 @@ internal sealed record OverrideProject
     public static IReadOnlyList<OverrideProject> Create(
         IHomeDirectoryProvider home,
         IReadOnlyList<PackagePinDump> evaluations,
-        IReadOnlyList<PinResolution> packages,
-        IReadOnlyList<DependencyPin> removed)
+        IReadOnlyList<VersionResolution> packages,
+        IReadOnlyList<VersionDeclaration> removed)
     {
         Guard.IsNotNull(home);
         Guard.IsNotNull(evaluations);
         Guard.IsNotNull(packages);
         Guard.IsNotNull(removed);
         var moved = MovedCentralPins(packages);
-        var gone = RemovedCentralPins(removed);
+        var gone = RemovedCentralDeclarations(removed);
         return [
             .. PackagePinDumps.WithAssetsFile(evaluations)
                 .GroupBy(static dump => dump.Evaluation.ProjectFullPath, StringComparer.OrdinalIgnoreCase)
@@ -74,19 +74,19 @@ internal sealed record OverrideProject
     // Only the central pins are of interest here. A pin is what one file says about one id at one version,
     // and the writer groups by declaring file before it looks one up, so this indexes them the same way: two
     // files may pin one package at one version, and a move of one of them says nothing about the other.
-    private static Dictionary<string, Dictionary<PinKey, NuGetVersion>> MovedCentralPins(
-        IReadOnlyList<PinResolution> packages)
+    private static Dictionary<string, Dictionary<DeclarationKey, NuGetVersion>> MovedCentralPins(
+        IReadOnlyList<VersionResolution> packages)
     {
-        var central = PinWriting.Moving(packages)
+        var central = DeclarationWriting.Moving(packages)
             .Where(static pin => string.Equals(pin.Pin.ItemType, "PackageVersion", StringComparison.Ordinal))
             .GroupBy(static pin => pin.Pin.DeclaringFile, StringComparer.Ordinal);
 
         // Folded by hand rather than with ToDictionary: passing TargetsOf there as a method group crashes
         // ReSharper's overload resolution, and inspectcode reports the whole file as unresolvable.
-        var moved = new Dictionary<string, Dictionary<PinKey, NuGetVersion>>(StringComparer.Ordinal);
+        var moved = new Dictionary<string, Dictionary<DeclarationKey, NuGetVersion>>(StringComparer.Ordinal);
         foreach (var file in central)
         {
-            moved[file.Key] = PinWriting.TargetsOf(file);
+            moved[file.Key] = DeclarationWriting.TargetsOf(file);
         }
 
         return moved;
@@ -94,16 +94,17 @@ internal sealed record OverrideProject
 
     // The central pins the run removed, indexed by declaring file as the moved ones are. A removed pin is
     // one the evaluations still state, and one no lookup here may find.
-    private static Dictionary<string, HashSet<PinKey>> RemovedCentralPins(IReadOnlyList<DependencyPin> removed)
+    private static Dictionary<string, HashSet<DeclarationKey>> RemovedCentralDeclarations(
+        IReadOnlyList<VersionDeclaration> removed)
     {
         var central = removed
-            .Where(static pin => string.Equals(pin.ItemType, "PackageVersion", StringComparison.OrdinalIgnoreCase))
-            .GroupBy(static pin => pin.DeclaringFile, StringComparer.Ordinal);
+            .Where(static declaration => string.Equals(declaration.ItemType, "PackageVersion", StringComparison.OrdinalIgnoreCase))
+            .GroupBy(static declaration => declaration.DeclaringFile, StringComparer.Ordinal);
 
-        var gone = new Dictionary<string, HashSet<PinKey>>(StringComparer.Ordinal);
+        var gone = new Dictionary<string, HashSet<DeclarationKey>>(StringComparer.Ordinal);
         foreach (var file in central)
         {
-            gone[file.Key] = PinWriting.KeysOf(file);
+            gone[file.Key] = DeclarationWriting.KeysOf(file);
         }
 
         return gone;
@@ -114,8 +115,8 @@ internal sealed record OverrideProject
     private static OverrideProject Fold(
         IHomeDirectoryProvider home,
         IGrouping<string, (PackagePinDump Evaluation, string AssetsFilePath)> evaluations,
-        Dictionary<string, Dictionary<PinKey, NuGetVersion>> moved,
-        Dictionary<string, HashSet<PinKey>> gone)
+        Dictionary<string, Dictionary<DeclarationKey, NuGetVersion>> moved,
+        Dictionary<string, HashSet<DeclarationKey>> gone)
     {
         var centralPins = new Dictionary<string, NuGetVersion>(StringComparer.OrdinalIgnoreCase);
         var auditLevel = PackageVulnerabilitySeverity.Critical;
@@ -124,7 +125,7 @@ internal sealed record OverrideProject
         {
             managesCentrally |= evaluation.ManagePackageVersionsCentrally;
             auditLevel = (PackageVulnerabilitySeverity)Math.Min((int)auditLevel, (int)AuditLevelOf(evaluation));
-            AddCentralPins(home, centralPins, evaluation, moved, gone);
+            AddCentralVersions(home, centralPins, evaluation, moved, gone);
         }
 
         return new OverrideProject {
@@ -132,7 +133,7 @@ internal sealed record OverrideProject
             AssetsFilePath = evaluations.First().AssetsFilePath,
             AuditLevel = auditLevel,
             ManagesVersionsCentrally = managesCentrally,
-            CentralPins = managesCentrally ? centralPins : new Dictionary<string, NuGetVersion>(StringComparer.OrdinalIgnoreCase),
+            CentralVersions = managesCentrally ? centralPins : new Dictionary<string, NuGetVersion>(StringComparer.OrdinalIgnoreCase),
         };
     }
 
@@ -149,12 +150,12 @@ internal sealed record OverrideProject
 
     // A pin whose version is not a plain version says nothing this lifecycle can compare, so it is left out
     // and the package is treated as one the repository does not pin.
-    private static void AddCentralPins(
+    private static void AddCentralVersions(
         IHomeDirectoryProvider home,
         Dictionary<string, NuGetVersion> pins,
         PackagePinDump evaluation,
-        Dictionary<string, Dictionary<PinKey, NuGetVersion>> moved,
-        Dictionary<string, HashSet<PinKey>> gone)
+        Dictionary<string, Dictionary<DeclarationKey, NuGetVersion>> moved,
+        Dictionary<string, HashSet<DeclarationKey>> gone)
     {
         foreach (var item in evaluation.Items)
         {
@@ -164,7 +165,7 @@ internal sealed record OverrideProject
             }
 
             var versionText = EvaluatedMetadata.Stated(item.Version);
-            if (versionText is null || !NuGetVersion.TryParse(versionText, out var pinned))
+            if (versionText is null || !NuGetVersion.TryParse(versionText, out var stated))
             {
                 continue;
             }
@@ -177,7 +178,7 @@ internal sealed record OverrideProject
                 continue;
             }
 
-            var effective = MovedTo(home, moved, item, versionText) ?? pinned;
+            var effective = MovedTo(home, moved, item, versionText) ?? stated;
             var isLower = !pins.TryGetValue(item.Id, out var known) || VersionComparer.VersionRelease.Compare(effective, known) < 0;
             if (isLower)
             {
@@ -190,7 +191,7 @@ internal sealed record OverrideProject
     // never became a pin, so nothing removed it either.
     private static bool WasRemoved(
         IHomeDirectoryProvider home,
-        Dictionary<string, HashSet<PinKey>> gone,
+        Dictionary<string, HashSet<DeclarationKey>> gone,
         PackagePinDumpItem item,
         string versionText)
     {
@@ -199,14 +200,14 @@ internal sealed record OverrideProject
             return false;
         }
 
-        return gone.TryGetValue(declaringFile, out var keys) && PinWriting.Names(keys, item.ItemType, item.Id, versionText);
+        return gone.TryGetValue(declaringFile, out var keys) && DeclarationWriting.Names(keys, item.ItemType, item.Id, versionText);
     }
 
     // The version a moved pin now states, or null for one this run left where it was. An item declared
     // outside the repository never became a pin, so it never moved either, and it reads as it is stated.
     private static NuGetVersion? MovedTo(
         IHomeDirectoryProvider home,
-        Dictionary<string, Dictionary<PinKey, NuGetVersion>> moved,
+        Dictionary<string, Dictionary<DeclarationKey, NuGetVersion>> moved,
         PackagePinDumpItem item,
         string versionText)
     {
@@ -216,7 +217,7 @@ internal sealed record OverrideProject
         }
 
         return moved.TryGetValue(declaringFile, out var targets)
-            ? PinWriting.TargetOf(targets, item.ItemType, item.Id, versionText)
+            ? DeclarationWriting.TargetOf(targets, item.ItemType, item.Id, versionText)
             : null;
     }
 }

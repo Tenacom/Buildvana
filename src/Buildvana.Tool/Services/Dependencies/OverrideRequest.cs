@@ -41,5 +41,5 @@ internal sealed record OverrideRequest
     /// Gets the version the repository pins the package at centrally, or <see langword="null"/> where it
     /// pins none, or where the project does not manage its versions centrally.
     /// </summary>
-    public NuGetVersion? CentralPin { get; init; }
+    public NuGetVersion? CentralVersion { get; init; }
 }

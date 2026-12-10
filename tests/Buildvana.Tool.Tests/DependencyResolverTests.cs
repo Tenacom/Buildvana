@@ -15,7 +15,7 @@ internal sealed class DependencyResolverTests
         var versions = new FakePackageVersionSource().Knows("Serilog", ["3.0.0", "3.1.0", "4.0.0"]);
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.0.0"))).ConfigureAwait(false);
         var pin = resolution.Packages.Single();
-        await Assert.That(pin.State).IsEqualTo(PinResolutionState.Updated);
+        await Assert.That(pin.State).IsEqualTo(VersionResolutionState.Updated);
         await Assert.That(pin.Target?.ToNormalizedString()).IsEqualTo("3.1.0");
         await Assert.That(pin.LatestStable?.ToNormalizedString()).IsEqualTo("4.0.0");
         await Assert.That(pin.LatestPreview).IsNull();
@@ -26,15 +26,15 @@ internal sealed class DependencyResolverTests
     {
         var versions = new FakePackageVersionSource().Knows("Serilog", ["3.0.0", "3.1.0"]);
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.1.0"))).ConfigureAwait(false);
-        await Assert.That(resolution.Packages.Single().State).IsEqualTo(PinResolutionState.UpToDate);
+        await Assert.That(resolution.Packages.Single().State).IsEqualTo(VersionResolutionState.UpToDate);
     }
 
     [Test]
-    public async Task ResolveAsync_AnUnmanagedPin_IsNotLookedUp()
+    public async Task ResolveAsync_AnUnmanagedVersion_IsNotLookedUp()
     {
         var versions = new FakePackageVersionSource();
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "[3.0.0,4.0.0)"))).ConfigureAwait(false);
-        await Assert.That(resolution.Packages.Single().State).IsEqualTo(PinResolutionState.Unmanaged);
+        await Assert.That(resolution.Packages.Single().State).IsEqualTo(VersionResolutionState.Unmanaged);
         await Assert.That(resolution.Packages.Single().Note).IsEmpty();
         await Assert.That(versions.Asked).IsEmpty();
     }
@@ -45,7 +45,7 @@ internal sealed class DependencyResolverTests
         var config = new DependenciesConfig { Policies = [new UpdatePolicyRule { Pattern = "Serilog", Policy = "disable" }] };
         var versions = new FakePackageVersionSource().Knows("Serilog", ["3.0.0", "4.0.0"]);
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.0.0")), config).ConfigureAwait(false);
-        await Assert.That(resolution.Packages.Single().State).IsEqualTo(PinResolutionState.Disabled);
+        await Assert.That(resolution.Packages.Single().State).IsEqualTo(VersionResolutionState.Disabled);
         await Assert.That(versions.Asked).IsEmpty();
     }
 
@@ -56,7 +56,7 @@ internal sealed class DependencyResolverTests
         var versions = new FakePackageVersionSource().Knows("Serilog", ["3.1.0"], unlisted: ["3.0.0"]);
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.0.0"))).ConfigureAwait(false);
         var pin = resolution.Packages.Single();
-        await Assert.That(pin.State).IsEqualTo(PinResolutionState.Updated);
+        await Assert.That(pin.State).IsEqualTo(VersionResolutionState.Updated);
         await Assert.That(pin.Note).IsEmpty();
     }
 
@@ -66,8 +66,8 @@ internal sealed class DependencyResolverTests
         var versions = new FakePackageVersionSource().Knows("Serilog", ["2.0.0"], unlisted: ["3.0.0"]);
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.0.0"))).ConfigureAwait(false);
         var pin = resolution.Packages.Single();
-        await Assert.That(pin.State).IsEqualTo(PinResolutionState.Held);
-        await Assert.That(pin.Note).IsEqualTo(PinNotes.Delisted);
+        await Assert.That(pin.State).IsEqualTo(VersionResolutionState.Held);
+        await Assert.That(pin.Note).IsEqualTo(VersionNotes.Delisted);
     }
 
     [Test]
@@ -76,8 +76,8 @@ internal sealed class DependencyResolverTests
         var versions = new FakePackageVersionSource().Knows("Serilog", ["3.0.0-beta.1"]);
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.0.0-beta.1"))).ConfigureAwait(false);
         var pin = resolution.Packages.Single();
-        await Assert.That(pin.State).IsEqualTo(PinResolutionState.Held);
-        await Assert.That(pin.Note).IsEqualTo(PinNotes.PrereleaseNotAllowed);
+        await Assert.That(pin.State).IsEqualTo(VersionResolutionState.Held);
+        await Assert.That(pin.Note).IsEqualTo(VersionNotes.PrereleaseNotAllowed);
     }
 
     [Test]
@@ -86,7 +86,7 @@ internal sealed class DependencyResolverTests
         var versions = new FakePackageVersionSource().Knows("Serilog", ["3.0.0-beta.1", "3.0.0"]);
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.0.0-beta.1"))).ConfigureAwait(false);
         var pin = resolution.Packages.Single();
-        await Assert.That(pin.State).IsEqualTo(PinResolutionState.Updated);
+        await Assert.That(pin.State).IsEqualTo(VersionResolutionState.Updated);
         await Assert.That(pin.Note).IsEmpty();
     }
 
@@ -135,9 +135,10 @@ internal sealed class DependencyResolverTests
     public async Task ResolveAsync_MovesTheNetSdkWithinItsPolicy()
     {
         var releases = new FakeNetSdkReleaseSource().Knows(isLts: true, "10.0.100", "10.0.101", "10.0.201");
-        var resolution = await ResolveNetSdkAsync(releases, NetSdkPin.Create("10.0.100", allowPrerelease: false)).ConfigureAwait(false);
+        var baseline = NetSdkBaseline.Create("10.0.100", allowPrerelease: false);
+        var resolution = await ResolveNetSdkAsync(releases, baseline).ConfigureAwait(false);
         var netSdk = await Assert.That(resolution.NetSdk).IsNotNull();
-        await Assert.That(netSdk.State).IsEqualTo(PinResolutionState.Updated);
+        await Assert.That(netSdk.State).IsEqualTo(VersionResolutionState.Updated);
         await Assert.That(netSdk.Target?.ToNormalizedString()).IsEqualTo("10.0.201");
         await Assert.That(netSdk.WritesAllowPrerelease).IsFalse();
     }
@@ -146,7 +147,7 @@ internal sealed class DependencyResolverTests
     public async Task ResolveAsync_WhenAllowPrereleaseDisagreesWithThePolicy_SaysItMustBeWritten()
     {
         var releases = new FakeNetSdkReleaseSource().Knows(isLts: true, "10.0.100");
-        var resolution = await ResolveNetSdkAsync(releases, NetSdkPin.Create("10.0.100", allowPrerelease: null)).ConfigureAwait(false);
+        var resolution = await ResolveNetSdkAsync(releases, NetSdkBaseline.Create("10.0.100", allowPrerelease: null)).ConfigureAwait(false);
         var netSdk = await Assert.That(resolution.NetSdk).IsNotNull();
         await Assert.That(netSdk.WritesAllowPrerelease).IsTrue();
         await Assert.That(netSdk.Note).IsEmpty();
@@ -157,20 +158,21 @@ internal sealed class DependencyResolverTests
     public async Task ResolveAsync_WhenTheNetSdkScopeIsDisabled_SaysAllowPrereleaseDoesNotMatch()
     {
         var config = new DependenciesConfig { Scopes = new DependencyScopesConfig { NetSdk = "disable" } };
-        var pin = NetSdkPin.Create("10.0.100", allowPrerelease: null);
+        var pin = NetSdkBaseline.Create("10.0.100", allowPrerelease: null);
         var resolution = await ResolveNetSdkAsync(new FakeNetSdkReleaseSource(), pin, config: config).ConfigureAwait(false);
         var netSdk = await Assert.That(resolution.NetSdk).IsNotNull();
         await Assert.That(netSdk.WritesAllowPrerelease).IsFalse();
-        await Assert.That(netSdk.Note).IsEqualTo(PinNotes.AllowPrereleaseMismatch);
+        await Assert.That(netSdk.Note).IsEqualTo(VersionNotes.AllowPrereleaseMismatch);
     }
 
     [Test]
     public async Task ResolveAsync_WhenBvDoesNotManageTheNetSdkVersion_DoesNotWriteAllowPrerelease()
     {
         var releases = new FakeNetSdkReleaseSource().Knows(isLts: true, "10.0.100");
-        var resolution = await ResolveNetSdkAsync(releases, NetSdkPin.Create("[10.0.100]", allowPrerelease: null)).ConfigureAwait(false);
+        var baseline = NetSdkBaseline.Create("[10.0.100]", allowPrerelease: null);
+        var resolution = await ResolveNetSdkAsync(releases, baseline).ConfigureAwait(false);
         var netSdk = await Assert.That(resolution.NetSdk).IsNotNull();
-        await Assert.That(netSdk.State).IsEqualTo(PinResolutionState.Unmanaged);
+        await Assert.That(netSdk.State).IsEqualTo(VersionResolutionState.Unmanaged);
         await Assert.That(netSdk.WritesAllowPrerelease).IsFalse();
         await Assert.That(netSdk.Note).IsEmpty();
         await Assert.That(resolution.HasPendingWork).IsFalse();
@@ -180,7 +182,7 @@ internal sealed class DependencyResolverTests
     public async Task ResolveAsync_ANetSdkVersionTheIndexHasNot_Fails()
     {
         var releases = new FakeNetSdkReleaseSource().Knows(isLts: true, "10.0.100");
-        var pin = NetSdkPin.Create("10.0.999", allowPrerelease: false);
+        var pin = NetSdkBaseline.Create("10.0.999", allowPrerelease: false);
         var exception = await Assert
             .That(async () => await ResolveNetSdkAsync(releases, pin).ConfigureAwait(false))
             .Throws<BuildFailedException>();
@@ -197,8 +199,8 @@ internal sealed class DependencyResolverTests
         var inventory = Packages(Pin("Serilog", "3.0.0"), Pin("Newtonsoft.Json", "13.0.3"));
         var request = new DependencyResolutionRequest { Filters = ["Newtonsoft.*"] };
         var resolution = await ResolveAsync(versions, inventory, request: request).ConfigureAwait(false);
-        await Assert.That(resolution.Packages[0].State).IsEqualTo(PinResolutionState.Skipped);
-        await Assert.That(resolution.Packages[1].State).IsEqualTo(PinResolutionState.UpToDate);
+        await Assert.That(resolution.Packages[0].State).IsEqualTo(VersionResolutionState.Skipped);
+        await Assert.That(resolution.Packages[1].State).IsEqualTo(VersionResolutionState.UpToDate);
         await Assert.That(versions.Asked).IsEquivalentTo(["Newtonsoft.Json"]);
     }
 
@@ -208,7 +210,7 @@ internal sealed class DependencyResolverTests
         var versions = new FakePackageVersionSource().Knows("Serilog", ["3.0.0", "3.1.0"]);
         var request = new DependencyResolutionRequest { Filters = ["Northwind.*"] };
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.0.0")), request: request).ConfigureAwait(false);
-        await Assert.That(resolution.Packages.Single().State).IsEqualTo(PinResolutionState.Skipped);
+        await Assert.That(resolution.Packages.Single().State).IsEqualTo(VersionResolutionState.Skipped);
         await Assert.That(resolution.HasPendingWork).IsFalse();
     }
 
@@ -221,7 +223,7 @@ internal sealed class DependencyResolverTests
         var request = new DependencyResolutionRequest { Filters = ["Serilog"], To = NuGetVersion.Parse("2.0.0") };
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.0.0")), config, request).ConfigureAwait(false);
         var pin = resolution.Packages.Single();
-        await Assert.That(pin.State).IsEqualTo(PinResolutionState.Updated);
+        await Assert.That(pin.State).IsEqualTo(VersionResolutionState.Updated);
         await Assert.That(pin.Target?.ToNormalizedString()).IsEqualTo("2.0.0");
     }
 
@@ -233,7 +235,7 @@ internal sealed class DependencyResolverTests
         var versions = new FakePackageVersionSource().Knows("Serilog", ["3.0.0", "4.0.0-preview.1"]);
         var request = new DependencyResolutionRequest { Filters = ["Serilog"], To = NuGetVersion.Parse("4.0.0-preview.1") };
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.0.0")), request: request).ConfigureAwait(false);
-        await Assert.That(resolution.Packages.Single().Note).IsEqualTo(PinNotes.PrereleaseNotAllowed);
+        await Assert.That(resolution.Packages.Single().Note).IsEqualTo(VersionNotes.PrereleaseNotAllowed);
     }
 
     // The version the file ends up holding is the one the note is about, not the one it held.
@@ -294,7 +296,7 @@ internal sealed class DependencyResolverTests
         var request = new DependencyResolutionRequest { Filters = ["Serilog"], Latest = true };
         var resolution = await ResolveAsync(versions, Packages(Pin("Serilog", "3.0.0")), config, request).ConfigureAwait(false);
         var pin = resolution.Packages.Single();
-        await Assert.That(pin.State).IsEqualTo(PinResolutionState.Updated);
+        await Assert.That(pin.State).IsEqualTo(VersionResolutionState.Updated);
         await Assert.That(pin.Target?.ToNormalizedString()).IsEqualTo("4.0.0");
         await Assert.That(pin.Policy.ToString()).IsEqualTo("disable");
     }
@@ -323,7 +325,7 @@ internal sealed class DependencyResolverTests
         var resolution = await ResolveAsync(versions, inventory, config, request).ConfigureAwait(false);
         await Assert.That(resolution.Packages[0].Target?.ToNormalizedString()).IsEqualTo("4.0.0");
         await Assert.That(resolution.Packages[1].Target?.ToNormalizedString()).IsEqualTo("6.0.0");
-        await Assert.That(resolution.Packages[2].State).IsEqualTo(PinResolutionState.Skipped);
+        await Assert.That(resolution.Packages[2].State).IsEqualTo(VersionResolutionState.Skipped);
     }
 
     // The baseline moves past its policy too, and under lts the latest release is the latest of all.
@@ -333,10 +335,10 @@ internal sealed class DependencyResolverTests
         var config = new DependenciesConfig { Scopes = new DependencyScopesConfig { NetSdk = "lts" } };
         var releases = new FakeNetSdkReleaseSource().Knows(isLts: true, "10.0.100", "10.0.101").Knows(isLts: false, "11.0.100");
         var request = new DependencyResolutionRequest { Latest = true };
-        var pin = NetSdkPin.Create("10.0.100", allowPrerelease: false);
+        var pin = NetSdkBaseline.Create("10.0.100", allowPrerelease: false);
         var resolution = await ResolveNetSdkAsync(releases, pin, request, config).ConfigureAwait(false);
         var netSdk = await Assert.That(resolution.NetSdk).IsNotNull();
-        await Assert.That(netSdk.State).IsEqualTo(PinResolutionState.Updated);
+        await Assert.That(netSdk.State).IsEqualTo(VersionResolutionState.Updated);
         await Assert.That(netSdk.Target?.ToNormalizedString()).IsEqualTo("11.0.100");
         await Assert.That(netSdk.Policy.ToString()).IsEqualTo("lts");
     }
@@ -346,10 +348,10 @@ internal sealed class DependencyResolverTests
     {
         var releases = new FakeNetSdkReleaseSource().Knows(isLts: true, "10.0.100", "10.0.201");
         var request = new DependencyResolutionRequest { To = NuGetVersion.Parse("10.0.100") };
-        var pin = NetSdkPin.Create("10.0.201", allowPrerelease: false);
+        var pin = NetSdkBaseline.Create("10.0.201", allowPrerelease: false);
         var resolution = await ResolveNetSdkAsync(releases, pin, request).ConfigureAwait(false);
         var netSdk = await Assert.That(resolution.NetSdk).IsNotNull();
-        await Assert.That(netSdk.State).IsEqualTo(PinResolutionState.Updated);
+        await Assert.That(netSdk.State).IsEqualTo(VersionResolutionState.Updated);
         await Assert.That(netSdk.Target?.ToNormalizedString()).IsEqualTo("10.0.100");
     }
 
@@ -358,17 +360,17 @@ internal sealed class DependencyResolverTests
     {
         var releases = new FakeNetSdkReleaseSource().Knows(isLts: true, "10.0.100");
         var request = new DependencyResolutionRequest { To = NuGetVersion.Parse("10.0.999") };
-        var pin = NetSdkPin.Create("10.0.100", allowPrerelease: false);
+        var pin = NetSdkBaseline.Create("10.0.100", allowPrerelease: false);
         var exception = await Assert.That(async () => await ResolveNetSdkAsync(releases, pin, request).ConfigureAwait(false))
             .Throws<BuildFailedException>();
         Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
         await Assert.That(exception.Diagnostics.Single().Code).IsEqualTo("BV1202");
     }
 
-    private static DependencyPin Pin(string id, string versionText)
-        => DependencyPin.Create(DependencyScope.Packages, id, versionText, "Directory.Packages.props");
+    private static VersionDeclaration Pin(string id, string versionText)
+        => VersionDeclaration.Create(DependencyScope.Packages, id, versionText, "Directory.Packages.props");
 
-    private static DependencyInventory Packages(params DependencyPin[] pins) => new() { Packages = pins };
+    private static DependencyInventory Packages(params VersionDeclaration[] pins) => new() { Packages = pins };
 
     private static Task<DependencyResolution> ResolveAsync(
         FakePackageVersionSource versions,
@@ -385,7 +387,7 @@ internal sealed class DependencyResolverTests
 
     private static Task<DependencyResolution> ResolveNetSdkAsync(
         FakeNetSdkReleaseSource releases,
-        NetSdkPin pin,
+        NetSdkBaseline pin,
         DependencyResolutionRequest? request = null,
         DependenciesConfig? config = null)
     {

@@ -91,19 +91,22 @@ internal sealed class OverrideSelectorTests
     }
 
     [Test]
-    public async Task Select_ACentralPinAboveTheResolvedVersion_IsPromotedWithNoVersionOfItsOwn()
+    public async Task Select_ACentralVersionAboveTheResolvedVersion_IsPromotedWithNoVersionOfItsOwn()
     {
-        var request = Request("12.0.1", ["12.0.1", "12.0.3"], Advisory("(, 12.0.2]")) with { CentralPin = NuGetVersion.Parse("12.0.3") };
+        var request = Request("12.0.1", ["12.0.1", "12.0.3"], Advisory("(, 12.0.2]")) with {
+            CentralVersion = NuGetVersion.Parse("12.0.3"),
+        };
+
         var decision = OverrideSelector.Select(request);
         await Assert.That(decision.Outcome).IsEqualTo(OverrideOutcome.Promote);
         await Assert.That(decision.Version).IsNull();
     }
 
     [Test]
-    public async Task Select_ACentralPinBelowTheResolvedVersion_IsBlocked()
+    public async Task Select_ACentralVersionBelowTheResolvedVersion_IsBlocked()
     {
         var request = Request("12.0.2", ["12.0.1", "12.0.2", "12.0.3"], Advisory("(, 12.0.2]")) with {
-            CentralPin = NuGetVersion.Parse("12.0.1"),
+            CentralVersion = NuGetVersion.Parse("12.0.1"),
         };
 
         var decision = OverrideSelector.Select(request);
@@ -112,9 +115,12 @@ internal sealed class OverrideSelectorTests
     }
 
     [Test]
-    public async Task Select_AVulnerableCentralPin_IsBlocked()
+    public async Task Select_AVulnerableCentralVersion_IsBlocked()
     {
-        var request = Request("12.0.1", ["12.0.1", "12.0.3"], Advisory("(, 12.0.2]")) with { CentralPin = NuGetVersion.Parse("12.0.2") };
+        var request = Request("12.0.1", ["12.0.1", "12.0.3"], Advisory("(, 12.0.2]")) with {
+            CentralVersion = NuGetVersion.Parse("12.0.2"),
+        };
+
         var decision = OverrideSelector.Select(request);
         await Assert.That(decision.Outcome).IsEqualTo(OverrideOutcome.Blocked);
         await Assert.That(decision.Reason).Contains("advisory covers");

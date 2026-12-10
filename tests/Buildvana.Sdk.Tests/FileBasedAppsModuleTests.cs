@@ -76,7 +76,7 @@ internal sealed class FileBasedAppsModuleTests
     }
 
     [Test]
-    public async Task Evaluate_OtherProject_AddsNoPin()
+    public async Task Evaluate_OtherProject_AddsNoVersion()
     {
         using var home = new TempHome();
         var result = Evaluate(home, fileBasedApp: false, CentralPackageManagement, UnversionedReference);

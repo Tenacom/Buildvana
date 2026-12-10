@@ -95,7 +95,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
             foreach (var entry in file)
             {
                 var version = entry.Version ?? "at the version the repository pins";
-                WritePinLine(NoMarker, $"{entry.PackageId} {version}", string.Empty);
+                WriteDeclarationLine(NoMarker, $"{entry.PackageId} {version}", string.Empty);
             }
         }
     }
@@ -145,7 +145,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     /// <para>No policy is stated here. A policy says how far a pin may move, and an orphan is not moved: it
     /// is a pin the repository states and nothing uses, whatever its policy allows.</para>
     /// </remarks>
-    public void WritePrune(IReadOnlyList<DependencyPin> orphans, bool removed)
+    public void WritePrune(IReadOnlyList<VersionDeclaration> orphans, bool removed)
     {
         Guard.IsNotNull(orphans);
         WriteHeading("Orphaned NuGet package pins");
@@ -160,32 +160,32 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
             console.MarkupLineInterpolated($"    {file.Key}");
             foreach (var pin in file)
             {
-                WritePinLine(RemoveMarker, $"{pin.Id} {pin.VersionText} -> {(removed ? "removed" : "to remove")}", string.Empty);
+                WriteDeclarationLine(RemoveMarker, $"{pin.Id} {pin.VersionText} -> {(removed ? "removed" : "to remove")}", string.Empty);
             }
         }
 
         console.MarkupLineInterpolated($"    {Pins(orphans.Count)} {(removed ? "removed" : "would be removed")}.");
     }
 
-    private static string UpdateMarkerOf(PinResolution resolution)
+    private static string UpdateMarkerOf(VersionResolution resolution)
         => resolution switch {
-            { Pin.Management: not PinManagement.Managed } => NoMarker,
-            { State: PinResolutionState.Updated } => ChangeMarker,
+            { Declaration.Management: not VersionManagement.Managed } => NoMarker,
+            { State: VersionResolutionState.Updated } => ChangeMarker,
             _ => KeepMarker,
         };
 
     private static string UpdateMarkerOfNetSdk(NetSdkResolution resolution)
         => resolution switch {
-            { Pin.Management: not PinManagement.Managed } => NoMarker,
-            { State: PinResolutionState.Updated } => ChangeMarker,
+            { Baseline.Management: not VersionManagement.Managed } => NoMarker,
+            { State: VersionResolutionState.Updated } => ChangeMarker,
             { WritesAllowPrerelease: true } => SettingMarker,
             _ => KeepMarker,
         };
 
-    private static string UpdateLineOf(PinResolution resolution)
+    private static string UpdateLineOf(VersionResolution resolution)
     {
-        var pin = resolution.Pin;
-        if (pin.Management != PinManagement.Managed)
+        var pin = resolution.Declaration;
+        if (pin.Management != VersionManagement.Managed)
         {
             return UnmanagedLine(pin.Id, pin.VersionText, pin.Management);
         }
@@ -197,8 +197,8 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
 
     private static string UpdateLineOfNetSdk(NetSdkResolution resolution)
     {
-        var pin = resolution.Pin;
-        if (pin.Management != PinManagement.Managed)
+        var pin = resolution.Baseline;
+        if (pin.Management != VersionManagement.Managed)
         {
             return UnmanagedLine(NetSdkName, pin.VersionText, pin.Management);
         }
@@ -209,18 +209,18 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     }
 
     // No policy acts on a version bv does not manage, and no run resolves anything for it.
-    private static string UnmanagedLine(string name, string versionText, PinManagement management)
-        => $"{name} {versionText} (unmanaged: {PinNotes.Unmanaged(management)})";
+    private static string UnmanagedLine(string name, string versionText, VersionManagement management)
+        => $"{name} {versionText} (unmanaged: {VersionNotes.Unmanaged(management)})";
 
     // What the arrow points at: the version a pin moves to, or the words that say why it moves nowhere. An
     // unmanaged version has no arrow, so the last state is Held, which is resolution finding nothing the policy
     // allows.
-    private static string Outcome(PinResolutionState state, NuGetVersion? target)
+    private static string Outcome(VersionResolutionState state, NuGetVersion? target)
         => state switch {
-            PinResolutionState.Updated => VersionText(target),
-            PinResolutionState.UpToDate => "up to date",
-            PinResolutionState.Disabled => "disabled",
-            PinResolutionState.Skipped => "not selected",
+            VersionResolutionState.Updated => VersionText(target),
+            VersionResolutionState.UpToDate => "up to date",
+            VersionResolutionState.Disabled => "disabled",
+            VersionResolutionState.Skipped => "not selected",
             _ => "held",
         };
 
@@ -242,27 +242,27 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
             _ => $"{count} pins",
         };
 
-    private void WriteNetSdk(NetSdkPin? pin)
+    private void WriteNetSdk(NetSdkBaseline? pin)
     {
         WriteHeading(".NET SDK", DependencyScope.NetSdk);
         if (pin is null)
         {
-            console.MarkupLineInterpolated($"    {GlobalJsonPinReader.RelativePath} pins no .NET SDK version");
+            console.MarkupLineInterpolated($"    {GlobalJsonDeclarationReader.RelativePath} pins no .NET SDK version");
             return;
         }
 
-        console.MarkupLineInterpolated($"    {GlobalJsonPinReader.RelativePath}");
-        if (pin.Management != PinManagement.Managed)
+        console.MarkupLineInterpolated($"    {GlobalJsonDeclarationReader.RelativePath}");
+        if (pin.Management != VersionManagement.Managed)
         {
-            WritePinLine(NoMarker, UnmanagedLine(NetSdkName, pin.VersionText, pin.Management), string.Empty);
+            WriteDeclarationLine(NoMarker, UnmanagedLine(NetSdkName, pin.VersionText, pin.Management), string.Empty);
             return;
         }
 
         var policy = policies.ResolveNetSdk();
-        WritePinLine(KeepMarker, $"{NetSdkName} {pin.VersionText} ({policy})", PinNotes.ForNetSdk(pin, policy));
+        WriteDeclarationLine(KeepMarker, $"{NetSdkName} {pin.VersionText} ({policy})", VersionNotes.ForNetSdk(pin, policy));
     }
 
-    private void WriteScope(string heading, DependencyScope scope, IReadOnlyList<DependencyPin> pins)
+    private void WriteScope(string heading, DependencyScope scope, IReadOnlyList<VersionDeclaration> pins)
     {
         WriteHeading(heading, scope);
         WriteFileGroups(pins);
@@ -270,7 +270,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
 
     // An additional group is a section of its own, under the caption its configuration gives it: its pins
     // are package pins, and the group is how a reader recognizes them.
-    private void WritePackages(IReadOnlyList<DependencyPin> pins)
+    private void WritePackages(IReadOnlyList<VersionDeclaration> pins)
     {
         var ungrouped = pins.Where(static pin => pin.GroupCaption is null).ToArray();
         var groups = pins.Where(static pin => pin.GroupCaption is not null).GroupBy(static pin => pin.GroupCaption).ToArray();
@@ -290,7 +290,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         }
     }
 
-    private void WriteFileGroups(IReadOnlyList<DependencyPin> pins)
+    private void WriteFileGroups(IReadOnlyList<VersionDeclaration> pins)
     {
         if (pins.Count == 0)
         {
@@ -303,21 +303,21 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
             console.MarkupLineInterpolated($"    {file.Key}");
             foreach (var pin in file)
             {
-                WritePin(pin);
+                WriteDeclaration(pin);
             }
         }
     }
 
-    private void WritePin(DependencyPin pin)
+    private void WriteDeclaration(VersionDeclaration pin)
     {
-        if (pin.Management != PinManagement.Managed)
+        if (pin.Management != VersionManagement.Managed)
         {
-            WritePinLine(NoMarker, UnmanagedLine(pin.Id, pin.VersionText, pin.Management), string.Empty);
+            WriteDeclarationLine(NoMarker, UnmanagedLine(pin.Id, pin.VersionText, pin.Management), string.Empty);
             return;
         }
 
         var policy = policies.Resolve(pin);
-        WritePinLine(KeepMarker, $"{pin.Id} {pin.VersionText} ({policy})", PinNotes.For(pin, policy));
+        WriteDeclarationLine(KeepMarker, $"{pin.Id} {pin.VersionText} ({policy})", VersionNotes.For(pin, policy));
     }
 
     // The baseline is one row, listed when it has news: a version to move to, or an allowPrerelease setting
@@ -327,17 +327,17 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         WriteHeading(".NET SDK", DependencyScope.NetSdk);
         if (resolution is null)
         {
-            console.MarkupLineInterpolated($"    {GlobalJsonPinReader.RelativePath} pins no .NET SDK version");
+            console.MarkupLineInterpolated($"    {GlobalJsonDeclarationReader.RelativePath} pins no .NET SDK version");
             return;
         }
 
-        var changes = resolution.State == PinResolutionState.Updated || resolution.WritesAllowPrerelease;
-        var isUpToDate = resolution is { State: PinResolutionState.UpToDate, WritesAllowPrerelease: false };
+        var changes = resolution.State == VersionResolutionState.Updated || resolution.WritesAllowPrerelease;
+        var isUpToDate = resolution is { State: VersionResolutionState.UpToDate, WritesAllowPrerelease: false };
         if (listUpToDate || !isUpToDate)
         {
-            console.MarkupLineInterpolated($"    {GlobalJsonPinReader.RelativePath}");
-            var note = resolution.WritesAllowPrerelease ? PinNotes.AllowPrereleaseSet(resolution.Policy, applied) : resolution.Note;
-            WritePinLine(UpdateMarkerOfNetSdk(resolution), UpdateLineOfNetSdk(resolution), note);
+            console.MarkupLineInterpolated($"    {GlobalJsonDeclarationReader.RelativePath}");
+            var note = resolution.WritesAllowPrerelease ? VersionNotes.AllowPrereleaseSet(resolution.Policy, applied) : resolution.Note;
+            WriteDeclarationLine(UpdateMarkerOfNetSdk(resolution), UpdateLineOfNetSdk(resolution), note);
         }
 
         WriteCounts(changes ? 1 : 0, isUpToDate ? 1 : 0, listUpToDate, applied);
@@ -346,7 +346,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     private void WriteScopeUpdate(
         string heading,
         DependencyScope scope,
-        IReadOnlyList<PinResolution> pins,
+        IReadOnlyList<VersionResolution> pins,
         bool listUpToDate,
         bool applied)
     {
@@ -356,10 +356,13 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     }
 
     // An additional group is a section of its own here as well, under the caption its configuration gives it.
-    private void WritePackagesUpdate(IReadOnlyList<PinResolution> pins, bool listUpToDate, bool applied)
+    private void WritePackagesUpdate(IReadOnlyList<VersionResolution> pins, bool listUpToDate, bool applied)
     {
-        var ungrouped = pins.Where(static pin => pin.Pin.GroupCaption is null).ToArray();
-        var groups = pins.Where(static pin => pin.Pin.GroupCaption is not null).GroupBy(static pin => pin.Pin.GroupCaption).ToArray();
+        var ungrouped = pins.Where(static pin => pin.Declaration.GroupCaption is null).ToArray();
+        var groups = pins
+            .Where(static pin => pin.Declaration.GroupCaption is not null)
+            .GroupBy(static pin => pin.Declaration.GroupCaption)
+            .ToArray();
         WriteHeading("NuGet packages", DependencyScope.Packages);
         if (ungrouped.Length > 0 || groups.Length == 0)
         {
@@ -375,7 +378,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         }
     }
 
-    private void WriteUpdateFileGroups(IReadOnlyList<PinResolution> pins, bool listUpToDate)
+    private void WriteUpdateFileGroups(IReadOnlyList<VersionResolution> pins, bool listUpToDate)
     {
         if (pins.Count == 0)
         {
@@ -384,27 +387,27 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         }
 
         // A pin no filter named has no news either: the report leaves it out with the up-to-date ones.
-        var listed = pins.Where(pin => listUpToDate || pin.State is not (PinResolutionState.UpToDate or PinResolutionState.Skipped))
+        var listed = pins.Where(pin => listUpToDate || pin.State is not (VersionResolutionState.UpToDate or VersionResolutionState.Skipped))
             .ToArray();
-        foreach (var file in listed.GroupBy(static pin => pin.Pin.DeclaringFile))
+        foreach (var file in listed.GroupBy(static pin => pin.Declaration.DeclaringFile))
         {
             console.MarkupLineInterpolated($"    {file.Key}");
             foreach (var pin in file)
             {
-                WritePinLine(UpdateMarkerOf(pin), UpdateLineOf(pin), pin.Note);
+                WriteDeclarationLine(UpdateMarkerOf(pin), UpdateLineOf(pin), pin.Note);
             }
         }
     }
 
-    private void WriteScopeCounts(IReadOnlyList<PinResolution> pins, bool listUpToDate, bool applied)
+    private void WriteScopeCounts(IReadOnlyList<VersionResolution> pins, bool listUpToDate, bool applied)
     {
         if (pins.Count == 0)
         {
             return;
         }
 
-        var changed = pins.Count(static pin => pin.State == PinResolutionState.Updated);
-        var upToDate = pins.Count(static pin => pin.State == PinResolutionState.UpToDate);
+        var changed = pins.Count(static pin => pin.State == VersionResolutionState.Updated);
+        var upToDate = pins.Count(static pin => pin.State == VersionResolutionState.UpToDate);
         WriteCounts(changed, upToDate, listUpToDate, applied);
     }
 
@@ -423,7 +426,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     // The two lines are written as lines, not as an indented block: Spectre pads every line of a block to
     // the block's width, and a report full of trailing spaces is a poor thing to paste into an issue. The
     // cost is that a line too long for the console continues at column 0.
-    private void WritePinLine(string marker, string line, string note)
+    private void WriteDeclarationLine(string marker, string line, string note)
     {
         console.MarkupLineInterpolated($"      {marker}{line}");
         if (note.Length > 0)

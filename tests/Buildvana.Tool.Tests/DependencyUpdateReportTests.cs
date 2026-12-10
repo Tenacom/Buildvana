@@ -28,11 +28,11 @@ internal sealed class DependencyUpdateReportTests
     [Test]
     public async Task WriteUpdate_AtEightyColumns_BreaksNoNameAndNoVersion()
     {
-        var pin = DependencyPin.Create(DependencyScope.Packages, "Microsoft.Build.NoTargets", "3.7.134", "Directory.Packages.props");
-        var resolution = Packages(new PinResolution {
-            Pin = pin,
+        var pin = VersionDeclaration.Create(DependencyScope.Packages, "Microsoft.Build.NoTargets", "3.7.134", "Directory.Packages.props");
+        var resolution = Packages(new VersionResolution {
+            Declaration = pin,
             Policy = Policy("minor"),
-            State = PinResolutionState.UpToDate,
+            State = VersionResolutionState.UpToDate,
             LatestStable = NuGetVersion.Parse("3.7.134"),
             LatestPreview = NuGetVersion.Parse("11.0.100-preview.7.26381.103"),
         });
@@ -71,26 +71,26 @@ internal sealed class DependencyUpdateReportTests
     }
 
     [Test]
-    [Arguments("[3.0.0]", PinManagement.BracketExactVersion, "exact version match")]
-    [Arguments("[3.0,4.0)", PinManagement.VersionRange, "version range")]
-    [Arguments("3.*", PinManagement.FloatingVersion, "floating version")]
-    [Arguments("latest", PinManagement.UnreadableVersion, "not a version")]
-    [Arguments("3.0.0", PinManagement.VersionOverride, "VersionOverride")]
-    [Arguments("3.0.0", PinManagement.IndirectVersion, "not a literal")]
-    [Arguments("3.0.0", PinManagement.UnknownOrigin, "unknown origin")]
-    public async Task WriteUpdate_OfAnUnmanagedPin_StatesTheReasonInPlaceOfThePolicyAndTheArrow(
+    [Arguments("[3.0.0]", VersionManagement.BracketExactVersion, "exact version match")]
+    [Arguments("[3.0,4.0)", VersionManagement.VersionRange, "version range")]
+    [Arguments("3.*", VersionManagement.FloatingVersion, "floating version")]
+    [Arguments("latest", VersionManagement.UnreadableVersion, "not a version")]
+    [Arguments("3.0.0", VersionManagement.VersionOverride, "VersionOverride")]
+    [Arguments("3.0.0", VersionManagement.IndirectVersion, "not a literal")]
+    [Arguments("3.0.0", VersionManagement.UnknownOrigin, "unknown origin")]
+    public async Task WriteUpdate_OfAnUnmanagedVersion_StatesTheReasonInPlaceOfThePolicyAndTheArrow(
         string versionText,
-        PinManagement management,
+        VersionManagement management,
         string reason)
     {
-        var pin = DependencyPin.Create(DependencyScope.Packages, "Serilog", versionText, "Directory.Packages.props") with {
+        var pin = VersionDeclaration.Create(DependencyScope.Packages, "Serilog", versionText, "Directory.Packages.props") with {
             Management = management,
         };
 
-        var resolution = Packages(new PinResolution {
-            Pin = pin,
+        var resolution = Packages(new VersionResolution {
+            Declaration = pin,
             Policy = Policy("minor"),
-            State = PinResolutionState.Unmanaged,
+            State = VersionResolutionState.Unmanaged,
         });
 
         var lines = Lines(Render(resolution, [DependencyScope.Packages]));
@@ -101,12 +101,12 @@ internal sealed class DependencyUpdateReportTests
 
     // An unmanaged version that no argument names has the same line as one that an argument names.
     [Test]
-    public async Task WriteUpdate_OfAnUnmanagedPinNotSelected_StatesTheReason()
+    public async Task WriteUpdate_OfAnUnmanagedVersionNotSelected_StatesTheReason()
     {
-        var resolution = Packages(new PinResolution {
-            Pin = DependencyPin.Create(DependencyScope.Packages, "Serilog", "[3.0,4.0)", "Directory.Packages.props"),
+        var resolution = Packages(new VersionResolution {
+            Declaration = VersionDeclaration.Create(DependencyScope.Packages, "Serilog", "[3.0,4.0)", "Directory.Packages.props"),
             Policy = Policy("minor"),
-            State = PinResolutionState.Skipped,
+            State = VersionResolutionState.Skipped,
         });
 
         var output = Render(resolution, [DependencyScope.Packages], listUpToDate: true);
@@ -115,13 +115,13 @@ internal sealed class DependencyUpdateReportTests
     }
 
     [Test]
-    public async Task WriteUpdate_OfAnUnmanagedNetSdkPin_StatesTheReasonInPlaceOfThePolicyAndTheArrow()
+    public async Task WriteUpdate_OfAnUnmanagedNetSdkBaseline_StatesTheReasonInPlaceOfThePolicyAndTheArrow()
     {
         var resolution = new DependencyResolution {
             NetSdk = new NetSdkResolution {
-                Pin = NetSdkPin.Create("[10.0.100]", allowPrerelease: false),
+                Baseline = NetSdkBaseline.Create("[10.0.100]", allowPrerelease: false),
                 Policy = NetSdkPolicy("major"),
-                State = PinResolutionState.Unmanaged,
+                State = VersionResolutionState.Unmanaged,
                 WritesAllowPrerelease = false,
             },
         };
@@ -155,17 +155,17 @@ internal sealed class DependencyUpdateReportTests
     {
         var resolution = new DependencyResolution {
             NetSdk = new NetSdkResolution {
-                Pin = NetSdkPin.Create("10.0.100", allowPrerelease: null),
+                Baseline = NetSdkBaseline.Create("10.0.100", allowPrerelease: null),
                 Policy = NetSdkPolicy("disable"),
-                State = PinResolutionState.Disabled,
+                State = VersionResolutionState.Disabled,
                 WritesAllowPrerelease = false,
-                Note = PinNotes.AllowPrereleaseMismatch,
+                Note = VersionNotes.AllowPrereleaseMismatch,
             },
         };
 
         var lines = Lines(Render(resolution, [DependencyScope.NetSdk]));
         await Assert.That(lines).Contains("      = (the .NET SDK) 10.0.100 (disable) -> disabled");
-        await Assert.That(lines).Contains($"          {PinNotes.AllowPrereleaseMismatch}");
+        await Assert.That(lines).Contains($"          {VersionNotes.AllowPrereleaseMismatch}");
     }
 
     [Test]
@@ -173,9 +173,9 @@ internal sealed class DependencyUpdateReportTests
     {
         var resolution = new DependencyResolution {
             NetSdk = new NetSdkResolution {
-                Pin = NetSdkPin.Create("10.0.100", allowPrerelease: null),
+                Baseline = NetSdkBaseline.Create("10.0.100", allowPrerelease: null),
                 Policy = NetSdkPolicy("major"),
-                State = PinResolutionState.Updated,
+                State = VersionResolutionState.Updated,
                 WritesAllowPrerelease = true,
                 Target = NuGetVersion.Parse("10.0.201"),
             },
@@ -198,12 +198,12 @@ internal sealed class DependencyUpdateReportTests
     }
 
     [Test]
-    public async Task WriteUpdate_MarksAManagedPinThatStays()
+    public async Task WriteUpdate_MarksAPinThatStays()
     {
-        var held = new PinResolution {
-            Pin = DependencyPin.Create(DependencyScope.Packages, "Polly", "7.2.4", "Directory.Packages.props"),
+        var held = new VersionResolution {
+            Declaration = VersionDeclaration.Create(DependencyScope.Packages, "Polly", "7.2.4", "Directory.Packages.props"),
             Policy = Policy("minor"),
-            State = PinResolutionState.Held,
+            State = VersionResolutionState.Held,
         };
 
         var resolution = Packages(UpToDate("Serilog", "4.0.0"), held);
@@ -213,7 +213,7 @@ internal sealed class DependencyUpdateReportTests
     }
 
     [Test]
-    public async Task WriteUpdate_OfASelectedScopeWithNoPin_SaysSo()
+    public async Task WriteUpdate_OfASelectedScopeWithNoDeclaration_SaysSo()
     {
         var output = Render(new DependencyResolution(), [DependencyScope.Tools]);
         await Assert.That(output).Contains("nothing pinned");
@@ -229,10 +229,10 @@ internal sealed class DependencyUpdateReportTests
     }
 
     [Test]
-    public async Task WriteUpdate_StatesAGroupsPinsUnderItsCaption()
+    public async Task WriteUpdate_StatesAGroupsDeclarationsUnderItsCaption()
     {
         var moving = Moving("StyleCop.Analyzers", "1.2.0", "1.3.0");
-        var resolution = Packages(moving with { Pin = moving.Pin with { GroupCaption = "SDK package injections" } });
+        var resolution = Packages(moving with { Declaration = moving.Declaration with { GroupCaption = "SDK package injections" } });
         var output = Render(resolution, [DependencyScope.Packages]);
         await Assert.That(output).Contains("NuGet packages: SDK package injections");
         await Assert.That(output).Contains("StyleCop.Analyzers");
@@ -243,9 +243,9 @@ internal sealed class DependencyUpdateReportTests
     {
         var resolution = new DependencyResolution {
             NetSdk = new NetSdkResolution {
-                Pin = NetSdkPin.Create("10.0.100", allowPrerelease: false),
+                Baseline = NetSdkBaseline.Create("10.0.100", allowPrerelease: false),
                 Policy = NetSdkPolicy("major"),
-                State = PinResolutionState.Updated,
+                State = VersionResolutionState.Updated,
                 WritesAllowPrerelease = false,
                 Target = NuGetVersion.Parse("10.0.201"),
             },
@@ -265,7 +265,7 @@ internal sealed class DependencyUpdateReportTests
     public async Task WriteUpdate_NamesTheScopeInTheHeadingOfEachSection()
     {
         var moving = Moving("StyleCop.Analyzers", "1.2.0", "1.3.0");
-        var grouped = moving with { Pin = moving.Pin with { GroupCaption = "SDK package injections" } };
+        var grouped = moving with { Declaration = moving.Declaration with { GroupCaption = "SDK package injections" } };
         var resolution = Packages(Moving("Serilog", "3.0.0", "3.1.0"), grouped);
         var lines = Lines(Render(resolution, AllScopes));
         await Assert.That(lines).Contains("""=== .NET SDK (scope "netsdk") ===""");
@@ -290,31 +290,31 @@ internal sealed class DependencyUpdateReportTests
     private static DependencyResolution AllowPrereleaseOnly()
         => new() {
             NetSdk = new NetSdkResolution {
-                Pin = NetSdkPin.Create("10.0.100", allowPrerelease: null),
+                Baseline = NetSdkBaseline.Create("10.0.100", allowPrerelease: null),
                 Policy = NetSdkPolicy("major"),
-                State = PinResolutionState.UpToDate,
+                State = VersionResolutionState.UpToDate,
                 WritesAllowPrerelease = true,
             },
         };
 
-    private static PinResolution Moving(string id, string from, string to, string? latestStable = null)
+    private static VersionResolution Moving(string id, string from, string to, string? latestStable = null)
         => new() {
-            Pin = DependencyPin.Create(DependencyScope.Packages, id, from, "Directory.Packages.props"),
+            Declaration = VersionDeclaration.Create(DependencyScope.Packages, id, from, "Directory.Packages.props"),
             Policy = Policy("minor"),
-            State = PinResolutionState.Updated,
+            State = VersionResolutionState.Updated,
             Target = NuGetVersion.Parse(to),
             LatestStable = NuGetVersion.Parse(latestStable ?? to),
         };
 
-    private static PinResolution UpToDate(string id, string version)
+    private static VersionResolution UpToDate(string id, string version)
         => new() {
-            Pin = DependencyPin.Create(DependencyScope.Packages, id, version, "Directory.Packages.props"),
+            Declaration = VersionDeclaration.Create(DependencyScope.Packages, id, version, "Directory.Packages.props"),
             Policy = Policy("minor"),
-            State = PinResolutionState.UpToDate,
+            State = VersionResolutionState.UpToDate,
             LatestStable = NuGetVersion.Parse(version),
         };
 
-    private static DependencyResolution Packages(params PinResolution[] pins) => new() { Packages = pins };
+    private static DependencyResolution Packages(params VersionResolution[] pins) => new() { Packages = pins };
 
     private static string[] Lines(string output) => output.ReplaceLineEndings("\n").Split('\n');
 

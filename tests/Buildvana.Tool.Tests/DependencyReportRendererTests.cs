@@ -14,9 +14,9 @@ internal sealed class DependencyReportRendererTests
     public async Task Write_StatesEveryPinWithItsPolicy()
     {
         var inventory = new DependencyInventory {
-            NetSdk = NetSdkPin.Create("10.0.100", allowPrerelease: false),
-            Tools = [DependencyPin.Create(DependencyScope.Tools, "ngbv", "0.5.1", "dotnet-tools.json")],
-            Packages = [DependencyPin.Create(DependencyScope.Packages, "Serilog", "4.0.0", "Directory.Packages.props")],
+            NetSdk = NetSdkBaseline.Create("10.0.100", allowPrerelease: false),
+            Tools = [VersionDeclaration.Create(DependencyScope.Tools, "ngbv", "0.5.1", "dotnet-tools.json")],
+            Packages = [VersionDeclaration.Create(DependencyScope.Packages, "Serilog", "4.0.0", "Directory.Packages.props")],
         };
 
         var output = Render(inventory, AllScopes);
@@ -31,18 +31,18 @@ internal sealed class DependencyReportRendererTests
     [Test]
     public async Task Write_IndentsTheFileThePinAndTheNote()
     {
-        var pin = DependencyPin.Create(DependencyScope.Packages, "Serilog", "5.0.0-preview.1", "Directory.Packages.props");
+        var pin = VersionDeclaration.Create(DependencyScope.Packages, "Serilog", "5.0.0-preview.1", "Directory.Packages.props");
         var lines = Lines(Render(new DependencyInventory { Packages = [pin] }, [DependencyScope.Packages]));
         var index = Array.IndexOf(lines, "    Directory.Packages.props");
         await Assert.That(index).IsGreaterThanOrEqualTo(0);
         await Assert.That(lines[index + 1]).IsEqualTo("      = Serilog 5.0.0-preview.1 (minor)");
-        await Assert.That(lines[index + 2]).IsEqualTo($"          {PinNotes.PrereleaseNotAllowed}");
+        await Assert.That(lines[index + 2]).IsEqualTo($"          {VersionNotes.PrereleaseNotAllowed}");
     }
 
     [Test]
-    public async Task Write_MarksAManagedNetSdkPin()
+    public async Task Write_MarksANetSdkPin()
     {
-        var inventory = new DependencyInventory { NetSdk = NetSdkPin.Create("10.0.100", allowPrerelease: false) };
+        var inventory = new DependencyInventory { NetSdk = NetSdkBaseline.Create("10.0.100", allowPrerelease: false) };
         var lines = Lines(Render(inventory, [DependencyScope.NetSdk]));
         await Assert.That(lines).Contains("      = (the .NET SDK) 10.0.100 (major)");
     }
@@ -61,7 +61,7 @@ internal sealed class DependencyReportRendererTests
     [Test]
     public async Task Write_SaysNothingAboutAnUnselectedScope()
     {
-        var inventory = new DependencyInventory { NetSdk = NetSdkPin.Create("10.0.100", allowPrerelease: false) };
+        var inventory = new DependencyInventory { NetSdk = NetSdkBaseline.Create("10.0.100", allowPrerelease: false) };
         var output = Render(inventory, [DependencyScope.NetSdk]);
         await Assert.That(output).Contains(".NET SDK");
         await Assert.That(output).DoesNotContain("local tools");
@@ -69,7 +69,7 @@ internal sealed class DependencyReportRendererTests
     }
 
     [Test]
-    public async Task Write_OfASelectedScopeWithNoPin_SaysSo()
+    public async Task Write_OfASelectedScopeWithNoDeclaration_SaysSo()
     {
         var output = Render(new DependencyInventory(), [DependencyScope.Tools]);
         await Assert.That(output).Contains("nothing pinned");
@@ -78,33 +78,33 @@ internal sealed class DependencyReportRendererTests
     // The packages scope has group sections of its own, and says it too when it has neither a group nor a
     // pin outside one.
     [Test]
-    public async Task Write_OfThePackagesScopeWithNoPin_SaysSo()
+    public async Task Write_OfThePackagesScopeWithNoDeclaration_SaysSo()
     {
         var output = Render(new DependencyInventory(), [DependencyScope.Packages]);
         await Assert.That(output).Contains("nothing pinned");
     }
 
     [Test]
-    public async Task Write_WithNoNetSdkPin_SaysSo()
+    public async Task Write_WithNoNetSdkBaseline_SaysSo()
     {
         var output = Render(new DependencyInventory(), [DependencyScope.NetSdk]);
         await Assert.That(output).Contains("pins no .NET SDK version");
     }
 
     [Test]
-    [Arguments("[13.0.4]", PinManagement.BracketExactVersion, "exact version match")]
-    [Arguments("[1.0,2.0)", PinManagement.VersionRange, "version range")]
-    [Arguments("1.*", PinManagement.FloatingVersion, "floating version")]
-    [Arguments("latest", PinManagement.UnreadableVersion, "not a version")]
-    [Arguments("13.0.4", PinManagement.VersionOverride, "VersionOverride")]
-    [Arguments("13.0.4", PinManagement.IndirectVersion, "not a literal")]
-    [Arguments("13.0.4", PinManagement.UnknownOrigin, "unknown origin")]
-    public async Task Write_OfAnUnmanagedPin_StatesTheReasonInPlaceOfThePolicy(
+    [Arguments("[13.0.4]", VersionManagement.BracketExactVersion, "exact version match")]
+    [Arguments("[1.0,2.0)", VersionManagement.VersionRange, "version range")]
+    [Arguments("1.*", VersionManagement.FloatingVersion, "floating version")]
+    [Arguments("latest", VersionManagement.UnreadableVersion, "not a version")]
+    [Arguments("13.0.4", VersionManagement.VersionOverride, "VersionOverride")]
+    [Arguments("13.0.4", VersionManagement.IndirectVersion, "not a literal")]
+    [Arguments("13.0.4", VersionManagement.UnknownOrigin, "unknown origin")]
+    public async Task Write_OfAnUnmanagedVersion_StatesTheReasonInPlaceOfThePolicy(
         string versionText,
-        PinManagement management,
+        VersionManagement management,
         string reason)
     {
-        var pin = DependencyPin.Create(DependencyScope.Packages, "Newtonsoft.Json", versionText, "Directory.Packages.props") with {
+        var pin = VersionDeclaration.Create(DependencyScope.Packages, "Newtonsoft.Json", versionText, "Directory.Packages.props") with {
             Management = management,
         };
 
@@ -115,10 +115,10 @@ internal sealed class DependencyReportRendererTests
     }
 
     [Test]
-    public async Task Write_OfAnUnmanagedNetSdkPin_StatesTheReasonAlone()
+    public async Task Write_OfAnUnmanagedNetSdkBaseline_StatesTheReasonAlone()
     {
         // The setting disagrees with the default policy, and the report still says nothing of it.
-        var inventory = new DependencyInventory { NetSdk = NetSdkPin.Create("[10.0.100]", allowPrerelease: true) };
+        var inventory = new DependencyInventory { NetSdk = NetSdkBaseline.Create("[10.0.100]", allowPrerelease: true) };
         var lines = Lines(Render(inventory, [DependencyScope.NetSdk]));
         var index = Array.IndexOf(lines, "        (the .NET SDK) [10.0.100] (unmanaged: exact version match)");
         await Assert.That(index).IsGreaterThanOrEqualTo(0);
@@ -129,23 +129,23 @@ internal sealed class DependencyReportRendererTests
     [Test]
     public async Task Write_OfAPrereleaseUnderAStableOnlyPolicy_SaysSo()
     {
-        var pin = DependencyPin.Create(DependencyScope.Packages, "Serilog", "5.0.0-preview.1", "Directory.Packages.props");
+        var pin = VersionDeclaration.Create(DependencyScope.Packages, "Serilog", "5.0.0-preview.1", "Directory.Packages.props");
         var output = Render(new DependencyInventory { Packages = [pin] }, [DependencyScope.Packages]);
-        await Assert.That(Lines(output)).Contains($"          {PinNotes.PrereleaseNotAllowed}");
+        await Assert.That(Lines(output)).Contains($"          {VersionNotes.PrereleaseNotAllowed}");
     }
 
     [Test]
     public async Task Write_WhenAllowPrereleaseDisagreesWithThePolicy_SaysSo()
     {
-        var inventory = new DependencyInventory { NetSdk = NetSdkPin.Create("10.0.100", allowPrerelease: true) };
+        var inventory = new DependencyInventory { NetSdk = NetSdkBaseline.Create("10.0.100", allowPrerelease: true) };
         var output = Render(inventory, [DependencyScope.NetSdk]);
-        await Assert.That(Lines(output)).Contains($"          {PinNotes.AllowPrereleaseMismatch}");
+        await Assert.That(Lines(output)).Contains($"          {VersionNotes.AllowPrereleaseMismatch}");
     }
 
     [Test]
-    public async Task Write_StatesAGroupsPinsUnderItsCaption()
+    public async Task Write_StatesAGroupsDeclarationsUnderItsCaption()
     {
-        var pin = DependencyPin.Create(DependencyScope.Packages, "StyleCop.Analyzers", "1.2.0", "src/Sdk/PackageVersions.props") with {
+        var pin = VersionDeclaration.Create(DependencyScope.Packages, "StyleCop.Analyzers", "1.2.0", "src/Sdk/PackageVersions.props") with {
             GroupCaption = "SDK package injections",
         };
         var output = Render(new DependencyInventory { Packages = [pin] }, [DependencyScope.Packages]);
@@ -180,8 +180,8 @@ internal sealed class DependencyReportRendererTests
     public async Task WritePrune_StatesEveryOrphanUnderItsFile()
     {
         var orphans = new[] {
-            DependencyPin.Create(DependencyScope.Packages, "Serilog", "3.0.0", "Directory.Packages.props"),
-            DependencyPin.Create(DependencyScope.Packages, "Newtonsoft.Json", "13.0.3", "Directory.Packages.props"),
+            VersionDeclaration.Create(DependencyScope.Packages, "Serilog", "3.0.0", "Directory.Packages.props"),
+            VersionDeclaration.Create(DependencyScope.Packages, "Newtonsoft.Json", "13.0.3", "Directory.Packages.props"),
         };
 
         var lines = Lines(RenderPrune(orphans, removed: true));
@@ -196,7 +196,7 @@ internal sealed class DependencyReportRendererTests
     [Test]
     public async Task WritePrune_OfACheckRun_SaysWhatWouldGo()
     {
-        var orphan = DependencyPin.Create(DependencyScope.Packages, "Serilog", "3.0.0", "Directory.Packages.props");
+        var orphan = VersionDeclaration.Create(DependencyScope.Packages, "Serilog", "3.0.0", "Directory.Packages.props");
         var output = RenderPrune([orphan], removed: false);
         await Assert.That(output).Contains("Serilog 3.0.0 -> to remove");
         await Assert.That(output).Contains("1 pin would be removed.");
@@ -208,7 +208,7 @@ internal sealed class DependencyReportRendererTests
 
     private static string[] Lines(string output) => output.ReplaceLineEndings("\n").Split('\n');
 
-    private static string RenderPrune(IReadOnlyList<DependencyPin> orphans, bool removed)
+    private static string RenderPrune(IReadOnlyList<VersionDeclaration> orphans, bool removed)
     {
         using var console = new TestConsole();
         _ = console.Width(200);

@@ -36,10 +36,10 @@ internal sealed class ToolPinUpdater(IProcessRunner processRunner, IHomeDirector
     /// <returns>A task representing the ongoing operation.</returns>
     /// <exception cref="BuildFailedException">A tool update failed. Nothing after it runs, the remaining
     /// tools included.</exception>
-    public async Task UpdateAsync(IReadOnlyList<PinResolution> pins, CancellationToken cancellationToken = default)
+    public async Task UpdateAsync(IReadOnlyList<VersionResolution> pins, CancellationToken cancellationToken = default)
     {
         Guard.IsNotNull(pins);
-        foreach (var pin in PinWriting.Moving(pins))
+        foreach (var pin in DeclarationWriting.Moving(pins))
         {
             var version = pin.Target.ToNormalizedString();
             reporter.Info($"Updating tool {pin.Pin.Id} to {version}...");
@@ -56,7 +56,7 @@ internal sealed class ToolPinUpdater(IProcessRunner processRunner, IHomeDirector
     private static bool IsDowngrade(PinMove pin)
         => pin.Pin.Version is { } current && VersionComparer.VersionRelease.Compare(pin.Target, current) < 0;
 
-    private static string[] ArgumentsFor(DependencyPin pin, string version, bool isDowngrade)
+    private static string[] ArgumentsFor(VersionDeclaration pin, string version, bool isDowngrade)
         => isDowngrade
             ? ["tool", "update", pin.Id, "--local", "--version", version, "--allow-downgrade", "--tool-manifest", pin.DeclaringFile]
             : ["tool", "update", pin.Id, "--local", "--version", version, "--tool-manifest", pin.DeclaringFile];

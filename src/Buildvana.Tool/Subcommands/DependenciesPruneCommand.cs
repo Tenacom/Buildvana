@@ -34,7 +34,7 @@ internal sealed class DependenciesPruneCommand(
     BuildvanaConfig config,
     DependencyDiscovery discovery,
     OrphanDetector detector,
-    PackagePinWriter writer,
+    PackageDeclarationWriter writer,
     OverrideLifecycle overrides,
     EffectivePolicyResolver policies,
     PostUpdateHookArgsFactory hookArgsFactory,

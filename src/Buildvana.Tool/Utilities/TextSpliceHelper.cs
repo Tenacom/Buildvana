@@ -9,7 +9,7 @@ using Buildvana.Core.IO;
 namespace Buildvana.Tool.Utilities;
 
 /// <summary>
-/// File plumbing shared by the splice-editing components (<see cref="MsBuildPinEditor"/> and
+/// File plumbing shared by the splice-editing components (<see cref="MsBuildPackageItemEditor"/> and
 /// <see cref="AppDirectiveEditor"/>): reads a file remembering its encoding, and applies
 /// <see cref="TextEdit"/>s to a text without touching anything outside the edited ranges.
 /// </summary>
