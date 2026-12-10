@@ -97,7 +97,7 @@ internal sealed class PackageDeclarationWriter(IHomeDirectoryProvider home, IRep
                 pin => DeclarationWriting.Names(keys, pin.ItemType, pin.Id, pin.VersionText));
 
             EnsureEdited(removed, path, "removes");
-            reporter.Detail($"Removed the orphaned pins stated in {file.Key}.");
+            reporter.Detail($"Removed the orphaned versions stated in {file.Key}.");
         }
     }
 

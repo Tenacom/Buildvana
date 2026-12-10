@@ -24,7 +24,7 @@ internal sealed class DependenciesPruneSettings
 {
     /// <summary>Gets a value indicating whether the command line names the .NET SDK scope.</summary>
     [BvOption("--netsdk")]
-    [Description("Manage the .NET SDK version pinned in global.json.")]
+    [Description("Manage the .NET SDK version stated in global.json.")]
     public bool NetSdk { get; init; }
 
     /// <summary>Gets a value indicating whether the command line names the project SDK scope.</summary>
@@ -39,7 +39,7 @@ internal sealed class DependenciesPruneSettings
 
     /// <summary>Gets a value indicating whether the command line names the packages scope.</summary>
     [BvOption("--packages")]
-    [Description("Manage the NuGet package pins.")]
+    [Description("Manage the NuGet packages.")]
     public bool Packages { get; init; }
 
     /// <summary>Gets a value indicating whether the command line leaves out the .NET SDK scope.</summary>
@@ -59,12 +59,12 @@ internal sealed class DependenciesPruneSettings
 
     /// <summary>Gets a value indicating whether the command line leaves out the packages scope.</summary>
     [BvOption("--no-packages")]
-    [Description("Leave the NuGet package pins alone.")]
+    [Description("Leave the NuGet packages alone.")]
     public bool NoPackages { get; init; }
 
     /// <summary>Gets a value indicating whether the run reports what it would do and changes nothing.</summary>
     [BvOption("--check")]
-    [Description("Report the orphaned pins, remove none, and exit 1 when there is at least one.")]
+    [Description("Report the orphaned versions, remove none, and exit 1 when there is at least one.")]
     public bool Check { get; init; }
 
     /// <summary>Gets the scopes the command line names to manage, in scope order.</summary>

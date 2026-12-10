@@ -168,7 +168,7 @@ public sealed class BuildvanaJsonConfigProvider
                 duplicate.Column));
         }
 
-        throw new BuildFailedException($"Invalid configuration file {path}", diagnostics);
+        throw new BuildFailedException($"Invalid {path}", diagnostics);
     }
 
     private static JsonNode? Parse(byte[] json, string path)
@@ -233,7 +233,7 @@ public sealed class BuildvanaJsonConfigProvider
                 error.Column));
         }
 
-        throw new BuildFailedException($"Invalid configuration file {path}", diagnostics);
+        throw new BuildFailedException($"Invalid {path}", diagnostics);
     }
 
     private static string CodeFor(JsonSchemaErrorKind kind)

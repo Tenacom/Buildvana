@@ -94,7 +94,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
             console.MarkupLineInterpolated($"    {file.Key}");
             foreach (var entry in file)
             {
-                var version = entry.Version ?? "at the version the repository pins";
+                var version = entry.Version ?? "at the version stated elsewhere in the repository";
                 WriteDeclarationLine(NoMarker, $"{entry.PackageId} {version}", string.Empty);
             }
         }
@@ -148,10 +148,10 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     public void WritePrune(IReadOnlyList<VersionDeclaration> orphans, bool removed)
     {
         Guard.IsNotNull(orphans);
-        WriteHeading("Orphaned NuGet package pins");
+        WriteHeading("Orphaned NuGet package versions");
         if (orphans.Count == 0)
         {
-            console.MarkupLine("    none: something references every pin");
+            console.MarkupLine("    none: something references every package");
             return;
         }
 
@@ -164,7 +164,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
             }
         }
 
-        console.MarkupLineInterpolated($"    {Pins(orphans.Count)} {(removed ? "removed" : "would be removed")}.");
+        console.MarkupLineInterpolated($"    {Versions(orphans.Count)} {(removed ? "removed" : "would be removed")}.");
     }
 
     private static string UpdateMarkerOf(VersionResolution resolution)
@@ -242,12 +242,19 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
             _ => $"{count} pins",
         };
 
+    private static string Versions(int count)
+        => count switch {
+            0 => "No version",
+            1 => "1 version",
+            _ => $"{count} versions",
+        };
+
     private void WriteNetSdk(NetSdkBaseline? pin)
     {
         WriteHeading(".NET SDK", DependencyScope.NetSdk);
         if (pin is null)
         {
-            console.MarkupLineInterpolated($"    {GlobalJsonDeclarationReader.RelativePath} pins no .NET SDK version");
+            console.MarkupLineInterpolated($"    {GlobalJsonDeclarationReader.RelativePath} states no .NET SDK version");
             return;
         }
 
@@ -276,7 +283,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         var groups = pins.Where(static pin => pin.GroupCaption is not null).GroupBy(static pin => pin.GroupCaption).ToArray();
         WriteHeading("NuGet packages", DependencyScope.Packages);
 
-        // "nothing pinned" is said of the scope, not of one heading: with a group's pins listed below, the
+        // "no version stated" is said of the scope, not of one heading: with a group's pins listed below, the
         // scope has pins, and the heading of what belongs to no group says nothing at all.
         if (ungrouped.Length > 0 || groups.Length == 0)
         {
@@ -294,7 +301,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     {
         if (pins.Count == 0)
         {
-            console.MarkupLine("    nothing pinned");
+            console.MarkupLine("    no version stated");
             return;
         }
 
@@ -327,7 +334,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         WriteHeading(".NET SDK", DependencyScope.NetSdk);
         if (resolution is null)
         {
-            console.MarkupLineInterpolated($"    {GlobalJsonDeclarationReader.RelativePath} pins no .NET SDK version");
+            console.MarkupLineInterpolated($"    {GlobalJsonDeclarationReader.RelativePath} states no .NET SDK version");
             return;
         }
 
@@ -382,7 +389,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     {
         if (pins.Count == 0)
         {
-            console.MarkupLine("    nothing pinned");
+            console.MarkupLine("    no version stated");
             return;
         }
 

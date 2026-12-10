@@ -69,11 +69,11 @@ public sealed class VersionCalculator
         var tag = settings.PrereleaseTag;
         BuildFailedException.ThrowIf(
             string.IsNullOrEmpty(tag),
-            $"{VersionFile.FileName} specifies a prerelease version, but versioning.prereleaseTag is not set in the configuration file.");
+            $"{VersionFile.FileName} specifies a prerelease version, but versioning.prereleaseTag is not set in buildvana.jsonc.");
         var isValid = SemanticVersion.TryParse(FormattableString.Invariant($"0.0.0-{tag}"), out _);
         BuildFailedException.ThrowIfNot(
             isValid,
-            $"'{tag}' (versioning.prereleaseTag in the configuration file) is not a valid prerelease tag.");
+            $"'{tag}' (versioning.prereleaseTag in buildvana.jsonc) is not a valid prerelease tag.");
         return tag;
     }
 }

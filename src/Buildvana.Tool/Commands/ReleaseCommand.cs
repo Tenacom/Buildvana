@@ -89,7 +89,7 @@ internal sealed class ReleaseCommand(
         var identity = ReleaseCommitterIdentity.Resolve(config.Git, platform, git.CommitterIdentity)?.Identity
             ?? throw new BuildFailedException(
                 "Cannot determine a committer identity for release commits. "
-                + "Set git.identity in the configuration file, or configure git config user.name/user.email.");
+                + "Set git.identity in buildvana.jsonc, or configure git config user.name/user.email.");
         git.CommitterIdentity = identity;
         reporter.Notice($"Using committer identity: {identity.Name} <{identity.Email}>");
 

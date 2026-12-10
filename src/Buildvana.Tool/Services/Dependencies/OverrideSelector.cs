@@ -68,12 +68,12 @@ internal static class OverrideSelector
         if (VersionComparer.VersionRelease.Compare(pin, request.ResolvedVersion) < 0)
         {
             return Blocked(
-                $"the repository pins it at {pin.ToNormalizedString()}, below the {request.ResolvedVersion.ToNormalizedString()} "
+                $"the repository states {pin.ToNormalizedString()} for it, below the {request.ResolvedVersion.ToNormalizedString()} "
                 + "this project resolves, and a promotion would downgrade the project");
         }
 
         return IsCovered(advisories, pin)
-            ? Blocked($"the repository pins it at {pin.ToNormalizedString()}, which an advisory covers")
+            ? Blocked($"the repository states {pin.ToNormalizedString()} for it, which an advisory covers")
             : new OverrideDecision(OverrideOutcome.Promote, null, null);
     }
 

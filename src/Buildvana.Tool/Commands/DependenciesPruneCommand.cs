@@ -28,7 +28,7 @@ namespace Buildvana.Tool.Commands;
     "dependencies prune | deps prune",
     settingsType: typeof(DependenciesPruneSettings),
     usesSdk: true)]
-[Description("Remove the NuGet package pins nothing references any more.")]
+[Description("Remove the NuGet package versions nothing references any more.")]
 internal sealed class DependenciesPruneCommand(
     DependenciesPruneSettings settings,
     BuildvanaConfig config,
@@ -47,7 +47,7 @@ internal sealed class DependenciesPruneCommand(
         var scopes = DependencyScopeSelection.Resolve(settings.Included, settings.Excluded, config.Dependencies, reporter);
         if (!scopes.Contains(DependencyScope.Packages))
         {
-            reporter.Info("Only the packages scope can hold an orphaned pin, and this run leaves it out.");
+            reporter.Info("Only the packages scope can hold an orphaned version, and this run leaves it out.");
             return 0;
         }
 

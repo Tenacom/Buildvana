@@ -369,7 +369,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
         return (isPrerelease ? feeds.Prerelease : feeds.Release)
             ?? throw new BuildFailedException(
                 "No NuGet feed is configured. "
-                + "Set 'nuget.feeds.release' (and optionally 'nuget.feeds.prerelease') in the configuration file.");
+                + "Set 'nuget.feeds.release' (and optionally 'nuget.feeds.prerelease') in buildvana.jsonc.");
     }
 
     /// <summary>

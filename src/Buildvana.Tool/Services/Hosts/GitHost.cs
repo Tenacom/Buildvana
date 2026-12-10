@@ -113,7 +113,7 @@ internal abstract class GitHost
         var url = repository.Url;
         BuildFailedException.ThrowIf(
             string.IsNullOrEmpty(url),
-            "The configuration file states no repository.url: set it to the URL of the repository the releases go to.");
+            "buildvana.jsonc states no repository.url: set it to the URL of the repository the releases go to.");
         BuildFailedException.ThrowIfNot(GitUrlInfo.TryCreate(url, out var result), $"repository.url '{url}' is not a Git URL.");
         return result;
     }

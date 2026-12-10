@@ -26,7 +26,7 @@ internal sealed class SolutionPackageItemReader(SolutionTargetRunner runner, IRe
         Name: "BV_DumpPackageItems",
         OutputDirectory: CommonPaths.PackageItemDump,
         OutputDirectoryProperty: "BV_PackageItemDumpDirectory",
-        ContentDescription: "package pins",
+        ContentDescription: "package item dump",
         TypeInfo: PackageItemDumpJsonContext.Default.PackageItemDump);
 
     private static readonly Dictionary<string, string> Properties = new() {
@@ -51,7 +51,7 @@ internal sealed class SolutionPackageItemReader(SolutionTargetRunner runner, IRe
             return [];
         }
 
-        reporter.Info("Reading the solution's package pins...");
+        reporter.Info("Reading the solution's package versions...");
         var dumps = await runner.RunAsync(Target, solution, Properties, cancellationToken).ConfigureAwait(false);
 
         // A project whose SDK does not define the dump target is skipped rather than fatal, which is what
@@ -61,8 +61,8 @@ internal sealed class SolutionPackageItemReader(SolutionTargetRunner runner, IRe
         if (dumps.Count == 0)
         {
             reporter.Warning(
-                "No project of the solution answered the package pin dump, so no package pins were read. "
-                + "The Buildvana SDK the repository pins may predate it.");
+                "No project of the solution answered the package item dump, so no package versions were read. "
+                + "The version stated in global.json for Buildvana SDK may predate the dump.");
         }
 
         return dumps;

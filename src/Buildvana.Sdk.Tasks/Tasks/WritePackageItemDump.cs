@@ -72,7 +72,7 @@ public sealed class WritePackageItemDump : BuildvanaSdkTask
 
         var path = Path.Combine(OutputDirectory, GetFileName(ProjectFullPath, TargetFramework));
         Write(path, JsonSerializer.Serialize(dump, PackageItemDumpJsonContext.Default.PackageItemDump));
-        Reporter.Detail($"Package pins of {ProjectFullPath} written to {path}.");
+        Reporter.Detail($"Package items of {ProjectFullPath} written to {path}.");
         return Undefined.Value;
     }
 
