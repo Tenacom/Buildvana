@@ -6,17 +6,12 @@ using System.Collections.Generic;
 namespace Buildvana.Tool.Services.SelfUpdate;
 
 /// <summary>
-/// Represents the report of an update that <see cref="SelfVersionService.UpdateRepositoryAsync"/> made, as the
-/// lines that <c>bv self-update</c> prints.
+/// Represents the report of <c>bv self-update</c>, as lines of text.
 /// </summary>
-/// <remarks>
-/// <para>Each line says what happened to one Buildvana version, or to the schema reference.</para>
-/// </remarks>
 /// <param name="ToolManifestLine">The line about the bv entry of the tool manifest.</param>
-/// <param name="GlobalJsonLine">The line about the Buildvana SDK version of <c>global.json</c>.</param>
-/// <param name="OtherFileLines">One line per Buildvana version that an MSBuild file or a file-based app states.
-/// The list includes the versions that the update did not change, so that the user can check that the update
-/// found every version. The list is empty when no such file states a Buildvana version.</param>
+/// <param name="GlobalJsonLine">The line about the Buildvana SDK entry of <c>global.json</c>.</param>
+/// <param name="OtherFileLines">One line per Buildvana version stated in an MSBuild file, a file of an
+/// additional package group, or a file-based app. A version left unchanged has a line too.</param>
 /// <param name="ConfigFileLine">The line about the schema reference of <c>buildvana.jsonc</c>, or
 /// <see langword="null"/> when the repository has no <c>buildvana.jsonc</c>.</param>
 internal sealed record SelfUpdateReport(

@@ -6,13 +6,11 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.SelfUpdate;
 
 /// <summary>
-/// Represents what an invocation of <c>bv self-update</c> asks for: how to choose the target version, and whether
-/// the update may lower a version.
+/// Represents what an invocation of <c>bv self-update</c> asks for.
 /// </summary>
 /// <remarks>
-/// <para><see cref="To"/>, <see cref="Preview"/>, and <see cref="Repair"/> each choose the target version in
-/// another way, so at most one of them is set. When none of them is set, the request asks for the default
-/// target version.</para>
+/// <para>Set at most one of <see cref="To"/>, <see cref="Preview"/>, and <see cref="Repair"/>. When none of
+/// them is set, the request asks for the default target version.</para>
 /// </remarks>
 internal sealed record SelfUpdateRequest
 {
@@ -20,13 +18,12 @@ internal sealed record SelfUpdateRequest
     public static SelfUpdateRequest Default { get; } = new();
 
     /// <summary>
-    /// Gets the target version that the invocation gives with <c>--to</c>, or <see langword="null"/> when it
-    /// gives none.
+    /// Gets the target version given with <c>--to</c>, or <see langword="null"/> when <c>--to</c> is not given.
     /// </summary>
     public NuGetVersion? To { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the target version is the latest version that the package sources list,
+    /// Gets a value indicating whether the target version is the latest version on the package sources,
     /// prereleases included.
     /// </summary>
     public bool Preview { get; init; }

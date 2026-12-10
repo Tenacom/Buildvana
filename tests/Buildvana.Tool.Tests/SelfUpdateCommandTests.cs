@@ -149,8 +149,8 @@ internal sealed class SelfUpdateCommandTests
         await Assert.That(runner.Runs.Count).IsEqualTo(0);
     }
 
-    // The report belongs to the run that updated the files: a handed-off run prints nothing of its own, and
-    // the exit code is the child's.
+    // The handed-off run prints its own report, so this run prints nothing. The command returns the exit code
+    // of the handed-off run.
     [Test]
     public async Task ExecuteAsync_WhenHandedOff_PrintsNothing_AndReturnsTheChildExitCode()
     {

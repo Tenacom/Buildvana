@@ -9,17 +9,18 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Utilities;
 
 /// <summary>
-/// Finds the files a repository owns: the ones a command that reads or rewrites the repository's own text
-/// must see, and none of the debris a build leaves behind.
+/// Finds the files of a repository, for the commands that read or rewrite them.
 /// </summary>
 /// <remarks>
-/// <para>A subdirectory that holds a home marker is a nested home directory, such as a sample repository or a
-/// Git submodule. Its files belong to that home directory, so the finder leaves them out.</para>
+/// <para>The finder leaves out the files ignored by Git, and the build and dependency directories, such as
+/// <c>bin</c> and <c>node_modules</c>. It also leaves out each subdirectory that holds a home marker, such as a
+/// Git submodule.</para>
 /// </remarks>
 internal static class RepositoryFiles
 {
-    // Exclusions on top of what .gitignore files dictate: bv's own outputs, anchored at the home directory,
-    // plus the conventional build and dependency directories at any depth. The finder skips `.git` on its own.
+    // The finder applies these patterns on top of the .gitignore files. The first two are the outputs of bv, at
+    // the home directory alone. The others are build and dependency directories, at any depth. The finder skips
+    // `.git` by itself.
     private static readonly string[] ExclusionPatterns = [
         "/" + CommonPaths.AllArtifacts + "/",
         "/" + CommonPaths.Scratch + "/",
@@ -29,7 +30,7 @@ internal static class RepositoryFiles
     ];
 
     /// <summary>
-    /// Creates a finder over the repository's own files.
+    /// Creates a finder of the files of a repository.
     /// </summary>
     /// <param name="home">The provider of the home directory to walk.</param>
     /// <returns>The finder.</returns>

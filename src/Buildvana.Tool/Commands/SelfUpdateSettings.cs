@@ -11,51 +11,52 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Commands;
 
 /// <summary>
-/// Options for the <c>self-update</c> command, parsed from the command's option tokens by <see cref="Parse"/>.
-/// Decorated with <see cref="BvOptionAttribute"/>/<see cref="DescriptionAttribute"/> for the help renderer.
+/// Represents the options of <c>bv self-update</c>.
 /// </summary>
 internal sealed class SelfUpdateSettings
 {
     /// <summary>
-    /// Gets a value indicating whether the update may lower a Buildvana version that is newer than the target
-    /// version.
+    /// Gets a value indicating whether the update may lower a Buildvana version that is above the target version.
     /// </summary>
     [BvOption("--force")]
     [Description("Update the repository's Buildvana versions even when they are newer than the target version (downgrade).")]
     public bool Force { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the target is the latest version the package sources list, prereleases
-    /// included.
+    /// Gets a value indicating whether the target version is the latest version on the package sources,
+    /// prereleases included.
     /// </summary>
     [BvOption("--preview")]
     [Description("Update to the latest version on the package sources, prereleases included.")]
     public bool Preview { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the target version is the version of the local bv, with no package source
-    /// asked.
+    /// Gets a value indicating whether the target version is the version of the local bv.
     /// </summary>
     [BvOption("--repair")]
     [Description("Update the repository to the bv version that the tool manifest states, without asking the package sources.")]
     public bool Repair { get; init; }
 
     /// <summary>
-    /// Gets the target version as the command line gives it, or <see langword="null"/> when the command line names
-    /// none.
+    /// Gets the text of the <c>--to</c> option, or <see langword="null"/> when the option is not given.
     /// </summary>
     [BvOption("--to <VERSION>")]
     [Description("Update the repository to this version, without asking the package sources.")]
     public string? To { get; init; }
 
     /// <summary>
-    /// Parses the command's option tokens into a <see cref="SelfUpdateSettings"/>. Unknown options have already
-    /// been rejected by <c>CommandArgumentValidator</c>, so every option token is one the command declares.
+    /// Parses the option tokens of <c>bv self-update</c>.
     /// </summary>
-    /// <param name="options">The option tokens for the <c>self-update</c> command (from <c>CommandParameters.Options</c>).</param>
-    /// <returns>The parsed settings.</returns>
-    /// <exception cref="BuildFailedException">More than one of <c>--preview</c>, <c>--repair</c>, and <c>--to</c>
-    /// was given.</exception>
+    /// <remarks>
+    /// <para>The method ignores a token that names no option of the command.</para>
+    /// </remarks>
+    /// <param name="options">The option tokens of the command.</param>
+    /// <returns>The options.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para><c>--to</c> has no value, or has a blank value.</para>
+    /// <para>- or -</para>
+    /// <para>More than one of <c>--preview</c>, <c>--repair</c>, and <c>--to</c> is given.</para>
+    /// </exception>
     public static SelfUpdateSettings Parse(IReadOnlyList<string> options)
     {
         Guard.IsNotNull(options);
@@ -72,11 +73,10 @@ internal sealed class SelfUpdateSettings
     }
 
     /// <summary>
-    /// Parses <see cref="To"/> into a <see cref="NuGetVersion"/>; <see langword="null"/> when the option was
-    /// not given.
+    /// Parses the text of the <c>--to</c> option as a version.
     /// </summary>
-    /// <returns>The parsed version, or <see langword="null"/>.</returns>
-    /// <exception cref="BuildFailedException">The value of <see cref="To"/> is not a valid version.</exception>
+    /// <returns>The version, or <see langword="null"/> when the option is not given.</returns>
+    /// <exception cref="BuildFailedException">The text of <c>--to</c> is not a valid version.</exception>
     public NuGetVersion? ResolveTo()
     {
         if (To is null)
@@ -91,7 +91,6 @@ internal sealed class SelfUpdateSettings
                 $"Invalid value '{To}' for --to. Expected a version, e.g. 2.1.0 or 2.1.0-preview.");
     }
 
-    // Each of the three names the target version, and no two answers agree.
     private static void Validate(SelfUpdateSettings settings)
     {
         var given = new List<string>(3);

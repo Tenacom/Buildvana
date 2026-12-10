@@ -47,8 +47,8 @@ internal sealed class BuildvanaVersionUpdaterTests
 
         var versions = updater.FindVersions();
 
-        // Walk order: depth-first, each directory's entries ordinally sorted. The versionless directive and
-        // the non-family ids contribute nothing.
+        // The walk goes depth first, and sorts the entries of each directory by ordinal. The directive without a
+        // version and the packages outside the Buildvana family give no Buildvana version.
         var rendered = versions.Select(static p => $"{p.RelativePath}|{p.Id}|{p.VersionText}|{p.Version?.ToNormalizedString()}");
         await Assert.That(rendered).IsEquivalentTo([
             ".buildvana/hooks/hook.cs|Buildvana.Sdk|2.1.40-preview|2.1.40-preview",
@@ -189,7 +189,7 @@ internal sealed class BuildvanaVersionUpdaterTests
         ]);
     }
 
-    // The version literal in the app's own code is the acid test: only directive versions may change.
+    // The code of the app holds a version literal. The update changes the versions of the directives alone.
     [Test]
     public async Task UpdateVersions_RewritesDirectiveVersionsOnly()
     {
@@ -223,8 +223,8 @@ internal sealed class BuildvanaVersionUpdaterTests
         ]);
     }
 
-    // Only .cs files within the file-based-app scope are read: a directive-bearing file elsewhere is out of
-    // scope by the user's own statement, and reading every .cs file would scale discovery with the source tree.
+    // The updater reads a .cs file only when the file is in the scope of the file-based apps. A file outside
+    // the scope is no file-based app, whatever directives it holds.
     [Test]
     public async Task FindVersions_ReadsOnlyCSharpFilesWithinScope()
     {
@@ -244,7 +244,7 @@ internal sealed class BuildvanaVersionUpdaterTests
         await Assert.That(versions[0].RelativePath).IsEqualTo(".buildvana/hooks/hook.cs");
     }
 
-    // The resolved configuration states the scope; a pattern it adds brings the matching files in.
+    // A pattern of FileBasedApps adds the files it selects to the scope.
     [Test]
     public async Task FindVersions_WithConfiguredPatterns_ExtendsTheScope()
     {
@@ -265,9 +265,9 @@ internal sealed class BuildvanaVersionUpdaterTests
         await Assert.That(versions[0].RelativePath).IsEqualTo("tools/tool.cs");
     }
 
-    // The factory emits the built-in patterns after the configured ones, and in gitignore syntax the last
-    // matching pattern wins — so a configured negation of the hooks scope is inert. The factory composes
-    // the scope here, so the test covers the whole path from stated configuration to discovery.
+    // BuildvanaConfigFactory puts the built-in patterns after the patterns of buildvana.jsonc. In gitignore
+    // syntax, the last matching pattern wins, so a negation of the hooks directory has no effect. The test
+    // builds the configuration through the factory, so that it covers the order of the patterns.
     [Test]
     public async Task FindVersions_WithConfiguredNegationOfHooksScope_StillReadsHooks()
     {
@@ -287,8 +287,8 @@ internal sealed class BuildvanaVersionUpdaterTests
         await Assert.That(versions[0].RelativePath).IsEqualTo(".buildvana/hooks/hook.cs");
     }
 
-    // Self-update is the tool that repairs a half-updated repository, so a configuration file this bv
-    // cannot read degrades the scope to the built-in default with a warning instead of killing the update.
+    // bv self-update repairs a half-updated repository, so it must run where this bv cannot read
+    // buildvana.jsonc. The updater then warns, and searches the hooks directory alone.
     [Test]
     public async Task FindVersions_WhenConfigurationUnreadable_FallsBackToHooksScopeAndWarns()
     {
@@ -341,7 +341,7 @@ internal sealed class BuildvanaVersionUpdaterTests
             ["Buildvana.Runtime: 2.1.40-preview -> 2.1.41-preview (PackageVersions.props)"]);
     }
 
-    // Without the group, the same file declares nothing self-update knows how to read.
+    // Without the group, the updater does not read the items with that name.
     [Test]
     public async Task FindVersions_WithoutTheGroup_DoesNotSeeAConfiguredItemName()
     {
@@ -360,8 +360,8 @@ internal sealed class BuildvanaVersionUpdaterTests
         await Assert.That(versions.Count).IsEqualTo(0);
     }
 
-    // MSBuild compares item names case-insensitively, so a group naming a built-in type adds nothing, and
-    // the built-in types are not scanned twice.
+    // MSBuild compares item names without regard to case. A group whose item name is a built-in type therefore
+    // adds nothing, and the updater reads each item once.
     [Test]
     public async Task FindVersions_WithAGroupNamingABuiltInItemType_ReportsEachVersionOnce()
     {

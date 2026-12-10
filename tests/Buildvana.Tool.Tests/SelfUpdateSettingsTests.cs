@@ -79,8 +79,8 @@ internal sealed class SelfUpdateSettingsTests
         await Assert.That(settings.Repair).IsTrue();
     }
 
-    // --force says whether a downgrade is allowed, not where the repository goes, so it goes with every
-    // option that names the target.
+    // --force allows a downgrade, and names no target version. It therefore goes with each option that names
+    // the target version.
     [Test]
     [Arguments("--preview")]
     [Arguments("--repair")]

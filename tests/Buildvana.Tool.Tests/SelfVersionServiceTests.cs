@@ -93,7 +93,7 @@ internal sealed class SelfVersionServiceTests
             .WithMessageContaining("not-a-version", StringComparison.Ordinal);
     }
 
-    // No file changes, but the dotnet CLI still runs. A local bv at the target version proves neither that the
+    // No file changes, but the .NET CLI still runs. A local bv at the target version proves neither that the
     // version is obtainable nor that it is downloaded. The tool update step proves both.
     [Test]
     [Arguments("2.1.41-preview", "2.1.41-preview")]
@@ -122,8 +122,8 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(report.ConfigFileLine).IsNull();
     }
 
-    // A half-updated repository can have the manifest already at the --to version while the rest lags;
-    // the existence check must still happen before the lagging files are written.
+    // In a half-updated repository, the tool manifest may hold the --to version while other files do not. The
+    // .NET CLI must still check that the version exists, before the update writes those files.
     [Test]
     public async Task UpdateRepository_WithToVersionMatchingTheManifest_StillRunsToolUpdate()
     {
@@ -164,8 +164,8 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.40-preview -> 2.1.41-preview (tool manifest)");
     }
 
-    // With no manifest at all, one is created in the home directory before the install. Left to the dotnet
-    // CLI, `dotnet tool install` picks the directory by its own markers, which can be an ancestor.
+    // Without a tool manifest, the update creates one in the home directory before the install.
+    // `dotnet tool install` alone picks the directory by its own markers, and may pick a parent directory.
     [Test]
     public async Task UpdateRepository_WithoutManifest_CreatesItThenRunsDotnetToolInstall()
     {
@@ -195,8 +195,8 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.41-preview (tool manifest, added)");
     }
 
-    // A template that writes the manifest elsewhere would make the install fail on the --tool-manifest path and
-    // leave a file bv refuses: the check after the run says so in one message, before the install.
+    // A template may write the tool manifest elsewhere. The install would then fail on the --tool-manifest
+    // path, and leave a file that bv rejects. The check after the template runs fails first, with one message.
     [Test]
     public async Task UpdateRepository_WhenTemplateCreatesNoManifest_FailsBeforeChangingAnything()
     {
@@ -232,9 +232,8 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.41-preview (tool manifest, added)");
     }
 
-    // The dotnet CLI matches manifest keys case-insensitively (it lowercases them into package IDs), so a
-    // differently-cased bv entry is still an existing entry. The update must go through `dotnet tool update`,
-    // not `dotnet tool install`.
+    // The .NET CLI matches the keys of a tool manifest without regard to case. A bv entry in another case is
+    // therefore an existing entry, and the update goes through `dotnet tool update`.
     [Test]
     public async Task UpdateRepository_WithDifferentlyCasedManifestKey_RunsDotnetToolUpdate()
     {
@@ -347,8 +346,8 @@ internal sealed class SelfVersionServiceTests
             .IsEqualTo("{\n  \"msbuild-sdks\": {\n    \"Buildvana.Sdk\": \"2.1.41-preview\"\n  }\n}\n");
     }
 
-    // A directory named global.json is invisible to File.Exists, so the update takes the create-new-file path
-    // and the write hits a directory — the denied-access failure mode (not an IOException) on every platform.
+    // File.Exists returns false for a directory named global.json, so the update creates a new file. A write
+    // to a directory fails with UnauthorizedAccessException on every platform.
     [Test]
     public async Task UpdateRepository_WithDeniedGlobalJsonWrite_Fails()
     {
@@ -491,8 +490,9 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.42-preview -> 2.1.41-preview (tool manifest)");
     }
 
-    // --allow-downgrade follows the direction of the manifest change, and not --force. A forced update from an
-    // older version of the local bv is a plain upgrade, so the downgrade guard of the dotnet CLI must stay on.
+    // --allow-downgrade follows the direction of the move in the tool manifest, and not --force. A forced update
+    // from an older local bv is an upgrade of the tool manifest, so the downgrade guard of the .NET CLI must
+    // stay on.
     [Test]
     public async Task UpdateRepository_WithForce_AndOlderManifestEntry_UpdatesWithoutAllowDowngrade()
     {
@@ -643,8 +643,8 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(result.Report).IsNull();
     }
 
-    // With no bv entry, the manifest step is an install, and the handed-off run learns that from an empty
-    // BV_SELF_UPDATE_FROM.
+    // Without a bv entry, the update installs bv in the tool manifest. The handed-off run learns that from an
+    // empty BV_SELF_UPDATE_FROM.
     [Test]
     public async Task UpdateRepository_WhenHandingOff_WithoutManifestEntry_PassesAnEmptyFrom()
     {
@@ -680,8 +680,8 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(notices[0]).Contains("Handing off to bv 2.1.45-preview");
     }
 
-    // The handed-off run finds the manifest already at its own version. The line it prints for the manifest
-    // reports the move the handing-off bv made, from the version that bv found.
+    // The handed-off run finds the tool manifest at its own version already. Its line for the tool manifest
+    // reports the move that the other bv made, from the version in BV_SELF_UPDATE_FROM.
     [Test]
     [Arguments("2.1.40-preview", "bv: 2.1.40-preview -> 2.1.41-preview (tool manifest)")]
     [Arguments("", "bv: 2.1.41-preview (tool manifest, added)")]
@@ -812,8 +812,8 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(home.ReadFile("Directory.Packages.props")).IsEqualTo(project);
     }
 
-    // An entry whose version the dotnet CLI cannot parse is beyond any `dotnet tool` verb's reach — update must
-    // fail up front with a message pointing at the file, before touching anything.
+    // No `dotnet tool` command can replace an entry whose version the .NET CLI cannot parse. The update fails
+    // before it changes any file, with a message that names the file.
     [Test]
     [Arguments(
         """{ "version": 1, "isRoot": true, "tools": { "bv": { "version": "not-a-version", "commands": [ "bv" ] } } }""",
@@ -843,8 +843,8 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(home.ReadFile("global.json")).IsEqualTo(before);
     }
 
-    // The .NET SDK before version 10 created the manifest under .config, and the dotnet CLI would still write
-    // the bv entry there. The update must fail before the CLI runs, naming the move.
+    // The .NET SDK before version 10 created the tool manifest under .config. The .NET CLI would still write
+    // the bv entry there, so the update fails before the .NET CLI runs, and names the move.
     [Test]
     public async Task UpdateRepository_WithManifestUnderDotConfig_FailsBeforeChangingAnything()
     {
@@ -899,8 +899,8 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(report.ConfigFileLine).IsEqualTo("buildvana.jsonc: schema reference updated");
     }
 
-    // The rewrite must be byte-preserving outside the version segment; comments are the acid test, since a
-    // parse-and-save cycle would lose them.
+    // The rewrite keeps every byte outside the version segment. A parse and a save would lose the comments of
+    // the file, so the file holds two.
     [Test]
     public async Task UpdateRepository_WithSchemaReference_PreservesCommentsAndFormatting()
     {

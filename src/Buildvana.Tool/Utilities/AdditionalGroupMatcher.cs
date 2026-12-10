@@ -12,8 +12,6 @@ namespace Buildvana.Tool.Utilities;
 /// Matches the files of a repository against its additional package groups.
 /// </summary>
 /// <remarks>
-/// <para>A group matches a file when the <see cref="AdditionalPackagesConfig.Files"/> pattern of the group
-/// selects the path of the file.</para>
 /// <para>Several groups may match one file. The file then belongs to the first of them, in the order of
 /// <paramref name="groups"/>.</para>
 /// </remarks>

@@ -6,14 +6,14 @@ namespace Buildvana.Tool.Services.SelfUpdate;
 /// <summary>
 /// Represents the outcome of <see cref="SelfVersionService.UpdateRepositoryAsync"/>.
 /// </summary>
-/// <param name="ExitCode">The exit code of the run. It is 0 when the running bv made the whole update, and the
-/// exit code of the handed-off run otherwise.</param>
+/// <param name="ExitCode">The exit code of the handed-off run, or 0 when the running bv made the whole
+/// update.</param>
 /// <param name="Report">The report of the update, or <see langword="null"/> when the run was handed off. A
 /// handed-off run prints its own report.</param>
 internal sealed record SelfUpdateResult(int ExitCode, SelfUpdateReport? Report)
 {
     /// <summary>
-    /// Creates the result of an update that the running bv made as a whole.
+    /// Creates the result of an update made in full by the running bv.
     /// </summary>
     /// <param name="report">The report of the update.</param>
     /// <returns>The result, with 0 as its exit code.</returns>
