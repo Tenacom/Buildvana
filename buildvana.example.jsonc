@@ -7,7 +7,8 @@
 // copy the settings you want into that file. Comments and trailing
 // commas are accepted there.
 {
-  // URI of the JSON schema describing this file. Pin the bv version you use.
+  // URI of the JSON schema describing this file. Point it at the tag of the
+  // bv version you use.
   "$schema": "https://raw.githubusercontent.com/Tenacom/Buildvana/main/schemas/buildvana.schema.json",
 
   // The repository that releases go to.
@@ -199,14 +200,14 @@
       "Some.Package.*": "patch",
     },
 
-    // Groups of package pins declared in their own files, keyed by caption.
+    // Groups of package versions declared in their own files, keyed by caption.
     "additionalPackages": {
       // Caption naming the group in listings.
       "My package group": {
-        // Home-relative glob selecting the files that declare the group's pins.
+        // Home-relative glob selecting the files that declare the group's versions.
         "files": "path/to/MyPackages.props",
 
-        // MSBuild item name the group's pins are declared as.
+        // MSBuild item name the group's versions are declared as.
         "items": "PackageVersion",
 
         // How far an automatic update may move a pin of this group.

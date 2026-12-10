@@ -4,7 +4,7 @@
   "type": "object",
   "properties": {
     "$schema": {
-      "description": "URI of the JSON schema describing this file. Pin the bv version you use.",
+      "description": "URI of the JSON schema describing this file. Point it at the tag of the bv version you use.",
       "examples": [
         "https://raw.githubusercontent.com/Tenacom/Buildvana/main/schemas/buildvana.schema.json"
       ],
@@ -570,14 +570,14 @@
           }
         },
         "additionalPackages": {
-          "description": "Groups of package pins declared in their own files, keyed by caption.",
+          "description": "Groups of package versions declared in their own files, keyed by caption.",
           "type": "object",
           "additionalProperties": {
             "type": "object",
             "properties": {
               "caption": false,
               "files": {
-                "description": "Home-relative glob selecting the files that declare the group\u0027s pins.",
+                "description": "Home-relative glob selecting the files that declare the group\u0027s versions.",
                 "examples": [
                   "path/to/MyPackages.props"
                 ],
@@ -586,7 +586,7 @@
                 "pattern": "\\S"
               },
               "items": {
-                "description": "MSBuild item name the group\u0027s pins are declared as.",
+                "description": "MSBuild item name the group\u0027s versions are declared as.",
                 "examples": [
                   "PackageVersion"
                 ],

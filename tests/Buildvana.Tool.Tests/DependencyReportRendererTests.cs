@@ -72,7 +72,7 @@ internal sealed class DependencyReportRendererTests
     public async Task Write_OfASelectedScopeWithNoDeclaration_SaysSo()
     {
         var output = Render(new DependencyInventory(), [DependencyScope.Tools]);
-        await Assert.That(output).Contains("nothing pinned");
+        await Assert.That(output).Contains("no version stated");
     }
 
     // The packages scope has group sections of its own, and says it too when it has neither a group nor a
@@ -81,14 +81,14 @@ internal sealed class DependencyReportRendererTests
     public async Task Write_OfThePackagesScopeWithNoDeclaration_SaysSo()
     {
         var output = Render(new DependencyInventory(), [DependencyScope.Packages]);
-        await Assert.That(output).Contains("nothing pinned");
+        await Assert.That(output).Contains("no version stated");
     }
 
     [Test]
     public async Task Write_WithNoNetSdkBaseline_SaysSo()
     {
         var output = Render(new DependencyInventory(), [DependencyScope.NetSdk]);
-        await Assert.That(output).Contains("pins no .NET SDK version");
+        await Assert.That(output).Contains("states no .NET SDK version");
     }
 
     [Test]
@@ -153,7 +153,7 @@ internal sealed class DependencyReportRendererTests
         await Assert.That(output).Contains("StyleCop.Analyzers");
 
         // The scope has pins, so the heading above the group's section says nothing rather than the contrary.
-        await Assert.That(output).DoesNotContain("nothing pinned");
+        await Assert.That(output).DoesNotContain("no version stated");
     }
 
     [Test]
@@ -169,7 +169,7 @@ internal sealed class DependencyReportRendererTests
         await Assert.That(lines).Contains("    Directory.TransitiveOverrides.props");
         await Assert.That(lines).Contains("        Newtonsoft.Json 13.0.3");
         await Assert.That(lines).Contains("    src/Test/Test.TransitiveOverrides.props");
-        await Assert.That(lines).Contains("        Serilog at the version the repository pins");
+        await Assert.That(lines).Contains("        Serilog at the version stated elsewhere in the repository");
     }
 
     [Test]
@@ -185,11 +185,11 @@ internal sealed class DependencyReportRendererTests
         };
 
         var lines = Lines(RenderPrune(orphans, removed: true));
-        await Assert.That(lines).Contains("=== Orphaned NuGet package pins ===");
+        await Assert.That(lines).Contains("=== Orphaned NuGet package versions ===");
         await Assert.That(lines).Contains("    Directory.Packages.props");
         await Assert.That(lines).Contains("      - Serilog 3.0.0 -> removed");
         await Assert.That(lines).Contains("      - Newtonsoft.Json 13.0.3 -> removed");
-        await Assert.That(lines).Contains("    2 pins removed.");
+        await Assert.That(lines).Contains("    2 versions removed.");
     }
 
     // A check run states what it would do, and states it as something it has not done.
@@ -199,12 +199,12 @@ internal sealed class DependencyReportRendererTests
         var orphan = VersionDeclaration.Create(DependencyScope.Packages, "Serilog", "3.0.0", "Directory.Packages.props");
         var output = RenderPrune([orphan], removed: false);
         await Assert.That(output).Contains("Serilog 3.0.0 -> to remove");
-        await Assert.That(output).Contains("1 pin would be removed.");
+        await Assert.That(output).Contains("1 version would be removed.");
     }
 
     [Test]
     public async Task WritePrune_WithNoOrphan_SaysSo()
-        => await Assert.That(RenderPrune([], removed: true)).Contains("something references every pin");
+        => await Assert.That(RenderPrune([], removed: true)).Contains("something references every package");
 
     private static string[] Lines(string output) => output.ReplaceLineEndings("\n").Split('\n');
 

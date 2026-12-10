@@ -23,12 +23,12 @@ public sealed record AdditionalPackagesJsonConfig
 
     /// <summary>Gets the glob selecting the files that declare the group's pins.</summary>
     [JsonSchemaExample("\"path/to/MyPackages.props\"")]
-    [Description("Home-relative glob selecting the files that declare the group's pins.")]
+    [Description("Home-relative glob selecting the files that declare the group's versions.")]
     public required string Files { get; init; }
 
     /// <summary>Gets the MSBuild item name the group's pins are declared as.</summary>
     [JsonSchemaExample("\"PackageVersion\"")]
-    [Description("MSBuild item name the group's pins are declared as.")]
+    [Description("MSBuild item name the group's versions are declared as.")]
     public required string Items { get; init; }
 
     /// <summary>Gets the policy governing the group's pins, or <see langword="null"/> when unstated.</summary>

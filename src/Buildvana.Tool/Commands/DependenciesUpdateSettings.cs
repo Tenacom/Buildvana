@@ -30,7 +30,7 @@ internal sealed class DependenciesUpdateSettings
 
     /// <summary>Gets a value indicating whether the command line names the .NET SDK scope.</summary>
     [BvOption("--netsdk")]
-    [Description("Manage the .NET SDK version pinned in global.json.")]
+    [Description("Manage the .NET SDK version stated in global.json.")]
     public bool NetSdk { get; init; }
 
     /// <summary>Gets a value indicating whether the command line names the project SDK scope.</summary>
@@ -45,7 +45,7 @@ internal sealed class DependenciesUpdateSettings
 
     /// <summary>Gets a value indicating whether the command line names the packages scope.</summary>
     [BvOption("--packages")]
-    [Description("Manage the NuGet package pins.")]
+    [Description("Manage the NuGet packages.")]
     public bool Packages { get; init; }
 
     /// <summary>Gets a value indicating whether the command line leaves out the .NET SDK scope.</summary>
@@ -65,7 +65,7 @@ internal sealed class DependenciesUpdateSettings
 
     /// <summary>Gets a value indicating whether the command line leaves out the packages scope.</summary>
     [BvOption("--no-packages")]
-    [Description("Leave the NuGet package pins alone.")]
+    [Description("Leave the NuGet packages alone.")]
     public bool NoPackages { get; init; }
 
     /// <summary>Gets a value indicating whether the run reports what it would do and changes nothing.</summary>

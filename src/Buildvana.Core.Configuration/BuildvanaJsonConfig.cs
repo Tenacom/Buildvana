@@ -36,7 +36,7 @@ public sealed record BuildvanaJsonConfig
     [JsonPropertyName("$schema")]
     [JsonSchemaNoDefault]
     [JsonSchemaExample("\"https://raw.githubusercontent.com/Tenacom/Buildvana/main/schemas/buildvana.schema.json\"")]
-    [Description("URI of the JSON schema describing this file. Pin the bv version you use.")]
+    [Description("URI of the JSON schema describing this file. Point it at the tag of the bv version you use.")]
     public string? Schema { get; init; }
 
     /// <summary>Gets the <c>repository</c> section.</summary>

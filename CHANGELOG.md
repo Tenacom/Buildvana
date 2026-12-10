@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The message of [BV1203](docs/05-bv/04-diagnostics.md#dependency-management-1200-1299) has changed to `No pin in the selected scopes has the id <id>.`
 - The new error [BV1204](docs/05-bv/04-diagnostics.md#dependency-management-1200-1299) is raised when trying to update a Buildvana package with `bv dependencies update --to`.
   This case was previously covered by BV1203.
+- Error messages of `bv` and Buildvana SDK about a setting of `buildvana.jsonc` name the file as `buildvana.jsonc`, not as "the configuration file".
+  The report of `bv info` holds one of them, as in `(none) buildvana.jsonc states no repository.url`.
+- Where a line can name an [unmanaged version](docs/05-bv/05-commands/dependencies/01-pins-scopes-policies.md#unmanaged-versions), the reports and messages of `bv dependencies` say "version" in place of "pin".
+  For example, a scope without versions reads `no version stated`, in place of `nothing pinned`.
 
 ### Bugs fixed in this release
 

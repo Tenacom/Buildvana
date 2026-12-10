@@ -216,7 +216,7 @@ internal sealed class DependencyUpdateReportTests
     public async Task WriteUpdate_OfASelectedScopeWithNoDeclaration_SaysSo()
     {
         var output = Render(new DependencyResolution(), [DependencyScope.Tools]);
-        await Assert.That(output).Contains("nothing pinned");
+        await Assert.That(output).Contains("no version stated");
     }
 
     [Test]

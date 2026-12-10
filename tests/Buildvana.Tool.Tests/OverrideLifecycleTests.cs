@@ -109,7 +109,7 @@ internal sealed class OverrideLifecycleTests
 
         await Assert.That(File.Exists(home.GetFullPath(ProjectFileName))).IsFalse();
         var warning = reporter.Messages.Single(static message => message.Level == MessageLevel.Warning).Message;
-        await Assert.That(warning).Contains("pins it at 12.0.1, which an advisory covers");
+        await Assert.That(warning).Contains("states 12.0.1 for it, which an advisory covers");
     }
 
     [Test]

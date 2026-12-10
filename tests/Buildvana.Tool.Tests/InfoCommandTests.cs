@@ -65,8 +65,8 @@ internal sealed class InfoCommandTests
         var report = ParseReport(await RunAsync(repo.RootPath, new FakeCIPlatform()).ConfigureAwait(false));
 
         await Assert.That(report["Repository URL"]).IsEqualTo("(none)");
-        await Assert.That(report["Release remote"]).StartsWith("(none) The configuration file states no repository.url");
-        await Assert.That(report["Git host"]).StartsWith("(none) The configuration file states no repository.url");
+        await Assert.That(report["Release remote"]).StartsWith("(none) buildvana.jsonc states no repository.url");
+        await Assert.That(report["Git host"]).StartsWith("(none) buildvana.jsonc states no repository.url");
         await Assert.That(report["Token variable"]).IsEqualTo("(none)");
     }
 
