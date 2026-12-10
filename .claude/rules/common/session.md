@@ -55,3 +55,13 @@ In chat, name a file of the repository with a link. I then open the file with on
 - Take the line numbers after your last edit to the file. An edit above a passage moves the passage.
 - A file named as a whole gets a link without a range. So does a deleted file.
 - A text for the Git host does not use this form. In a PR body or a review reply, the host resolves the path against another base, and the next commit moves the lines.
+
+## Proposing an edit in chat
+
+When you propose a text that I may put in a Markdown file myself, show it in a fenced code block, as Markdown source.
+
+I copy the text from the chat. A text copied from rendered prose loses its links and its formatting, and I then restore them by hand.
+
+- The block holds the text exactly as it goes in the file, with its links, its code spans, and its line breaks.
+- The rule holds for a sentence, a paragraph, and a section alike.
+- Above the block, name the place of the edit with a link that carries the line, as "Naming a file in chat" says.
