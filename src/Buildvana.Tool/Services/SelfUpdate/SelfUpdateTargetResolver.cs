@@ -16,20 +16,8 @@ namespace Buildvana.Tool.Services.SelfUpdate;
 /// Picks the target version of a <c>bv self-update</c> run.
 /// </summary>
 /// <remarks>
-/// <para>The resolver starts from a reference version. The reference version is the version of the local bv, or
-/// the version of the running bv when the tool manifest has no bv entry.</para>
-/// <para>A candidate is a version of bv that the package sources list, at or above the reference version. The
-/// resolver never takes a version that a package source has delisted, because a delisted version is often a
-/// vulnerable one.</para>
-/// <para>When no option chooses the target version, the resolver picks the latest stable candidate. When no
-/// candidate is stable, and the reference version is a prerelease, it picks the latest candidate.</para>
-/// <para>A repository at a stable version therefore never moves to a prerelease by itself. A repository at a
-/// prerelease moves to the first stable version that reaches it, whatever newer prereleases exist.</para>
-/// <para>With <c>--preview</c>, the resolver picks the latest candidate, stable or prerelease.</para>
-/// <para>When these rules give no version, the target version is the reference version itself.</para>
-/// <para>Two options state the target version. <c>--repair</c> takes the version of the local bv, and
-/// <c>--to</c> takes the version that it gives. The resolver then asks no package source, and does not check
-/// that the version exists.</para>
+/// <para>With <c>--to</c> or <c>--repair</c>, the resolver asks no package source. It then does not check that
+/// the target version exists.</para>
 /// </remarks>
 internal sealed class SelfUpdateTargetResolver
 {
@@ -57,8 +45,8 @@ internal sealed class SelfUpdateTargetResolver
     /// <param name="request">The request of the invocation.</param>
     /// <param name="manifestEntry">The bv entry of the tool manifest.</param>
     /// <param name="cancellationToken">A token that, when signalled, cancels the lookup.</param>
-    /// <returns>A task that represents the asynchronous operation. The task result is the target version, with a
-    /// clause that says where it came from.</returns>
+    /// <returns>A task that represents the asynchronous operation. The task result is the target version, with
+    /// its origin.</returns>
     /// <exception cref="BuildFailedException">
     /// <para><paramref name="request"/> asks for a repair, and <paramref name="manifestEntry"/> has no
     /// version.</para>

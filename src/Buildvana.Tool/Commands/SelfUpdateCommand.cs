@@ -32,8 +32,7 @@ internal sealed class SelfUpdateCommand(SelfVersionService selfVersion, SelfUpda
             return exitCode;
         }
 
-        // The report is the command's deliverable, not narration: it goes to the console unconditionally,
-        // regardless of verbosity, like the report of `bv version show`.
+        // The report goes to the console at every verbosity, as the report of `bv version show` does.
         console.WriteLine(report.ToolManifestLine);
         console.WriteLine(report.GlobalJsonLine);
         foreach (var line in report.OtherFileLines)

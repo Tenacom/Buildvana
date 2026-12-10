@@ -102,8 +102,8 @@ internal sealed class SelfUpdateTargetResolverTests
         await Assert.That(target.Description).IsEqualTo("The latest bv on the package sources is 2.1.8");
     }
 
-    // A reference version above everything the sources list means a repository ahead of its sources, and no
-    // downgrade. The target is the reference version, and the description says why.
+    // When the reference version is above every listed version, the target is the reference version. The
+    // update then lowers nothing, and the description says why.
     [Test]
     public async Task Resolve_ByDefault_WithReferenceAboveEveryListedVersion_StaysOnIt()
     {
@@ -138,7 +138,7 @@ internal sealed class SelfUpdateTargetResolverTests
             .IsEqualTo("This bv is version 2.1.41-preview, and the package sources list nothing newer");
     }
 
-    // A delisted version is often a vulnerable one: it is never a candidate.
+    // A delisted version is often a vulnerable one, so it is never a candidate.
     [Test]
     public async Task Resolve_ByDefault_IgnoresUnlistedVersions()
     {

@@ -19,21 +19,14 @@ namespace Buildvana.Tool.Services.SelfUpdate;
 /// <summary>
 /// Hands the rest of a <c>bv self-update</c> run off to the target version.
 /// </summary>
-/// <remarks>
-/// <para>The target version has its own configuration model and its own rules for finding Buildvana versions,
-/// and the running bv may predate both. The running bv therefore updates the tool manifest alone, and the
-/// target version makes the rest of the update.</para>
-/// </remarks>
 internal sealed class SelfUpdateHandoff
 {
     /// <summary>
-    /// Represents the name of the environment variable that the handed-off run gets. Its value is the bv version
-    /// that the tool manifest had before the running bv moved it, or an empty string when the manifest had no bv
-    /// entry.
+    /// Represents the name of the environment variable set for a handed-off run.
     /// </summary>
     /// <remarks>
-    /// <para>The handed-off run reports that move from the value, because the run did not make
-    /// the move itself.</para>
+    /// <para>The value is the version of bv stated in the tool manifest before the handoff. The value is an empty
+    /// string when the tool manifest had no bv entry.</para>
     /// </remarks>
     public const string FromEnvVar = "BV_SELF_UPDATE_FROM";
 
@@ -50,8 +43,8 @@ internal sealed class SelfUpdateHandoff
     /// <param name="reporter">The reporter to log to.</param>
     /// <param name="home">The provider of the home directory, where the handed-off run starts.</param>
     /// <param name="processRunner">The process runner that runs the target version.</param>
-    /// <param name="globalOptions">The global options of the running bv, as command-line tokens. The handed-off
-    /// run gets them too.</param>
+    /// <param name="globalOptions">The global options of the running bv, as command-line tokens, to pass to the
+    /// handed-off run.</param>
     public SelfUpdateHandoff(
         IReporter reporter,
         IHomeDirectoryProvider home,
@@ -69,18 +62,17 @@ internal sealed class SelfUpdateHandoff
     }
 
     /// <summary>
-    /// Asynchronously runs <c>bv self-update</c> on the target version, in the home directory, with the standard
-    /// streams of the running bv.
+    /// Asynchronously runs <c>bv self-update</c> with the target version of bv, in the home directory.
     /// </summary>
     /// <remarks>
-    /// <para>The tool manifest must hold the target version already, because <c>dotnet tool run</c> runs the
-    /// local bv.</para>
+    /// <para>The tool manifest must have bv at the target version already, because <c>dotnet tool run</c> runs
+    /// the local bv.</para>
     /// </remarks>
     /// <param name="target">The target version.</param>
     /// <param name="force"><see langword="true"/> to pass <c>--force</c> to the handed-off run; otherwise,
     /// <see langword="false"/>.</param>
-    /// <param name="previousVersion">The bv version that the tool manifest had before the running bv moved it, or
-    /// <see langword="null"/> when the manifest had no bv entry.</param>
+    /// <param name="previousVersion">The version of bv stated in the tool manifest before the running bv moved it,
+    /// or <see langword="null"/> when the tool manifest had no bv entry.</param>
     /// <param name="cancellationToken">A token that, when signalled, kills the handed-off run.</param>
     /// <returns>A task that represents the asynchronous operation. The task result is the exit code of the
     /// handed-off run.</returns>

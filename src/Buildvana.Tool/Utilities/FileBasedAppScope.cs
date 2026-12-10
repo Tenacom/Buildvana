@@ -9,14 +9,12 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Utilities;
 
 /// <summary>
-/// The set of files a repository declares to be file-based C# apps; see
+/// Represents the file-based apps of a repository, as declared in
 /// <see cref="Buildvana.Runtime.BuildvanaConfig.FileBasedApps"/>.
 /// </summary>
 /// <remarks>
-/// <para>Reading the <c>#:</c> directives of every <c>.cs</c> file of a repository would make the cost of a
-/// scan grow with the whole source tree, and would call a source file an app on the strength of a comment
-/// at its top. The declared scope answers both: a <c>.cs</c> file inside it is an app, and one outside it is
-/// out of scope by the repository's own statement.</para>
+/// <para>The scope tests the path of a file alone. A <c>.cs</c> file outside the patterns is not a file-based
+/// app, even when it has <c>#:</c> directives.</para>
 /// </remarks>
 internal sealed class FileBasedAppScope
 {
@@ -28,23 +26,23 @@ internal sealed class FileBasedAppScope
     }
 
     /// <summary>
-    /// Reads a scope from its patterns.
+    /// Creates a scope from its patterns.
     /// </summary>
-    /// <param name="patterns">The gitignore-syntax patterns selecting the repository's file-based apps.</param>
+    /// <param name="patterns">The patterns of the file-based apps, in gitignore syntax.</param>
     /// <returns>The scope.</returns>
     public static FileBasedAppScope Parse(IReadOnlyList<string> patterns) => new(PathPatternSet.Parse(patterns));
 
     /// <summary>
-    /// Determines whether a file is one of the repository's file-based apps.
+    /// Determines whether a file is a file-based app of the scope.
     /// </summary>
     /// <param name="relativePath">The path of the file, relative to the home directory, with forward slashes.</param>
-    /// <returns><see langword="true"/> if the file is a file-based app; otherwise, <see langword="false"/>.</returns>
+    /// <returns><see langword="true"/> if the file is a <c>.cs</c> file selected by the patterns; otherwise,
+    /// <see langword="false"/>.</returns>
     public bool Contains(string relativePath)
     {
         Guard.IsNotNull(relativePath);
 
-        // The extension picks the language; the declared patterns say which .cs files are apps rather than
-        // project sources.
+        // The patterns may also select files that are not C# files. Only a .cs file can be a file-based app.
         return string.Equals(Path.GetExtension(relativePath), ".cs", StringComparison.OrdinalIgnoreCase)
             && _patterns.Contains(relativePath);
     }

@@ -14,57 +14,50 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services;
 
 /// <summary>
-/// Locates a repository's .NET tool manifest (<c>dotnet-tools.json</c>) and reads bv's own entry in it.
+/// Reads and locates the tool manifests of a repository.
 /// </summary>
 /// <remarks>
-/// <para>The .NET SDK before version 10 created the manifest under a <c>.config</c> subdirectory, and the
-/// dotnet CLI still reads and writes it there. bv does not. It reads <c>dotnet-tools.json</c> in the home
-/// directory, and fails on a manifest under <c>.config</c>. If bv ignored that manifest, the CLI would keep
-/// writing the bv entry into a file that bv never reads. The failure names the move.</para>
+/// <para>bv fails on a tool manifest under a <c>.config</c> directory. The .NET CLI reads and writes such a
+/// file, and bv would miss the changes in it.</para>
 /// </remarks>
 internal static class ToolManifest
 {
     /// <summary>
-    /// The file name of a tool manifest. The home directory's manifest is this name, relative to the home
-    /// directory.
+    /// Represents the file name of a tool manifest.
     /// </summary>
+    /// <remarks>
+    /// <para>The value is also the path of the tool manifest of the home directory, relative to the home
+    /// directory.</para>
+    /// </remarks>
     public const string FileName = "dotnet-tools.json";
 
     /// <summary>
-    /// The path of the tool manifest bv rejects, relative to the home directory: the one the .NET SDK before
-    /// version 10 created.
+    /// Represents the path of a tool manifest under <c>.config</c>, relative to the home directory.
     /// </summary>
     public const string LegacyRelativePath = ".config/" + FileName;
 
     /// <summary>
-    /// The ID of bv's NuGet package, which is also its tool command name.
+    /// Represents the package id of bv, which is also the name of its tool command.
     /// </summary>
     public const string BvPackageId = BuildvanaFamily.ToolPackageId;
 
     /// <summary>
-    /// Reads the bv entry in the tool manifest of the given home directory.
+    /// Reads the bv entry of the tool manifest of a home directory.
     /// </summary>
     /// <remarks>
-    /// <para>The bv entry is matched case-insensitively: NuGet package IDs are case-insensitive, and the
-    /// dotnet CLI normalizes manifest keys through its <c>PackageId</c> type (which lowercases them), so a
-    /// differently-cased entry is fully usable by <c>dotnet tool restore</c> and <c>tool run</c> and must be
-    /// found here too.</para>
-    /// <para>The method reads the manifest of the given home directory alone. The dotnet CLI reads more: it
-    /// walks up from the working directory, and merges manifests until one is marked <c>isRoot</c>. The bv
-    /// entry of a manifest in a parent directory therefore counts for the CLI, and not for bv.</para>
-    /// <para>Delegation and <c>bv self-update</c> decide on the manifest of the home directory alone, and its bv
-    /// entry is the one that <c>bv self-update</c> moves. Both start the dotnet CLI with
-    /// <c>--tool-manifest</c> and that manifest, so the upward walk of the CLI plays no part.</para>
-    /// <para>A manifest under <c>.config</c> fails the read; see the class remarks.</para>
-    /// <para>Version parseability is judged with <see cref="NuGetVersion.TryParse(string?, out NuGetVersion)"/> — the
-    /// same call the dotnet CLI makes when it reads the manifest (see <c>ToolManifestEditor</c> in the
-    /// dotnet/sdk repository) — so "no usable version" here is exactly "a manifest the dotnet CLI cannot use".</para>
+    /// <para>The method reads no tool manifest of a parent directory, unlike the .NET CLI. Pass
+    /// <c>--tool-manifest</c> to the .NET CLI, so that it reads the same file.</para>
+    /// <para>The method matches the package id without regard to case, as the .NET CLI does.</para>
     /// </remarks>
-    /// <param name="jsonHelper">The JSON helper used to read the manifest.</param>
-    /// <param name="homeDirectory">The home directory whose manifest to read.</param>
-    /// <returns>What the manifest says about bv; a missing manifest reads as no entry.</returns>
-    /// <exception cref="BuildFailedException">The manifest exists but cannot be read or parsed, or a manifest sits
-    /// under <c>.config</c>.</exception>
+    /// <param name="jsonHelper">The JSON helper that reads the tool manifest.</param>
+    /// <param name="homeDirectory">The home directory.</param>
+    /// <returns>The bv entry of the tool manifest. <see cref="BvManifestEntry.HasEntry"/> is also
+    /// <see langword="false"/> when the home directory has no tool manifest.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para>The tool manifest could not be read or parsed.</para>
+    /// <para>- or -</para>
+    /// <para>The home directory holds a tool manifest under <c>.config</c>.</para>
+    /// </exception>
     public static BvManifestEntry ReadBvEntry(IJsonHelper jsonHelper, string homeDirectory)
     {
         Guard.IsNotNull(jsonHelper);
@@ -91,11 +84,11 @@ internal static class ToolManifest
     }
 
     /// <summary>
-    /// Fails when the home directory holds a tool manifest under <c>.config</c>.
+    /// Ensures that the home directory holds no tool manifest under <c>.config</c>.
     /// </summary>
     /// <param name="homeDirectory">The home directory to check.</param>
-    /// <exception cref="BuildFailedException"><see cref="LegacyRelativePath"/> exists. The message names the
-    /// fix.</exception>
+    /// <exception cref="BuildFailedException">The home directory holds a tool manifest at
+    /// <see cref="LegacyRelativePath"/>.</exception>
     public static void EnsureNoLegacyManifest(string homeDirectory)
     {
         Guard.IsNotNullOrEmpty(homeDirectory);
@@ -106,10 +99,15 @@ internal static class ToolManifest
     }
 
     /// <summary>
-    /// Tells whether a path names a tool manifest, at any depth.
+    /// Determines whether a path names a tool manifest, at any depth.
     /// </summary>
+    /// <remarks>
+    /// <para>The method also returns <see langword="true"/> for a tool manifest under <c>.config</c>. Call
+    /// <see cref="IsLegacyManifestPath"/> to tell the two apart.</para>
+    /// </remarks>
     /// <param name="relativePath">The path, relative to the home directory, with <c>/</c> as the separator.</param>
-    /// <returns><see langword="true"/> when the file is named <c>dotnet-tools.json</c>.</returns>
+    /// <returns><see langword="true"/> if the file name is <c>dotnet-tools.json</c>; otherwise,
+    /// <see langword="false"/>.</returns>
     public static bool IsManifestPath(string relativePath)
     {
         Guard.IsNotNull(relativePath);
@@ -117,10 +115,11 @@ internal static class ToolManifest
     }
 
     /// <summary>
-    /// Tells whether a path names a tool manifest under a <c>.config</c> directory, at any depth.
+    /// Determines whether a path names a tool manifest under a <c>.config</c> directory, at any depth.
     /// </summary>
     /// <param name="relativePath">The path, relative to the home directory, with <c>/</c> as the separator.</param>
-    /// <returns><see langword="true"/> when the path ends with <see cref="LegacyRelativePath"/>.</returns>
+    /// <returns><see langword="true"/> if the path ends with <see cref="LegacyRelativePath"/>; otherwise,
+    /// <see langword="false"/>.</returns>
     public static bool IsLegacyManifestPath(string relativePath)
     {
         Guard.IsNotNull(relativePath);
@@ -129,18 +128,12 @@ internal static class ToolManifest
     }
 
     /// <summary>
-    /// Creates the failure that reports tool manifests under <c>.config</c>.
+    /// Creates the exception that reports tool manifests under <c>.config</c> directories.
     /// </summary>
-    /// <remarks>
-    /// <para>The fix for a manifest is the <c>git mv</c> that moves it up one level. When a manifest exists at
-    /// the destination as well, the dotnet CLI reads the two as one manifest and writes into the one under
-    /// <c>.config</c>, and a move would fail on the existing file. The fix is then a merge into the manifest bv
-    /// reads.</para>
-    /// </remarks>
-    /// <param name="homeDirectory">The home directory the paths are relative to.</param>
-    /// <param name="relativePaths">The paths of the manifests, relative to the home directory, with <c>/</c> as
-    /// the separator.</param>
-    /// <returns>The failure. Its message names each file and its fix.</returns>
+    /// <param name="homeDirectory">The home directory.</param>
+    /// <param name="relativePaths">The paths of one or more tool manifests, relative to the home directory, with
+    /// <c>/</c> as the separator.</param>
+    /// <returns>The exception, with a message that names the fix for each file.</returns>
     public static BuildFailedException LegacyManifestError(string homeDirectory, IReadOnlyList<string> relativePaths)
     {
         Guard.IsNotNullOrEmpty(homeDirectory);
