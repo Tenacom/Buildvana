@@ -17,17 +17,12 @@ using Buildvana.Tool.Utilities;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Reads the pins of the additional package groups a repository declares: the files it states package
-/// versions in beyond the ones the <c>packages</c> scope finds by itself.
+/// Reads the version declarations of the additional package groups stated in <c>buildvana.jsonc</c>.
 /// </summary>
 /// <remarks>
-/// <para>A group's files need not be imported by any project — Buildvana's own
-/// <c>src/Buildvana.Sdk/Sdk/PackageVersions.props</c> is imported by the SDK it ships, not by this
-/// repository — so each file is evaluated on its own rather than through the solution. Evaluation gives
-/// conditions, properties and metadata the meaning they have everywhere else, and what a group's items
-/// bring in from outside its own glob is not the group's.</para>
-/// <para>A file matched by two groups belongs to the first group that names it, in configuration order, so
-/// that one pin is never reported twice under two captions.</para>
+/// <para>The reader runs MSBuild on each file of a group, on its own. An item imported from a file outside
+/// the group gives no version declaration.</para>
+/// <para>A file of two groups belongs to the first of them, in the order of <c>buildvana.jsonc</c>.</para>
 /// </remarks>
 internal sealed class AdditionalGroupDeclarationReader(
     IHomeDirectoryProvider home,
@@ -36,11 +31,16 @@ internal sealed class AdditionalGroupDeclarationReader(
     IReporter reporter)
 {
     /// <summary>
-    /// Evaluates the files of every declared group and reads the pins they state.
+    /// Asynchronously reads the version declarations of every additional package group.
     /// </summary>
     /// <param name="cancellationToken">A token that, when signalled, terminates the spawned process.</param>
-    /// <returns>The pins found, group by group in configuration order.</returns>
-    /// <exception cref="BuildFailedException">A file could not be evaluated or read.</exception>
+    /// <returns>The version declarations, file by file in the order of <see cref="RepositoryFiles"/>. None of
+    /// them has the id of a Buildvana package.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para>MSBuild could not evaluate a file of a group.</para>
+    /// <para>- or -</para>
+    /// <para>A file could not be read.</para>
+    /// </exception>
     public async Task<IReadOnlyList<VersionDeclaration>> ReadAsync(CancellationToken cancellationToken = default)
     {
         var groups = config.Dependencies.AdditionalPackages;
@@ -72,8 +72,8 @@ internal sealed class AdditionalGroupDeclarationReader(
         }
     }
 
-    // MSBuild answers -getItem with a JSON object holding one array per item name asked for, each element
-    // an object of the item's metadata plus its Identity.
+    // MSBuild answers -getItem with a JSON object that holds one array per item type.
+    // Each element of an array holds the metadata of one item, and its Identity.
     private static JsonArray? ReadItems(string output, string itemName, string path)
     {
         JsonNode? root;
@@ -89,8 +89,6 @@ internal sealed class AdditionalGroupDeclarationReader(
         return root?["Items"]?[itemName] as JsonArray;
     }
 
-    // Every value MSBuild answers with is read the way EvaluatedMetadata prescribes, whether it is an item's
-    // identity, the file that declares it, its version, or the policy it states for itself.
     private static string? ReadMetadata(JsonNode? item, string name)
         => item?[name] is JsonValue value && value.TryGetValue<string>(out var text) ? EvaluatedMetadata.Stated(text) : null;
 
@@ -125,8 +123,7 @@ internal sealed class AdditionalGroupDeclarationReader(
             return null;
         }
 
-        // An item an import brought in from outside the group's glob belongs to whatever declares it, and
-        // the group's policy has nothing to say about it.
+        // An item imported from a file outside the group is not part of the group.
         var declaringFile = ReadMetadata(item, "DefiningProjectFullPath");
         if (declaringFile is null
             || !home.TryGetRelativePath(declaringFile, out var declaringRelativePath)

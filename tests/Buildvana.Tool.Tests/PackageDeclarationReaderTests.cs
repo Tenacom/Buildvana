@@ -6,8 +6,8 @@ using Buildvana.Core.Dependencies;
 using Buildvana.Core.Testing;
 using Buildvana.Tool.Services.Dependencies;
 
-// The reader turns what MSBuild evaluated into pins, and asks each declaring file whether it states the
-// version itself, so every test writes the file its items claim to come from.
+// The reader reads the declaring file of each evaluated item.
+// Every test therefore writes the file that its items name.
 internal sealed class PackageDeclarationReaderTests
 {
     private const string ProjectFileName = "src/App/App.csproj";
@@ -41,8 +41,8 @@ internal sealed class PackageDeclarationReaderTests
         await Assert.That(declarations[0].Scope).IsEqualTo(DependencyScope.Packages);
     }
 
-    // Ten projects sharing one Directory.Build.props reference declare one pin, not ten: the file that
-    // states it is what an update would edit.
+    // Ten projects that share a reference of Directory.Build.props give one version declaration.
+    // An update edits the one file that states it.
     [Test]
     public async Task Read_OfOneDeclarationEvaluatedTwice_StatesItOnce()
     {
@@ -52,8 +52,8 @@ internal sealed class PackageDeclarationReaderTests
         await Assert.That(Read(home, Dump(home, item), Dump(home, item)).Count).IsEqualTo(1);
     }
 
-    // Two declarations of one id, one per target framework, are two pins: their version texts differ, and
-    // each moves on its own.
+    // Two items of one id, one per target framework, give two version declarations.
+    // Their version texts differ, and each moves on its own.
     [Test]
     public async Task Read_OfTwoVersionsOfOneId_StatesTwoDeclarations()
     {
@@ -93,8 +93,8 @@ internal sealed class PackageDeclarationReaderTests
         await Assert.That(declarations.Single().Id).IsEqualTo("Serilog");
     }
 
-    // The evaluated version of Version="$(SerilogVersion)" is exact, and the file states an indirection its
-    // author wanted: comparing the two is what tells a literal from an expression.
+    // The evaluated version of Version="$(SerilogVersion)" is exact.
+    // Only the text of the file shows the MSBuild expression.
     [Test]
     [Arguments("$(SerilogVersion)")]
     [Arguments("@(SerilogVersions)")]
@@ -130,8 +130,8 @@ internal sealed class PackageDeclarationReaderTests
         await Assert.That(declarations.Single().Management).IsEqualTo(VersionManagement.IndirectVersion);
     }
 
-    // MSBuild carries the layout of a Version child element into the value it evaluates, and the file states
-    // that same layout: a literal version written this way is as managed as one written as an attribute.
+    // MSBuild keeps the layout of a Version child element in the evaluated value, as the file does.
+    // A literal version in a child element is therefore a pin, as it is in an attribute.
     [Test]
     public async Task Read_OfAVersionStatedAsAChildElement_IsManaged()
     {
@@ -154,7 +154,7 @@ internal sealed class PackageDeclarationReaderTests
         await Assert.That(declaration.VersionText).IsEqualTo("4.0.0");
     }
 
-    // The policy a pin states for itself reaches bv the same way, and the policy strings take no whitespace.
+    // UpdatePolicy metadata in a child element keeps its layout too, and a policy holds no whitespace.
     [Test]
     public async Task Read_OfAPolicyStatedAsAChildElement_StatesThePolicyAlone()
     {
@@ -164,8 +164,8 @@ internal sealed class PackageDeclarationReaderTests
         await Assert.That(Read(home, Dump(home, item)).Single().MetadataPolicy).IsEqualTo("patch-");
     }
 
-    // MSBuild has no absent metadatum, so an element a file leaves empty evaluates to its own layout. What
-    // the file states there is nothing, and the policy of the pin is the one its scope or a pattern gives it.
+    // MSBuild has no absent metadatum, so an empty element evaluates to its own layout.
+    // The element states no policy, and the policy comes from the scope or from a pattern.
     [Test]
     public async Task Read_OfAnEmptyPolicyElement_StatesNoPolicy()
     {
@@ -175,8 +175,8 @@ internal sealed class PackageDeclarationReaderTests
         await Assert.That(Read(home, Dump(home, item)).Single().MetadataPolicy).IsNull();
     }
 
-    // A version element a file leaves empty states no version, so the item is a reference to a pin declared
-    // elsewhere, exactly as a PackageReference under central package management is.
+    // An empty Version element states no version.
+    // The item then declares nothing, as a PackageReference under central package management does.
     [Test]
     public async Task Read_OfAnEmptyVersionElement_IsNoDeclaration()
     {
@@ -185,8 +185,7 @@ internal sealed class PackageDeclarationReaderTests
         await Assert.That(Read(home, Dump(home, Item("PackageReference", "Serilog", "\n      \n    ")))).IsEmpty();
     }
 
-    // Each metadatum is judged on its own: an empty VersionOverride element overrides nothing, and the pin is
-    // the managed one the version states.
+    // An empty VersionOverride element overrides nothing, so the Version metadata gives a pin.
     [Test]
     public async Task Read_OfAnEmptyVersionOverrideElement_IsNotAnOverride()
     {

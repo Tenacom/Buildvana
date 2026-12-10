@@ -11,19 +11,12 @@ using Buildvana.Tool.Utilities;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Reads the pins of the <c>tools</c> scope: the .NET local tools of every tool manifest under the home
-/// directory.
+/// Reads the version declarations of the .NET local tools, from every tool manifest in the home directory and
+/// its subdirectories.
 /// </summary>
 /// <remarks>
-/// <para>Every <c>dotnet-tools.json</c> the repository owns is read, the home directory's and the ones in
-/// subdirectories alike, the way the <c>packages</c> scope reads every project file: a pin belongs to the
-/// file that declares it, and <see cref="ToolPinUpdater"/> writes it back there. An ancestor's manifest is
-/// never read, which is the rule the rest of <c>bv</c> follows; see <see cref="ToolManifest"/>. An absent
-/// manifest is no pin, not a problem. A manifest under <c>.config</c> fails the read, at any depth.</para>
-/// <para>The <c>bv</c> entry of the home directory's manifest is a family pin and is not among the results: it
-/// is the entry that delegation runs and <c>bv self-update</c> moves. A <c>bv</c> entry in any other manifest is
-/// read like any other tool, because delegation and <c>bv self-update</c> read the home directory's manifest
-/// alone.</para>
+/// <para>The tool manifest of the home directory gives no version declaration for a Buildvana package. A tool
+/// manifest in a subdirectory gives one for each entry with a version, a <c>bv</c> entry included.</para>
 /// </remarks>
 internal sealed class ToolDeclarationReader(IHomeDirectoryProvider home, IJsonHelper jsonHelper)
 {
@@ -31,13 +24,15 @@ internal sealed class ToolDeclarationReader(IHomeDirectoryProvider home, IJsonHe
     private const string VersionMemberName = "version";
 
     /// <summary>
-    /// Reads the pins of every tool manifest under the home directory.
+    /// Reads the version declarations of the .NET local tools.
     /// </summary>
-    /// <returns>One pin per tool the manifests state, manifest by manifest in the order the repository walk
-    /// finds them, and within a manifest in the order it states them.</returns>
-    /// <exception cref="BuildFailedException">A manifest could not be read or parsed, or a manifest sits under
-    /// <c>.config</c>. In the latter case the message names every such manifest and the move that fixes
-    /// it.</exception>
+    /// <returns>One version declaration per tool. The tool manifests come in the order of
+    /// <see cref="RepositoryFiles"/>, and the entries of each in file order.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para>A tool manifest could not be read or parsed.</para>
+    /// <para>- or -</para>
+    /// <para>A tool manifest is in a <c>.config</c> directory.</para>
+    /// </exception>
     public IReadOnlyList<VersionDeclaration> Read()
     {
         var manifestPaths = new List<string>();
@@ -54,8 +49,8 @@ internal sealed class ToolDeclarationReader(IHomeDirectoryProvider home, IJsonHe
             }
         }
 
-        // The manifests under .config are reported before any manifest is parsed: a repository with both
-        // problems would otherwise hear about the parse error alone.
+        // A tool manifest under .config fails the read before any tool manifest is parsed.
+        // Otherwise, a repository with both problems would see the parse error alone.
         if (legacyPaths.Count > 0)
         {
             throw ToolManifest.LegacyManifestError(home.HomeDirectory, legacyPaths);
@@ -85,8 +80,7 @@ internal sealed class ToolDeclarationReader(IHomeDirectoryProvider home, IJsonHe
                 continue;
             }
 
-            // A manifest entry is an object, and its version is a string. What the dotnet CLI makes of an
-            // entry shaped otherwise is the CLI's business: bv reads no pin there and moves on.
+            // The dotnet CLI decides what an entry of another shape means, so bv skips the entry.
             if (node is JsonObject entry
                 && entry[VersionMemberName] is JsonValue value
                 && value.TryGetValue<string>(out var version))

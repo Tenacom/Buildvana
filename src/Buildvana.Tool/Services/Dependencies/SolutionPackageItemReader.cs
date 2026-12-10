@@ -14,12 +14,8 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Reads the package items of a solution's projects, as MSBuild evaluates them.
+/// Reads the package item dumps of the projects in a solution.
 /// </summary>
-/// <remarks>
-/// <para>The reader runs the SDK's package item dump target on every project of the solution, through
-/// <see cref="SolutionTargetRunner"/>, and reads the files the target writes.</para>
-/// </remarks>
 internal sealed class SolutionPackageItemReader(SolutionTargetRunner runner, IReporter reporter)
 {
     private static readonly SolutionTarget<PackageItemDump> Target = new(
@@ -34,13 +30,17 @@ internal sealed class SolutionPackageItemReader(SolutionTargetRunner runner, IRe
     };
 
     /// <summary>
-    /// Runs the package item dump target on every project of a solution and returns what it wrote.
+    /// Asynchronously runs MSBuild on every project of a solution, and reads the package item dumps.
     /// </summary>
-    /// <param name="solution">The solution whose projects the target runs on.</param>
+    /// <param name="solution">The solution to read.</param>
     /// <param name="cancellationToken">A token that, when signalled, terminates the spawned process.</param>
-    /// <returns>One dump per evaluation: one per project, or one per target framework of a multi-targeting
-    /// project. A project the Buildvana SDK does not reach contributes none.</returns>
-    /// <exception cref="BuildFailedException">The evaluation failed, or a dump could not be read.</exception>
+    /// <returns>One package item dump per evaluation of a project. A multi-targeting project gives one per
+    /// target framework. A project that does not use Buildvana SDK gives none.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para>MSBuild could not evaluate the solution.</para>
+    /// <para>- or -</para>
+    /// <para>A package item dump could not be read.</para>
+    /// </exception>
     public async Task<IReadOnlyList<PackageItemDump>> ReadAsync(
         SolutionContext solution,
         CancellationToken cancellationToken = default)
@@ -54,10 +54,8 @@ internal sealed class SolutionPackageItemReader(SolutionTargetRunner runner, IRe
         reporter.Info("Reading the solution's package versions...");
         var dumps = await runner.RunAsync(Target, solution, Properties, cancellationToken).ConfigureAwait(false);
 
-        // A project whose SDK does not define the dump target is skipped rather than fatal, which is what
-        // lets a solution hold projects the Buildvana SDK never sees. When no project at all answered, the
-        // silence is worth a word: a report of no package pins would otherwise read as a repository with
-        // none.
+        // A project without Buildvana SDK writes no dump, and the run goes on without it.
+        // Without the warning, a solution of such projects would read as a repository with no package versions.
         if (dumps.Count == 0)
         {
             reporter.Warning(

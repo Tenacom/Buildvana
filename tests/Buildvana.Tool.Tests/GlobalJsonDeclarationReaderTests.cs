@@ -32,8 +32,8 @@ internal sealed class GlobalJsonDeclarationReaderTests
         await Assert.That(netSdk.AllowPrerelease).IsTrue();
     }
 
-    // The setting is derived state, and its absence is a state of its own: the scope's policy decides what
-    // it should say, and a later step compares the two.
+    // A missing allowPrerelease setting differs from a false one.
+    // A later step compares the setting with the policy of the netsdk scope.
     [Test]
     public async Task Read_WithNoPrereleaseSetting_LeavesItUnstated()
     {
@@ -74,7 +74,7 @@ internal sealed class GlobalJsonDeclarationReaderTests
         await Assert.That(sdks[0].DeclaringFile).IsEqualTo("global.json");
     }
 
-    // The Buildvana SDK moves with the family, so bv dependencies never sees it.
+    // bv self-update moves Buildvana SDK, so bv dependencies never sees it.
     [Test]
     public async Task Read_LeavesTheFamilySdkOut()
     {

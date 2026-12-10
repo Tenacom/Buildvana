@@ -4,54 +4,47 @@
 namespace Buildvana.Core.Dependencies;
 
 /// <summary>
-/// One package item of a <see cref="PackageItemDump"/>: its type, its identity, and the metadata that decides
-/// whether <c>bv</c> manages it and how far it may move.
+/// Represents a package item of a <see cref="PackageItemDump"/>.
 /// </summary>
 /// <remarks>
-/// <para>Every member but <see cref="ItemType"/>, <see cref="Id"/> and <see cref="DefiningProjectFullPath"/>
-/// mirrors an MSBuild metadatum, which is a string that is either stated or absent. An absent metadatum
-/// reads as <see langword="null"/> here, never as an empty string.</para>
-/// <para>The dump states what the evaluation found, and judges none of it: an item the tool drops on sight,
-/// an implicitly defined one for instance, is dumped like any other.</para>
+/// <para>A metadatum that is not stated is <see langword="null"/> here, and never an empty string. A stated
+/// value keeps the whitespace around it.</para>
 /// </remarks>
 public sealed record DumpedPackageItem
 {
     /// <summary>
-    /// Gets the item type the item was declared as: <c>PackageVersion</c>, <c>GlobalPackageReference</c>, or
-    /// <c>PackageReference</c>.
+    /// Gets the item type: <c>PackageVersion</c>, <c>GlobalPackageReference</c>, or <c>PackageReference</c>.
     /// </summary>
     public required string ItemType { get; init; }
 
-    /// <summary>Gets the item's identity, which is the package id.</summary>
+    /// <summary>Gets the identity of the item, which is the package id.</summary>
     public required string Id { get; init; }
 
     /// <summary>
-    /// Gets the evaluated value of the item's <c>Version</c> metadatum, or <see langword="null"/> when the
-    /// item states none.
+    /// Gets the evaluated <c>Version</c> metadata of the item, or <see langword="null"/> when the item states
+    /// none.
     /// </summary>
     public string? Version { get; init; }
 
     /// <summary>
-    /// Gets the evaluated value of the item's <c>VersionOverride</c> metadatum, or <see langword="null"/>
-    /// when the item states none.
+    /// Gets the evaluated <c>VersionOverride</c> metadata of the item, or <see langword="null"/> when the item
+    /// states none.
     /// </summary>
     public string? VersionOverride { get; init; }
 
     /// <summary>
-    /// Gets the evaluated value of the item's <c>UpdatePolicy</c> metadatum, which is the policy the pin
-    /// states for itself, or <see langword="null"/> when the item states none.
+    /// Gets the evaluated <c>UpdatePolicy</c> metadata of the item, or <see langword="null"/> when the item
+    /// states none.
     /// </summary>
     public string? UpdatePolicy { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the item carries <c>IsImplicitlyDefined</c> metadata reading
-    /// <c>true</c>, which marks a reference an SDK injects rather than one the repository declares.
+    /// Gets a value indicating whether the <c>IsImplicitlyDefined</c> metadata of the item is <c>true</c>.
     /// </summary>
     public bool IsImplicitlyDefined { get; init; }
 
     /// <summary>
-    /// Gets the full path of the file that declares the item, which is MSBuild's own
-    /// <c>DefiningProjectFullPath</c> metadatum.
+    /// Gets the full path of the file that declares the item.
     /// </summary>
     public required string DefiningProjectFullPath { get; init; }
 }

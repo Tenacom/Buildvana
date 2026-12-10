@@ -6,75 +6,71 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// One pin of an id-shaped scope: a package, a .NET local tool, or an MSBuild project SDK, as the
-/// repository states it.
+/// Represents a version declaration of a package, a .NET local tool, or an MSBuild project SDK.
 /// </summary>
 /// <remarks>
-/// <para>A pin is what one file says about one id. The same package pinned in two files is two pins, each
-/// governed on its own, and a package the same file states twice — once per target framework — is two pins
-/// as well, told apart by their version text.</para>
-/// <para>A family pin becomes an instance of this record only as the <c>bv</c> entry of a tool manifest below
-/// the home directory, which is a tool pin like any other. Every other reader filters family ids out, so that
-/// no later step can act on one: <c>bv self-update</c> moves them.</para>
+/// <para>An instance holds what one file states for one id. A package declared in two files gives two
+/// instances. A file may also state one id at two versions, such as one per target framework. Each version
+/// text then gives an instance of its own.</para>
+/// <para>An instance has the id of a Buildvana package only when it comes from a tool manifest in a
+/// subdirectory of the home directory.</para>
 /// </remarks>
 internal sealed record VersionDeclaration
 {
-    /// <summary>Gets the scope the pin belongs to.</summary>
+    /// <summary>Gets the scope of the version declaration.</summary>
     public required DependencyScope Scope { get; init; }
 
     /// <summary>Gets the package id.</summary>
     public required string Id { get; init; }
 
-    /// <summary>
-    /// Gets the version text the declaring file states, with the whitespace around it removed. MSBuild
-    /// carries the layout of a <c>&lt;Version&gt;</c> child element into the value it evaluates, and that
-    /// whitespace belongs to the file rather than to the version.
-    /// </summary>
+    /// <summary>Gets the version text stated in the declaring file, with the whitespace around it removed.</summary>
     public required string VersionText { get; init; }
 
-    /// <summary>Gets whether <c>bv</c> manages the pin, and what stops it when it does not.</summary>
+    /// <summary>Gets whether <c>bv</c> manages the version, or the reason for an unmanaged version.</summary>
     public required VersionManagement Management { get; init; }
 
     /// <summary>
-    /// Gets the version, when <see cref="VersionText"/> states exactly one; otherwise,
-    /// <see langword="null"/>. A pin can have a version and still be unmanaged, as one carrying
-    /// <c>VersionOverride</c> metadata is.
+    /// Gets the version, if <see cref="VersionText"/> parses as a <see cref="NuGetVersion"/>; otherwise,
+    /// <see langword="null"/>.
     /// </summary>
+    /// <remarks>
+    /// <para>An unmanaged version may have a version too, such as one with <c>VersionOverride</c> metadata.
+    /// Check <see cref="Management"/> to find a pin.</para>
+    /// </remarks>
     public NuGetVersion? Version { get; init; }
 
     /// <summary>
-    /// Gets the path of the file that declares the pin, relative to the home directory, with forward
-    /// slashes: what the report groups by, and what an update would edit.
+    /// Gets the path of the declaring file, relative to the home directory, with forward slashes.
     /// </summary>
     public required string DeclaringFile { get; init; }
 
     /// <summary>
-    /// Gets the MSBuild item type the pin is declared as, or <see langword="null"/> for a pin that is not an
-    /// MSBuild item.
+    /// Gets the MSBuild item type of the version declaration, or <see langword="null"/> for a version
+    /// declaration that is not an MSBuild item.
     /// </summary>
     public string? ItemType { get; init; }
 
     /// <summary>
-    /// Gets the policy the pin states for itself through <c>UpdatePolicy</c> metadata, or
-    /// <see langword="null"/> when it states none. Only the <c>packages</c> scope has a carrier for it.
+    /// Gets the policy stated in the <c>UpdatePolicy</c> metadata of the item, or <see langword="null"/> when
+    /// none is stated.
     /// </summary>
     public string? MetadataPolicy { get; init; }
 
     /// <summary>
-    /// Gets the caption of the additional pin group the pin belongs to, or <see langword="null"/> for a pin
-    /// that belongs to none.
+    /// Gets the caption of the additional package group that holds the version declaration, or
+    /// <see langword="null"/> for none.
     /// </summary>
     public string? GroupCaption { get; init; }
 
     /// <summary>
-    /// Creates a pin, reading the version and what may be done with it out of the version text.
+    /// Creates a version declaration from a version text.
     /// </summary>
-    /// <param name="scope">The scope the pin belongs to.</param>
+    /// <param name="scope">The scope of the version declaration.</param>
     /// <param name="id">The package id.</param>
-    /// <param name="versionText">The version text, as the declaring file states it. Its surrounding
-    /// whitespace is removed here, once for every reader.</param>
+    /// <param name="versionText">The version text, as stated in the declaring file.</param>
     /// <param name="declaringFile">The path of the declaring file, relative to the home directory.</param>
-    /// <returns>The pin.</returns>
+    /// <returns>The version declaration, with a <see cref="Management"/> read from the version text
+    /// alone.</returns>
     public static VersionDeclaration Create(DependencyScope scope, string id, string versionText, string declaringFile)
     {
         var management = VersionTextReader.Read(versionText, out var version);

@@ -11,14 +11,11 @@ using Buildvana.Core.Json;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Reads the pins <c>global.json</c> states: the .NET SDK baseline of the <c>netsdk</c> scope, and the
-/// MSBuild project SDKs of the <c>sdks</c> scope.
+/// Reads the .NET SDK baseline and the MSBuild project SDKs stated in <c>global.json</c>.
 /// </summary>
 /// <remarks>
-/// <para>An absent file, an absent section, or an absent member is not a problem: the repository pins
-/// nothing there, the report says so, and nothing is created.</para>
-/// <para>A member whose value is not a string is read as no pin either. <c>global.json</c> is the .NET CLI's
-/// file, and what it makes of a malformed one is its own business, not <c>bv dependencies</c>'s.</para>
+/// <para>A missing file, section, or member gives no version declaration, and no error. A member whose value
+/// is not a string gives none either.</para>
 /// </remarks>
 internal sealed class GlobalJsonDeclarationReader(IHomeDirectoryProvider home, IJsonHelper jsonHelper)
 {
@@ -33,10 +30,11 @@ internal sealed class GlobalJsonDeclarationReader(IHomeDirectoryProvider home, I
     private const string MsBuildSdksSectionName = "msbuild-sdks";
 
     /// <summary>
-    /// Reads the pins of <c>global.json</c>.
+    /// Reads the version declarations of <c>global.json</c>.
     /// </summary>
-    /// <returns>What the file pins; empty when there is no file.</returns>
-    /// <exception cref="BuildFailedException">The file exists and could not be read or parsed.</exception>
+    /// <returns>The version declarations of the file, or an instance without any if the file does not
+    /// exist.</returns>
+    /// <exception cref="BuildFailedException">The file exists, and could not be read or parsed.</exception>
     public GlobalJsonDeclarations Read()
     {
         var path = home.GetFullPath(RelativePath);
