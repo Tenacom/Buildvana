@@ -45,7 +45,8 @@ public interface IJsonHelper
     /// <param name="json">The JSON node to save.</param>
     /// <param name="path">The path of the file to write.</param>
     /// <exception cref="BuildFailedException">The file cannot be written.</exception>
-    // ReSharper disable once UnusedMemberInSuper.Global // SaveObject is half of the load/save contract, so it stays, even if it has no current usage.
+    // SaveObject is half of the load/save contract, so it stays, even if it has no current usage.
+    // ReSharper disable once UnusedMemberInSuper.Global
     void SaveObject(JsonNode json, string path);
 
     /// <summary>

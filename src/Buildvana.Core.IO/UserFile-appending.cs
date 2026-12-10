@@ -53,7 +53,11 @@ partial class UserFile
     /// <param name="cancellationToken">A token that may be signalled to cancel the operation.</param>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
     /// <exception cref="BuildFailedException">The file could not be written.</exception>
-    public static Task AppendAllTextAsync(string path, string? contents, Encoding encoding, CancellationToken cancellationToken = default)
+    public static Task AppendAllTextAsync(
+        string path,
+        string? contents,
+        Encoding encoding,
+        CancellationToken cancellationToken = default)
         => WriteAsync(path, () => File.AppendAllTextAsync(path, contents, encoding, cancellationToken));
 
     /// <summary>
@@ -101,7 +105,10 @@ partial class UserFile
     /// with an I/O error, the method reports a failure to write to <paramref name="path"/>. Pass a materialized
     /// collection to avoid the misleading message.</para>
     /// </remarks>
-    public static Task AppendAllLinesAsync(string path, IEnumerable<string> contents, CancellationToken cancellationToken = default)
+    public static Task AppendAllLinesAsync(
+        string path,
+        IEnumerable<string> contents,
+        CancellationToken cancellationToken = default)
         => WriteAsync(path, () => File.AppendAllLinesAsync(path, contents, cancellationToken));
 
     /// <summary>
@@ -119,6 +126,10 @@ partial class UserFile
     /// with an I/O error, the method reports a failure to write to <paramref name="path"/>. Pass a materialized
     /// collection to avoid the misleading message.</para>
     /// </remarks>
-    public static Task AppendAllLinesAsync(string path, IEnumerable<string> contents, Encoding encoding, CancellationToken cancellationToken = default)
+    public static Task AppendAllLinesAsync(
+        string path,
+        IEnumerable<string> contents,
+        Encoding encoding,
+        CancellationToken cancellationToken = default)
         => WriteAsync(path, () => File.AppendAllLinesAsync(path, contents, encoding, cancellationToken));
 }
