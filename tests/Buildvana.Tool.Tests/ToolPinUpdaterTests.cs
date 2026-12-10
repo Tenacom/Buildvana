@@ -19,8 +19,8 @@ internal sealed class ToolPinUpdaterTests
     {
         using var home = new TempHome();
         var runner = new FakeProcessRunner();
-        var pins = new[] { Moving("ngbv", "0.5.1", "0.6.0"), Moving("docfx", "2.78.3", "2.79.0", "docs/dotnet-tools.json") };
-        await UpdateAsync(home, runner, pins).ConfigureAwait(false);
+        var resolutions = new[] { Moving("ngbv", "0.5.1", "0.6.0"), Moving("docfx", "2.78.3", "2.79.0", "docs/dotnet-tools.json") };
+        await UpdateAsync(home, runner, resolutions).ConfigureAwait(false);
         await Assert.That(runner.Runs.Count).IsEqualTo(2);
         await Assert.That(string.Join(" ", runner.Runs[0].Args))
             .IsEqualTo("tool update ngbv --local --version 0.6.0 --tool-manifest dotnet-tools.json");
@@ -45,8 +45,8 @@ internal sealed class ToolPinUpdaterTests
     {
         using var home = new TempHome();
         var runner = new FakeProcessRunner();
-        var pin = VersionDeclaration.Create(DependencyScope.Tools, "ngbv", "0.5.1", "dotnet-tools.json");
-        var resolution = new VersionResolution { Declaration = pin, Policy = Policy(), State = VersionResolutionState.UpToDate };
+        var declaration = VersionDeclaration.Create(DependencyScope.Tools, "ngbv", "0.5.1", "dotnet-tools.json");
+        var resolution = new VersionResolution { Declaration = declaration, Policy = Policy(), State = VersionResolutionState.UpToDate };
         await UpdateAsync(home, runner, resolution).ConfigureAwait(false);
         await Assert.That(runner.Runs).IsEmpty();
     }
@@ -60,10 +60,10 @@ internal sealed class ToolPinUpdaterTests
             OnRun = static (_, args) => new ProcessResult(string.Join(' ', args), 1, string.Empty, "boom", TimeSpan.Zero),
         };
 
-        var pins = new[] { Moving("ngbv", "0.5.1", "0.6.0"), Moving("bv", "2.1.0", "2.2.0") };
+        var resolutions = new[] { Moving("ngbv", "0.5.1", "0.6.0"), Moving("bv", "2.1.0", "2.2.0") };
 
         // ReSharper disable once AccessToDisposedClosure // the assertion invokes the delegate before returning
-        var exception = await Assert.That(async () => await UpdateAsync(home, runner, pins).ConfigureAwait(false))
+        var exception = await Assert.That(async () => await UpdateAsync(home, runner, resolutions).ConfigureAwait(false))
             .Throws<BuildFailedException>();
         Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
         await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.ExternalProgramFailed);
@@ -84,6 +84,6 @@ internal sealed class ToolPinUpdaterTests
             Target = NuGetVersion.Parse(to),
         };
 
-    private static Task UpdateAsync(TempHome home, FakeProcessRunner runner, params VersionResolution[] pins)
-        => new ToolPinUpdater(runner, home.Provider, NullReporter.Instance).UpdateAsync(pins);
+    private static Task UpdateAsync(TempHome home, FakeProcessRunner runner, params VersionResolution[] resolutions)
+        => new ToolPinUpdater(runner, home.Provider, NullReporter.Instance).UpdateAsync(resolutions);
 }

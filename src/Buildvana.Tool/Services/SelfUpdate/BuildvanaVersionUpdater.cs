@@ -73,11 +73,11 @@ internal sealed class BuildvanaVersionUpdater(
             var path = home.GetFullPath(relativePath);
             if (ItemTypesOf(relativePath, groups) is { } itemTypes)
             {
-                foreach (var pin in MsBuildPackageItemEditor.ReadItems(path, itemTypes))
+                foreach (var item in MsBuildPackageItemEditor.ReadItems(path, itemTypes))
                 {
-                    if (BuildvanaFamily.Contains(pin.Id))
+                    if (BuildvanaFamily.Contains(item.Id))
                     {
-                        versions.Add(CreateVersion(relativePath, pin.Id, pin.VersionText));
+                        versions.Add(CreateVersion(relativePath, item.Id, item.VersionText));
                     }
                 }
             }
@@ -124,7 +124,7 @@ internal sealed class BuildvanaVersionUpdater(
                 _ = MsBuildPackageItemEditor.RewriteVersions(
                     path,
                     itemTypes,
-                    pin => BuildvanaFamily.Contains(pin.Id) ? VersionTextWriter.Restate(pin.VersionText, target) : null);
+                    item => BuildvanaFamily.Contains(item.Id) ? VersionTextWriter.Restate(item.VersionText, target) : null);
             }
             else
             {

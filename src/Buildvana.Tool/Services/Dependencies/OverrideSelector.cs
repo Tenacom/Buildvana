@@ -46,8 +46,8 @@ internal static class OverrideSelector
             return NoFix("no advisory the sources state covers the version the project resolves");
         }
 
-        return request.CentralVersion is { } pin
-            ? SelectForCentralVersion(request, advisories, pin)
+        return request.CentralVersion is { } centralVersion
+            ? SelectForCentralVersion(request, advisories, centralVersion)
             : SelectVersion(request, advisories);
     }
 
@@ -63,17 +63,17 @@ internal static class OverrideSelector
     private static OverrideDecision SelectForCentralVersion(
         OverrideRequest request,
         List<PackageAdvisory> advisories,
-        NuGetVersion pin)
+        NuGetVersion centralVersion)
     {
-        if (VersionComparer.VersionRelease.Compare(pin, request.ResolvedVersion) < 0)
+        if (VersionComparer.VersionRelease.Compare(centralVersion, request.ResolvedVersion) < 0)
         {
             return Blocked(
-                $"the repository states {pin.ToNormalizedString()} for it, below the {request.ResolvedVersion.ToNormalizedString()} "
+                $"the repository states {centralVersion.ToNormalizedString()} for it, below the {request.ResolvedVersion.ToNormalizedString()} "
                 + "this project resolves, and a promotion would downgrade the project");
         }
 
-        return IsCovered(advisories, pin)
-            ? Blocked($"the repository states {pin.ToNormalizedString()} for it, which an advisory covers")
+        return IsCovered(advisories, centralVersion)
+            ? Blocked($"the repository states {centralVersion.ToNormalizedString()} for it, which an advisory covers")
             : new OverrideDecision(OverrideOutcome.Promote, null, null);
     }
 

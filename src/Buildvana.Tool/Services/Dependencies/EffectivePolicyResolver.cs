@@ -46,23 +46,23 @@ internal sealed class EffectivePolicyResolver
     /// <summary>
     /// Composes the policy governing a pin of the <c>packages</c>, <c>sdks</c>, or <c>tools</c> scope.
     /// </summary>
-    /// <param name="pin">The pin.</param>
+    /// <param name="declaration">The pin.</param>
     /// <returns>The policy.</returns>
     /// <exception cref="BuildFailedException">The pin states a policy of its own that does not parse.</exception>
-    public PackageUpdatePolicy Resolve(VersionDeclaration pin)
+    public PackageUpdatePolicy Resolve(VersionDeclaration declaration)
     {
-        Guard.IsNotNull(pin);
-        if (pin.MetadataPolicy is { } metadataPolicy)
+        Guard.IsNotNull(declaration);
+        if (declaration.MetadataPolicy is { } metadataPolicy)
         {
             // Configuration is validated against the schema when it is read, and item metadata is not: this
             // is the one policy string a repository can state without anything having checked it.
             return PackageUpdatePolicy.TryParse(metadataPolicy, out var stated)
                 ? stated
                 : throw new BuildFailedException(
-                    $"'{metadataPolicy}' is not an update policy. {pin.Id} states it as UpdatePolicy metadata in {pin.DeclaringFile}.");
+                    $"'{metadataPolicy}' is not an update policy. {declaration.Id} states it as UpdatePolicy metadata in {declaration.DeclaringFile}.");
         }
 
-        return Parse(MatchingPattern(pin.Id) ?? GroupPolicy(pin) ?? ScopeDefault(pin.Scope));
+        return Parse(MatchingPattern(declaration.Id) ?? GroupPolicy(declaration) ?? ScopeDefault(declaration.Scope));
     }
 
     /// <summary>
@@ -113,8 +113,8 @@ internal sealed class EffectivePolicyResolver
         return null;
     }
 
-    private string? GroupPolicy(VersionDeclaration pin)
-        => pin.GroupCaption is { } caption && _groupPolicies.TryGetValue(caption, out var policy) ? policy : null;
+    private string? GroupPolicy(VersionDeclaration declaration)
+        => declaration.GroupCaption is { } caption && _groupPolicies.TryGetValue(caption, out var policy) ? policy : null;
 
     private string ScopeDefault(DependencyScope scope)
         => scope switch {

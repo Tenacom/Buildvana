@@ -23,9 +23,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
 
-        await Assert.That(pins).IsEquivalentTo([
+        await Assert.That(items).IsEquivalentTo([
             new MsBuildPackageItem("PackageVersion", "Alpha", "1.0.0"),
             new MsBuildPackageItem("PackageVersion", "Beta", "2.0.0-preview.3"),
         ]);
@@ -45,9 +45,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
 
-        await Assert.That(pins).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "1.2.3")]);
+        await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "1.2.3")]);
     }
 
     [Test]
@@ -63,9 +63,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
 
-        await Assert.That(pins).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "1.2.3")]);
+        await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "1.2.3")]);
     }
 
     [Test]
@@ -83,9 +83,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
 
-        await Assert.That(pins).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "1.2.3")]);
+        await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "1.2.3")]);
     }
 
     [Test]
@@ -103,9 +103,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
 
-        await Assert.That(pins).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "1.0.0")]);
+        await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "1.0.0")]);
     }
 
     // A Version child whose content is not plain text up to its end tag is unusable, and yields no pin.
@@ -124,9 +124,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
 
-        await Assert.That(pins.Count).IsEqualTo(0);
+        await Assert.That(items.Count).IsEqualTo(0);
     }
 
     // Update-form items are invisible by design: whoever manages references through Update items manages
@@ -144,9 +144,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageReference"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageReference"]);
 
-        await Assert.That(pins.Count).IsEqualTo(0);
+        await Assert.That(items.Count).IsEqualTo(0);
     }
 
     [Test]
@@ -165,9 +165,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageReference"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageReference"]);
 
-        await Assert.That(pins.Count).IsEqualTo(0);
+        await Assert.That(items.Count).IsEqualTo(0);
     }
 
     [Test]
@@ -184,9 +184,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
 
-        await Assert.That(pins).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Beta", "2.0.0")]);
+        await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Beta", "2.0.0")]);
     }
 
     [Test]
@@ -203,9 +203,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
 
-        await Assert.That(pins).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Beta", "2.0.0")]);
+        await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Beta", "2.0.0")]);
     }
 
     [Test]
@@ -222,9 +222,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
 
-        await Assert.That(pins).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Beta", "2.0.0")]);
+        await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Beta", "2.0.0")]);
     }
 
     [Test]
@@ -241,9 +241,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["GlobalPackageReference"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["GlobalPackageReference"]);
 
-        await Assert.That(pins).IsEquivalentTo([new MsBuildPackageItem("GlobalPackageReference", "Alpha", "1.0.0")]);
+        await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("GlobalPackageReference", "Alpha", "1.0.0")]);
     }
 
     // MSBuild treats item-type names case-insensitively; so does the editor. The pin reports the file's
@@ -261,9 +261,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
 
-        await Assert.That(pins).IsEquivalentTo([new MsBuildPackageItem("packageVERSION", "Alpha", "1.0.0")]);
+        await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("packageVERSION", "Alpha", "1.0.0")]);
     }
 
     // XML allows a raw '>' inside a quoted attribute value, and MSBuild conditions actually use one; a
@@ -281,9 +281,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
 
-        await Assert.That(pins).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "1.0.0")]);
+        await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "1.0.0")]);
     }
 
     [Test]
@@ -299,9 +299,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
 
-        await Assert.That(pins).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "$(AlphaVersion)")]);
+        await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "$(AlphaVersion)")]);
     }
 
     // Two declarations of one id — e.g. conditioned per target framework — are two pins.
@@ -319,9 +319,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
 
-        await Assert.That(pins).IsEquivalentTo([
+        await Assert.That(items).IsEquivalentTo([
             new MsBuildPackageItem("PackageVersion", "Alpha", "2.0.0"),
             new MsBuildPackageItem("PackageVersion", "Alpha", "1.0.0"),
         ]);
@@ -343,9 +343,9 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var pins = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
+        var items = MsBuildPackageItemEditor.ReadItems(path, ["PackageVersion"]);
 
-        await Assert.That(pins).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "1.0.0")]);
+        await Assert.That(items).IsEquivalentTo([new MsBuildPackageItem("PackageVersion", "Alpha", "1.0.0")]);
     }
 
     [Test]
@@ -501,7 +501,7 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static pin => pin.Id == "Alpha");
+        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static item => item.Id == "Alpha");
 
         await Assert.That(changed).IsTrue();
         await Assert.That(home.ReadFile(FileName)).IsEqualTo(expected);
@@ -530,7 +530,7 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static pin => pin.Id == "Alpha");
+        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static item => item.Id == "Alpha");
 
         await Assert.That(changed).IsTrue();
         await Assert.That(home.ReadFile(FileName)).IsEqualTo(expected);
@@ -557,7 +557,7 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static pin => pin.Id == "Alpha");
+        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static item => item.Id == "Alpha");
 
         await Assert.That(changed).IsTrue();
         await Assert.That(home.ReadFile(FileName)).IsEqualTo(expected);
@@ -584,7 +584,7 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static pin => pin.Id == "Alpha");
+        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static item => item.Id == "Alpha");
 
         await Assert.That(changed).IsTrue();
         await Assert.That(home.ReadFile(FileName)).IsEqualTo(expected);
@@ -611,7 +611,7 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static pin => pin.Id == "Alpha");
+        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static item => item.Id == "Alpha");
 
         await Assert.That(changed).IsTrue();
         await Assert.That(home.ReadFile(FileName)).IsEqualTo(expected);
@@ -638,7 +638,7 @@ internal sealed class MsBuildPackageItemEditorTests
             """;
         var path = WriteFile(home, content);
 
-        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static pin => pin.Id == "Beta");
+        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static item => item.Id == "Beta");
 
         await Assert.That(changed).IsTrue();
         await Assert.That(home.ReadFile(FileName)).IsEqualTo(expected);
@@ -674,7 +674,7 @@ internal sealed class MsBuildPackageItemEditorTests
         const string expected = "<Project>\r\n  <PackageVersion Include=\"Beta\" Version=\"2.0.0\" />\r\n</Project>\r\n";
         await File.WriteAllTextAsync(path, content).ConfigureAwait(false);
 
-        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static pin => pin.Id == "Alpha");
+        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static item => item.Id == "Alpha");
 
         await Assert.That(changed).IsTrue();
         var rewritten = await File.ReadAllTextAsync(path).ConfigureAwait(false);

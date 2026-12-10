@@ -30,11 +30,11 @@ internal sealed class ToolDeclarationReaderTests
                                """;
         using var home = new TempHome();
         Write(home, content);
-        var pins = CreateReader(home).Read();
-        await Assert.That(pins.Select(static pin => pin.Id + " " + pin.VersionText))
+        var declarations = CreateReader(home).Read();
+        await Assert.That(declarations.Select(static declaration => declaration.Id + " " + declaration.VersionText))
             .IsEquivalentTo(["dotnet-format 5.1.250801", "ngbv 0.5.1"]);
-        await Assert.That(pins[0].Scope).IsEqualTo(DependencyScope.Tools);
-        await Assert.That(pins[0].DeclaringFile).IsEqualTo("dotnet-tools.json");
+        await Assert.That(declarations[0].Scope).IsEqualTo(DependencyScope.Tools);
+        await Assert.That(declarations[0].DeclaringFile).IsEqualTo("dotnet-tools.json");
     }
 
     // A manifest in a subdirectory is a file the repository owns, and its pins belong to it, the way the
@@ -45,8 +45,8 @@ internal sealed class ToolDeclarationReaderTests
         using var home = new TempHome();
         home.WriteFile("dotnet-tools.json", """{ "tools": { "ngbv": { "version": "0.5.1" } } }""");
         home.WriteFile("docs/dotnet-tools.json", """{ "tools": { "docfx": { "version": "2.78.3" } } }""");
-        var pins = CreateReader(home).Read();
-        await Assert.That(pins.Select(static pin => pin.Id + " " + pin.DeclaringFile))
+        var declarations = CreateReader(home).Read();
+        await Assert.That(declarations.Select(static declaration => declaration.Id + " " + declaration.DeclaringFile))
             .IsEquivalentTo(["docfx docs/dotnet-tools.json", "ngbv dotnet-tools.json"]);
     }
 
@@ -74,8 +74,8 @@ internal sealed class ToolDeclarationReaderTests
         home.WriteFile($"samples/MyProduct/{marker}", "{}");
         home.WriteFile("samples/MyProduct/dotnet-tools.json", """{ "tools": { "bv": { "version": "2.2.6-preview" } } }""");
         home.WriteFile("samples/MyProduct/docs/dotnet-tools.json", """{ "tools": { "docfx": { "version": "2.78.3" } } }""");
-        var pins = CreateReader(home).Read();
-        await Assert.That(pins.Select(static pin => pin.Id + " " + pin.DeclaringFile))
+        var declarations = CreateReader(home).Read();
+        await Assert.That(declarations.Select(static declaration => declaration.Id + " " + declaration.DeclaringFile))
             .IsEquivalentTo(["ngbv dotnet-tools.json"]);
     }
 
@@ -153,8 +153,8 @@ internal sealed class ToolDeclarationReaderTests
         using var home = new TempHome();
         home.WriteFile("dotnet-tools.json", """{ "tools": { "bv": { "version": "2.1.40-preview" } } }""");
         home.WriteFile("tools/dotnet-tools.json", """{ "tools": { "bv": { "version": "2.1.30-preview" } } }""");
-        var pins = CreateReader(home).Read();
-        await Assert.That(pins.Select(static pin => pin.Id + " " + pin.DeclaringFile))
+        var declarations = CreateReader(home).Read();
+        await Assert.That(declarations.Select(static declaration => declaration.Id + " " + declaration.DeclaringFile))
             .IsEquivalentTo(["bv tools/dotnet-tools.json"]);
     }
 

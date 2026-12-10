@@ -63,7 +63,7 @@ internal sealed class PostUpdateHookArgsFactory(
             NetSdk = resolution.NetSdk is { } netSdk ? ResultOf(netSdk) : null,
             Sdks = ResultsOf(resolution.Sdks),
             Tools = ResultsOf(resolution.Tools),
-            Packages = ResultsOf(resolution.Packages.Where(static pin => pin.Declaration.GroupCaption is null)),
+            Packages = ResultsOf(resolution.Packages.Where(static package => package.Declaration.GroupCaption is null)),
             AdditionalPackages = [
                 .. GroupedDeclarations(resolution.Packages)
                     .GroupBy(static grouped => grouped.Caption, static grouped => grouped.Resolution)
@@ -76,13 +76,13 @@ internal sealed class PostUpdateHookArgsFactory(
         };
     }
 
-    private static IEnumerable<(string Caption, VersionResolution Resolution)> GroupedDeclarations(IEnumerable<VersionResolution> pins)
+    private static IEnumerable<(string Caption, VersionResolution Resolution)> GroupedDeclarations(IEnumerable<VersionResolution> resolutions)
     {
-        foreach (var pin in pins)
+        foreach (var resolution in resolutions)
         {
-            if (pin.Declaration.GroupCaption is { } caption)
+            if (resolution.Declaration.GroupCaption is { } caption)
             {
-                yield return (caption, pin);
+                yield return (caption, resolution);
             }
         }
     }
@@ -98,18 +98,18 @@ internal sealed class PostUpdateHookArgsFactory(
         ];
     }
 
-    private static IReadOnlyList<DependencyResult> ResultsOf(IEnumerable<VersionResolution> pins) => [.. pins.Select(ResultOf)];
+    private static IReadOnlyList<DependencyResult> ResultsOf(IEnumerable<VersionResolution> resolutions) => [.. resolutions.Select(ResultOf)];
 
-    private static DependencyResult ResultOf(VersionResolution pin)
+    private static DependencyResult ResultOf(VersionResolution resolution)
         => new() {
-            Id = pin.Declaration.Id,
-            DeclaringFile = pin.Declaration.DeclaringFile,
-            CurrentVersion = pin.Declaration.VersionText,
-            Target = Text(pin.Target),
-            State = StateOf(pin.State),
-            LatestStable = Text(pin.LatestStable),
-            LatestPreview = Text(pin.LatestPreview),
-            Policy = pin.Policy.ToString(),
+            Id = resolution.Declaration.Id,
+            DeclaringFile = resolution.Declaration.DeclaringFile,
+            CurrentVersion = resolution.Declaration.VersionText,
+            Target = Text(resolution.Target),
+            State = StateOf(resolution.State),
+            LatestStable = Text(resolution.LatestStable),
+            LatestPreview = Text(resolution.LatestPreview),
+            Policy = resolution.Policy.ToString(),
         };
 
     private static DependencyResult ResultOf(NetSdkResolution netSdk)

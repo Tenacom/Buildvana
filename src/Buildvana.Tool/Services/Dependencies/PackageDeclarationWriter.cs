@@ -28,22 +28,22 @@ internal sealed class PackageDeclarationWriter(IHomeDirectoryProvider home, IRep
     /// <summary>
     /// Writes the pins that move.
     /// </summary>
-    /// <param name="pins">What the run made of the package pins. Only the ones that move are written.</param>
+    /// <param name="resolutions">What the run made of the package pins. Only the ones that move are written.</param>
     /// <exception cref="BuildFailedException">A file could not be read or written, or no longer states a pin
     /// the run moves.</exception>
-    public void Write(IReadOnlyList<VersionResolution> pins)
+    public void Write(IReadOnlyList<VersionResolution> resolutions)
     {
-        Guard.IsNotNull(pins);
-        foreach (var file in DeclarationWriting.Moving(pins).GroupBy(static pin => pin.Pin.DeclaringFile))
+        Guard.IsNotNull(resolutions);
+        foreach (var file in DeclarationWriting.Moving(resolutions).GroupBy(static move => move.Pin.DeclaringFile))
         {
             var path = home.GetFullPath(file.Key);
-            var items = file.Where(static pin => pin.Pin.ItemType is not null).ToArray();
-            var directives = file.Where(static pin => pin.Pin.ItemType is null).ToArray();
+            var items = file.Where(static move => move.Pin.ItemType is not null).ToArray();
+            var directives = file.Where(static move => move.Pin.ItemType is null).ToArray();
             if (items.Length > 0)
             {
                 var targets = DeclarationWriting.TargetsOf(items);
                 var itemTypes = items
-                    .Select(static pin => pin.Pin.ItemType)
+                    .Select(static move => move.Pin.ItemType)
                     .OfType<string>()
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray();
@@ -51,7 +51,7 @@ internal sealed class PackageDeclarationWriter(IHomeDirectoryProvider home, IRep
                 var rewritten = MsBuildPackageItemEditor.RewriteVersions(
                     path,
                     itemTypes,
-                    pin => DeclarationWriting.Restate(targets, pin.ItemType, pin.Id, pin.VersionText));
+                    item => DeclarationWriting.Restate(targets, item.ItemType, item.Id, item.VersionText));
 
                 EnsureEdited(rewritten, path, "moves");
             }
@@ -73,20 +73,20 @@ internal sealed class PackageDeclarationWriter(IHomeDirectoryProvider home, IRep
     /// <summary>
     /// Removes pins, in the files that declare them.
     /// </summary>
-    /// <param name="pins">The pins to remove. Only MSBuild items are removed: a directive is a reference,
+    /// <param name="declarations">The pins to remove. Only MSBuild items are removed: a directive is a reference,
     /// and a reference is removed by whoever wrote it.</param>
     /// <exception cref="BuildFailedException">A file could not be read or written, or no longer states a pin
     /// the run removes.</exception>
-    public void Remove(IReadOnlyList<VersionDeclaration> pins)
+    public void Remove(IReadOnlyList<VersionDeclaration> declarations)
     {
-        Guard.IsNotNull(pins);
-        var items = pins.Where(static pin => pin.ItemType is not null);
-        foreach (var file in items.GroupBy(static pin => pin.DeclaringFile))
+        Guard.IsNotNull(declarations);
+        var items = declarations.Where(static declaration => declaration.ItemType is not null);
+        foreach (var file in items.GroupBy(static declaration => declaration.DeclaringFile))
         {
             var path = home.GetFullPath(file.Key);
             var keys = DeclarationWriting.KeysOf(file);
             var itemTypes = file
-                .Select(static pin => pin.ItemType)
+                .Select(static declaration => declaration.ItemType)
                 .OfType<string>()
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
@@ -94,7 +94,7 @@ internal sealed class PackageDeclarationWriter(IHomeDirectoryProvider home, IRep
             var removed = MsBuildPackageItemEditor.RemoveItems(
                 path,
                 itemTypes,
-                pin => DeclarationWriting.Names(keys, pin.ItemType, pin.Id, pin.VersionText));
+                item => DeclarationWriting.Names(keys, item.ItemType, item.Id, item.VersionText));
 
             EnsureEdited(removed, path, "removes");
             reporter.Detail($"Removed the orphaned versions stated in {file.Key}.");

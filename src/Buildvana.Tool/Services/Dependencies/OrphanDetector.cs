@@ -95,7 +95,7 @@ internal sealed class OrphanDetector(
             }
         }
 
-        var orphans = candidates.Where(pin => !referenced.Contains(pin.Id)).ToArray();
+        var orphans = candidates.Where(declaration => !referenced.Contains(declaration.Id)).ToArray();
 
         // The restore above rewrote every graph from an evaluation without the override files, and a caller
         // that writes nothing has nothing else to put them back with.
@@ -117,8 +117,8 @@ internal sealed class OrphanDetector(
     // What a repository pins centrally, whatever file states it: a PackageVersion item is a central pin, and
     // a central pin is the one kind of pin that can be orphaned. A PackageReference is the reference itself,
     // and a directive pin is one too.
-    private static bool IsCentralDeclaration(VersionDeclaration pin)
-        => string.Equals(pin.ItemType, "PackageVersion", StringComparison.OrdinalIgnoreCase);
+    private static bool IsCentralDeclaration(VersionDeclaration declaration)
+        => string.Equals(declaration.ItemType, "PackageVersion", StringComparison.OrdinalIgnoreCase);
 
     // A project is evaluated once per target framework, and one assets file answers for all of them.
     private static IReadOnlyList<(string ProjectFullPath, string AssetsFilePath)> ProjectsOf(

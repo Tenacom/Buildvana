@@ -31,21 +31,21 @@ internal sealed class ToolPinUpdater(IProcessRunner processRunner, IHomeDirector
     /// <summary>
     /// Updates the tools that move.
     /// </summary>
-    /// <param name="pins">What the run made of the tool pins. Only the ones that move are updated.</param>
+    /// <param name="resolutions">What the run made of the tool pins. Only the ones that move are updated.</param>
     /// <param name="cancellationToken">A token that, when signalled, terminates the spawned process.</param>
     /// <returns>A task representing the ongoing operation.</returns>
     /// <exception cref="BuildFailedException">A tool update failed. Nothing after it runs, the remaining
     /// tools included.</exception>
-    public async Task UpdateAsync(IReadOnlyList<VersionResolution> pins, CancellationToken cancellationToken = default)
+    public async Task UpdateAsync(IReadOnlyList<VersionResolution> resolutions, CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(pins);
-        foreach (var pin in DeclarationWriting.Moving(pins))
+        Guard.IsNotNull(resolutions);
+        foreach (var move in DeclarationWriting.Moving(resolutions))
         {
-            var version = pin.Target.ToNormalizedString();
-            reporter.Info($"Updating tool {pin.Pin.Id} to {version}...");
+            var version = move.Target.ToNormalizedString();
+            reporter.Info($"Updating tool {move.Pin.Id} to {version}...");
             _ = await processRunner.RunAsync(
                 DotNetMuxer.Path,
-                ArgumentsFor(pin.Pin, version, IsDowngrade(pin)),
+                ArgumentsFor(move.Pin, version, IsDowngrade(move)),
                 workingDirectory: home.HomeDirectory,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
         }
@@ -53,8 +53,8 @@ internal sealed class ToolPinUpdater(IProcessRunner processRunner, IHomeDirector
 
     // The CLI has a downgrade guard of its own, and it stays armed unless the run is an assisted manual
     // edit: a policy-driven update never lowers a pin, so a downgrade the CLI blocks there is a bug caught.
-    private static bool IsDowngrade(PinMove pin)
-        => pin.Pin.Version is { } current && VersionComparer.VersionRelease.Compare(pin.Target, current) < 0;
+    private static bool IsDowngrade(PinMove move)
+        => move.Pin.Version is { } current && VersionComparer.VersionRelease.Compare(move.Target, current) < 0;
 
     private static string[] ArgumentsFor(VersionDeclaration pin, string version, bool isDowngrade)
         => isDowngrade

@@ -74,7 +74,7 @@ internal static class DependencyScopeSelection
     /// Narrows a selection to what the arguments of an update run allow.
     /// </summary>
     /// <param name="selected">The scopes the invocation selected.</param>
-    /// <param name="namesPins">Whether an argument names the pins the run is about.</param>
+    /// <param name="namesPackages">Whether an argument names the pins the run is about.</param>
     /// <param name="statesVersion">Whether the command line states a version with <c>--to</c>.</param>
     /// <returns>The scopes to manage.</returns>
     /// <exception cref="BuildFailedException">A version is stated for the .NET SDK baseline while another
@@ -84,10 +84,10 @@ internal static class DependencyScopeSelection
     /// baseline alone. Stating a version without naming a pin goes the other way: the version is the
     /// baseline's, and it is an edit of that scope alone.</para>
     /// </remarks>
-    public static IReadOnlySet<DependencyScope> Narrow(IReadOnlySet<DependencyScope> selected, bool namesPins, bool statesVersion)
+    public static IReadOnlySet<DependencyScope> Narrow(IReadOnlySet<DependencyScope> selected, bool namesPackages, bool statesVersion)
     {
         Guard.IsNotNull(selected);
-        if (namesPins)
+        if (namesPackages)
         {
             return selected.Where(static scope => scope != DependencyScope.NetSdk).ToHashSet();
         }

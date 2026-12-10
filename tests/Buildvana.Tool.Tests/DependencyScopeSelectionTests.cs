@@ -16,14 +16,14 @@ internal sealed class DependencyScopeSelectionTests
     [Test]
     public async Task Narrow_WhenAnArgumentNamesPins_LeavesTheNetSdkAlone()
     {
-        var scopes = DependencyScopeSelection.Narrow(AllScopes.ToHashSet(), namesPins: true, statesVersion: false);
+        var scopes = DependencyScopeSelection.Narrow(AllScopes.ToHashSet(), namesPackages: true, statesVersion: false);
         await Assert.That(scopes).IsEquivalentTo([DependencyScope.Sdks, DependencyScope.Tools, DependencyScope.Packages]);
     }
 
     [Test]
     public async Task Narrow_WithNeitherAnArgumentNorAVersion_ChangesNothing()
     {
-        var scopes = DependencyScopeSelection.Narrow(AllScopes.ToHashSet(), namesPins: false, statesVersion: false);
+        var scopes = DependencyScopeSelection.Narrow(AllScopes.ToHashSet(), namesPackages: false, statesVersion: false);
         await Assert.That(scopes).IsEquivalentTo(AllScopes);
     }
 
@@ -31,7 +31,7 @@ internal sealed class DependencyScopeSelectionTests
     public async Task Narrow_WithAVersionForTheNetSdkAlone_ChangesNothing()
     {
         var selected = new HashSet<DependencyScope> { DependencyScope.NetSdk };
-        var scopes = DependencyScopeSelection.Narrow(selected, namesPins: false, statesVersion: true);
+        var scopes = DependencyScopeSelection.Narrow(selected, namesPackages: false, statesVersion: true);
         await Assert.That(scopes).IsEquivalentTo([DependencyScope.NetSdk]);
     }
 
@@ -40,7 +40,7 @@ internal sealed class DependencyScopeSelectionTests
     public async Task Narrow_WithAVersionAndAnotherScopeSelected_IsRefused()
     {
         var exception = Assert.Throws<BuildFailedException>(
-            () => DependencyScopeSelection.Narrow(AllScopes.ToHashSet(), namesPins: false, statesVersion: true));
+            () => DependencyScopeSelection.Narrow(AllScopes.ToHashSet(), namesPackages: false, statesVersion: true));
         await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.Usage);
     }
 
@@ -48,7 +48,7 @@ internal sealed class DependencyScopeSelectionTests
     public async Task Narrow_WithAVersionAndTheNetSdkNotSelected_IsRefused()
     {
         var selected = new HashSet<DependencyScope> { DependencyScope.Packages };
-        await Assert.That(() => DependencyScopeSelection.Narrow(selected, namesPins: false, statesVersion: true))
+        await Assert.That(() => DependencyScopeSelection.Narrow(selected, namesPackages: false, statesVersion: true))
             .Throws<BuildFailedException>();
     }
 

@@ -29,13 +29,13 @@ internal sealed class SdkPinWriter(IHomeDirectoryProvider home, IJsonHelper json
     /// <summary>
     /// Writes the pins that move.
     /// </summary>
-    /// <param name="pins">What the run made of the project SDK pins. Only the ones that move are written.</param>
+    /// <param name="resolutions">What the run made of the project SDK pins. Only the ones that move are written.</param>
     /// <exception cref="BuildFailedException">A file could not be read or written, or no longer states a pin
     /// the run moves.</exception>
-    public void Write(IReadOnlyList<VersionResolution> pins)
+    public void Write(IReadOnlyList<VersionResolution> resolutions)
     {
-        Guard.IsNotNull(pins);
-        foreach (var file in DeclarationWriting.Moving(pins).GroupBy(static pin => pin.Pin.DeclaringFile))
+        Guard.IsNotNull(resolutions);
+        foreach (var file in DeclarationWriting.Moving(resolutions).GroupBy(static move => move.Pin.DeclaringFile))
         {
             var path = home.GetFullPath(file.Key);
             if (string.Equals(file.Key, GlobalJsonDeclarationReader.RelativePath, StringComparison.Ordinal))
@@ -61,12 +61,12 @@ internal sealed class SdkPinWriter(IHomeDirectoryProvider home, IJsonHelper json
     private static void EnsureWritten(bool written, string path)
         => BuildFailedException.ThrowIfNot(written, $"{path} no longer states a project SDK version this run moves.");
 
-    private void WriteGlobalJson(string path, IReadOnlyList<PinMove> pins)
+    private void WriteGlobalJson(string path, IReadOnlyList<PinMove> moves)
     {
         var targets = new Dictionary<string, NuGetVersion>(StringComparer.OrdinalIgnoreCase);
-        foreach (var pin in pins)
+        foreach (var move in moves)
         {
-            targets[pin.Pin.Id] = pin.Target;
+            targets[move.Pin.Id] = move.Target;
         }
 
         var rewritten = jsonHelper.RewriteStringValues(

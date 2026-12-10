@@ -31,14 +31,14 @@ internal sealed class AdditionalGroupDeclarationReaderTests
         using var home = new TempHome();
         home.WriteFile(GroupFile, GroupFileContent);
         var runner = Answer(home, ("StyleCop.Analyzers", "1.2.0-beta.556", "patch-"), ("Tools.InnoSetup", "7.1.0", null));
-        var pins = await ReadAsync(home, runner).ConfigureAwait(false);
-        await Assert.That(pins.Select(static pin => pin.Id + " " + pin.VersionText))
+        var declarations = await ReadAsync(home, runner).ConfigureAwait(false);
+        await Assert.That(declarations.Select(static declaration => declaration.Id + " " + declaration.VersionText))
             .IsEquivalentTo(["StyleCop.Analyzers 1.2.0-beta.556", "Tools.InnoSetup 7.1.0"]);
-        await Assert.That(pins[0].GroupCaption).IsEqualTo("SDK package injections");
-        await Assert.That(pins[0].ItemType).IsEqualTo("BV_PackageVersion");
-        await Assert.That(pins[0].MetadataPolicy).IsEqualTo("patch-");
-        await Assert.That(pins[0].DeclaringFile).IsEqualTo(GroupFile);
-        await Assert.That(pins[0].Management).IsEqualTo(VersionManagement.Managed);
+        await Assert.That(declarations[0].GroupCaption).IsEqualTo("SDK package injections");
+        await Assert.That(declarations[0].ItemType).IsEqualTo("BV_PackageVersion");
+        await Assert.That(declarations[0].MetadataPolicy).IsEqualTo("patch-");
+        await Assert.That(declarations[0].DeclaringFile).IsEqualTo(GroupFile);
+        await Assert.That(declarations[0].Management).IsEqualTo(VersionManagement.Managed);
     }
 
     [Test]
@@ -59,10 +59,10 @@ internal sealed class AdditionalGroupDeclarationReaderTests
     {
         using var home = new TempHome();
         var runner = new FakeProcessRunner();
-        var pins = await new AdditionalGroupDeclarationReader(home.Provider, new BuildvanaConfig(), runner, NullReporter.Instance)
+        var declarations = await new AdditionalGroupDeclarationReader(home.Provider, new BuildvanaConfig(), runner, NullReporter.Instance)
             .ReadAsync()
             .ConfigureAwait(false);
-        await Assert.That(pins).IsEmpty();
+        await Assert.That(declarations).IsEmpty();
         await Assert.That(runner.Runs).IsEmpty();
     }
 
@@ -105,8 +105,8 @@ internal sealed class AdditionalGroupDeclarationReaderTests
         using var home = new TempHome();
         home.WriteFile(GroupFile, content);
         var runner = Answer(home, ("Tools.InnoSetup", "7.1.0", null));
-        var pins = await ReadAsync(home, runner).ConfigureAwait(false);
-        await Assert.That(pins.Single().Management).IsEqualTo(VersionManagement.IndirectVersion);
+        var declarations = await ReadAsync(home, runner).ConfigureAwait(false);
+        await Assert.That(declarations.Single().Management).IsEqualTo(VersionManagement.IndirectVersion);
     }
 
     [Test]
@@ -124,8 +124,8 @@ internal sealed class AdditionalGroupDeclarationReaderTests
         using var home = new TempHome();
         home.WriteFile(GroupFile, content);
         var runner = Answer(home, ("Tools.InnoSetup", "7.0.0", null));
-        var pins = await ReadAsync(home, runner).ConfigureAwait(false);
-        await Assert.That(pins.Single().Management).IsEqualTo(VersionManagement.UnknownOrigin);
+        var declarations = await ReadAsync(home, runner).ConfigureAwait(false);
+        await Assert.That(declarations.Single().Management).IsEqualTo(VersionManagement.UnknownOrigin);
     }
 
     // MSBuild carries the layout of a Version child element into the value it evaluates, and the group's
@@ -149,9 +149,9 @@ internal sealed class AdditionalGroupDeclarationReaderTests
         using var home = new TempHome();
         home.WriteFile(GroupFile, content);
         var runner = Answer(home, ("Tools.InnoSetup", @"\n      7.1.0\n    ", null));
-        var pin = (await ReadAsync(home, runner).ConfigureAwait(false)).Single();
-        await Assert.That(pin.Management).IsEqualTo(VersionManagement.Managed);
-        await Assert.That(pin.VersionText).IsEqualTo("7.1.0");
+        var declaration = (await ReadAsync(home, runner).ConfigureAwait(false)).Single();
+        await Assert.That(declaration.Management).IsEqualTo(VersionManagement.Managed);
+        await Assert.That(declaration.VersionText).IsEqualTo("7.1.0");
     }
 
     [Test]

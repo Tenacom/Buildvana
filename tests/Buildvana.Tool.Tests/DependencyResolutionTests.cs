@@ -18,8 +18,8 @@ internal sealed class DependencyResolutionTests
         await Assert.That(resolution.Sdks.Select(static sdk => sdk.Declaration.Id)).IsEquivalentTo(["Contoso.Sdk"]);
         await Assert.That(resolution.Tools.Select(static tool => tool.Declaration.Id)).IsEquivalentTo(["ngbv"]);
         await Assert.That(resolution.Packages.Select(static package => package.Declaration.Id)).IsEquivalentTo(["Alpha", "Beta"]);
-        var pins = resolution.Sdks.Concat(resolution.Tools).Concat(resolution.Packages);
-        await Assert.That(pins.Select(static pin => pin.State).Distinct()).IsEquivalentTo([VersionResolutionState.Skipped]);
+        var resolutions = resolution.Sdks.Concat(resolution.Tools).Concat(resolution.Packages);
+        await Assert.That(resolutions.Select(static resolution => resolution.State).Distinct()).IsEquivalentTo([VersionResolutionState.Skipped]);
     }
 
     // The args state the repository as the run leaves it, and a removed pin is one the repository no longer
@@ -28,7 +28,7 @@ internal sealed class DependencyResolutionTests
     public async Task Skipping_LeavesOutTheDeclarationsTheRunRemoved()
     {
         var inventory = Inventory();
-        var removed = inventory.Packages.Where(static pin => pin.Id == "Alpha").ToArray();
+        var removed = inventory.Packages.Where(static declaration => declaration.Id == "Alpha").ToArray();
 
         var resolution = Skipping(inventory, removed);
 

@@ -39,7 +39,7 @@ internal sealed record DependencyResolution
     /// </summary>
     public bool HasPendingWork
         => NetSdk is { State: VersionResolutionState.Updated } or { WritesAllowPrerelease: true }
-            || Sdks.Concat(Tools).Concat(Packages).Any(static pin => pin.State == VersionResolutionState.Updated);
+            || Sdks.Concat(Tools).Concat(Packages).Any(static resolution => resolution.State == VersionResolutionState.Updated);
 
     /// <summary>
     /// States every pin of an inventory as skipped, which is what a run that resolves none of them made of
@@ -66,26 +66,26 @@ internal sealed record DependencyResolution
             NetSdk = inventory.NetSdk is { } netSdk ? Skipping(netSdk, policies) : null,
             Sdks = Skipping(inventory.Sdks, policies),
             Tools = Skipping(inventory.Tools, policies),
-            Packages = Skipping(inventory.Packages.Where(pin => !gone.Contains(pin)), policies),
+            Packages = Skipping(inventory.Packages.Where(declaration => !gone.Contains(declaration)), policies),
         };
     }
 
-    private static NetSdkResolution Skipping(NetSdkBaseline pin, EffectivePolicyResolver policies)
+    private static NetSdkResolution Skipping(NetSdkBaseline baseline, EffectivePolicyResolver policies)
         => new() {
-            Baseline = pin,
+            Baseline = baseline,
             Policy = policies.ResolveNetSdk(),
             State = VersionResolutionState.Skipped,
             WritesAllowPrerelease = false,
         };
 
     private static IReadOnlyList<VersionResolution> Skipping(
-        IEnumerable<VersionDeclaration> pins,
+        IEnumerable<VersionDeclaration> declarations,
         EffectivePolicyResolver policies)
     {
         return [
-            .. pins.Select(pin => new VersionResolution {
-                Declaration = pin,
-                Policy = policies.Resolve(pin),
+            .. declarations.Select(declaration => new VersionResolution {
+                Declaration = declaration,
+                Policy = policies.Resolve(declaration),
                 State = VersionResolutionState.Skipped,
             }),
         ];

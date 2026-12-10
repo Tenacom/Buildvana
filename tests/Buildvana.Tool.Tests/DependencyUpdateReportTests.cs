@@ -28,9 +28,9 @@ internal sealed class DependencyUpdateReportTests
     [Test]
     public async Task WriteUpdate_AtEightyColumns_BreaksNoNameAndNoVersion()
     {
-        var pin = VersionDeclaration.Create(DependencyScope.Packages, "Microsoft.Build.NoTargets", "3.7.134", "Directory.Packages.props");
+        var declaration = VersionDeclaration.Create(DependencyScope.Packages, "Microsoft.Build.NoTargets", "3.7.134", "Directory.Packages.props");
         var resolution = Packages(new VersionResolution {
-            Declaration = pin,
+            Declaration = declaration,
             Policy = Policy("minor"),
             State = VersionResolutionState.UpToDate,
             LatestStable = NuGetVersion.Parse("3.7.134"),
@@ -83,12 +83,12 @@ internal sealed class DependencyUpdateReportTests
         VersionManagement management,
         string reason)
     {
-        var pin = VersionDeclaration.Create(DependencyScope.Packages, "Serilog", versionText, "Directory.Packages.props") with {
+        var declaration = VersionDeclaration.Create(DependencyScope.Packages, "Serilog", versionText, "Directory.Packages.props") with {
             Management = management,
         };
 
         var resolution = Packages(new VersionResolution {
-            Declaration = pin,
+            Declaration = declaration,
             Policy = Policy("minor"),
             State = VersionResolutionState.Unmanaged,
         });
@@ -314,7 +314,7 @@ internal sealed class DependencyUpdateReportTests
             LatestStable = NuGetVersion.Parse(version),
         };
 
-    private static DependencyResolution Packages(params VersionResolution[] pins) => new() { Packages = pins };
+    private static DependencyResolution Packages(params VersionResolution[] resolutions) => new() { Packages = resolutions };
 
     private static string[] Lines(string output) => output.ReplaceLineEndings("\n").Split('\n');
 

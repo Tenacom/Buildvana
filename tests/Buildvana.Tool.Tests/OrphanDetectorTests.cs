@@ -25,7 +25,7 @@ internal sealed class OrphanDetectorTests
 
         var orphans = await DetectAsync(Inventory(home, ["Alpha", "Beta"])).ConfigureAwait(false);
 
-        await Assert.That(orphans.Select(static pin => pin.Id)).IsEquivalentTo(["Alpha"]);
+        await Assert.That(orphans.Select(static declaration => declaration.Id)).IsEquivalentTo(["Alpha"]);
     }
 
     // NuGet compares package ids without regard to case, and so does the reference the assets file states.
@@ -88,7 +88,7 @@ internal sealed class OrphanDetectorTests
 
         var orphans = await DetectAsync(Inventory(home, ["Alpha", "Beta"])).ConfigureAwait(false);
 
-        await Assert.That(orphans.Select(static pin => pin.Id)).IsEquivalentTo(["Alpha"]);
+        await Assert.That(orphans.Select(static declaration => declaration.Id)).IsEquivalentTo(["Alpha"]);
     }
 
     // A PackageReference is the reference itself, so no pin of that shape can be an orphan. Nothing is
@@ -178,7 +178,7 @@ internal sealed class OrphanDetectorTests
 
         var orphans = await DetectAsync(Inventory(home, ["Alpha"])).ConfigureAwait(false);
 
-        await Assert.That(orphans.Select(static pin => pin.Id)).IsEquivalentTo(["Alpha"]);
+        await Assert.That(orphans.Select(static declaration => declaration.Id)).IsEquivalentTo(["Alpha"]);
     }
 
     // NU1900 says a source could not be read in full, which stops the override lifecycle, and NU1905 that an
@@ -194,7 +194,7 @@ internal sealed class OrphanDetectorTests
 
         var orphans = await DetectAsync(Inventory(home, ["Alpha"])).ConfigureAwait(false);
 
-        await Assert.That(orphans.Select(static pin => pin.Id)).IsEquivalentTo(["Alpha"]);
+        await Assert.That(orphans.Select(static declaration => declaration.Id)).IsEquivalentTo(["Alpha"]);
     }
 
     private static TempHome NewHome(AssetsFile assets)
