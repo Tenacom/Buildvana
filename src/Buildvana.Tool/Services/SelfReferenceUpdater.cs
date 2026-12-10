@@ -135,17 +135,17 @@ internal sealed class SelfReferenceUpdater
         });
 
     private bool UpdateMsBuildXml(string path, IReadOnlyDictionary<string, string> produced, string[] itemTypes)
-        => MsBuildPackageItemEditor.RewriteVersions(path, itemTypes, pin => {
-            if (!produced.TryGetValue(pin.Id, out var newVersion))
+        => MsBuildPackageItemEditor.RewriteVersions(path, itemTypes, item => {
+            if (!produced.TryGetValue(item.Id, out var newVersion))
             {
                 return null;
             }
 
             // Don't rewrite property references like $(SomeVersion) — they'd silently lose their indirection.
-            if (pin.VersionText.Contains("$(", StringComparison.Ordinal))
+            if (item.VersionText.Contains("$(", StringComparison.Ordinal))
             {
                 _reporter.Detail(
-                    $"Self-reference update: leaving property-reference version '{pin.VersionText}' on package '{pin.Id}' unchanged.");
+                    $"Self-reference update: leaving property-reference version '{item.VersionText}' on package '{item.Id}' unchanged.");
                 return null;
             }
 

@@ -23,15 +23,15 @@ internal static class DeclarationWriting
     /// <summary>
     /// Names the pins a run moves.
     /// </summary>
-    /// <param name="pins">What the run made of a scope's pins.</param>
+    /// <param name="resolutions">What the run made of a scope's pins.</param>
     /// <returns>The pins that move, each with the version it moves to.</returns>
-    public static IEnumerable<PinMove> Moving(IEnumerable<VersionResolution> pins)
+    public static IEnumerable<PinMove> Moving(IEnumerable<VersionResolution> resolutions)
     {
-        foreach (var pin in pins)
+        foreach (var resolution in resolutions)
         {
-            if (pin is { State: VersionResolutionState.Updated, Target: { } target })
+            if (resolution is { State: VersionResolutionState.Updated, Target: { } target })
             {
-                yield return new PinMove(pin.Declaration, target);
+                yield return new PinMove(resolution.Declaration, target);
             }
         }
     }
@@ -39,14 +39,14 @@ internal static class DeclarationWriting
     /// <summary>
     /// Indexes the versions a set of pins moves to, by what identifies each pin in its file.
     /// </summary>
-    /// <param name="pins">The pins that move.</param>
+    /// <param name="moves">The pins that move.</param>
     /// <returns>The lookup a rewrite consults for every declaration it walks past.</returns>
-    public static Dictionary<DeclarationKey, NuGetVersion> TargetsOf(IEnumerable<PinMove> pins)
+    public static Dictionary<DeclarationKey, NuGetVersion> TargetsOf(IEnumerable<PinMove> moves)
     {
         var targets = new Dictionary<DeclarationKey, NuGetVersion>();
-        foreach (var pin in pins)
+        foreach (var move in moves)
         {
-            targets[KeyOf(pin.Pin.ItemType, pin.Pin.Id, pin.Pin.VersionText)] = pin.Target;
+            targets[KeyOf(move.Pin.ItemType, move.Pin.Id, move.Pin.VersionText)] = move.Target;
         }
 
         return targets;
@@ -55,10 +55,10 @@ internal static class DeclarationWriting
     /// <summary>
     /// Indexes a set of pins by what identifies each of them in its file.
     /// </summary>
-    /// <param name="pins">The pins, all of them declared in one file.</param>
+    /// <param name="declarations">The pins, all of them declared in one file.</param>
     /// <returns>The lookup a removal consults for every declaration it walks past.</returns>
-    public static HashSet<DeclarationKey> KeysOf(IEnumerable<VersionDeclaration> pins)
-        => [.. pins.Select(static pin => KeyOf(pin.ItemType, pin.Id, pin.VersionText))];
+    public static HashSet<DeclarationKey> KeysOf(IEnumerable<VersionDeclaration> declarations)
+        => [.. declarations.Select(static declaration => KeyOf(declaration.ItemType, declaration.Id, declaration.VersionText))];
 
     /// <summary>
     /// States the version a declaration moves to, in the place the file gives it.

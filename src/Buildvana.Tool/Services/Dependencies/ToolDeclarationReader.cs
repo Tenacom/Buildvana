@@ -61,16 +61,16 @@ internal sealed class ToolDeclarationReader(IHomeDirectoryProvider home, IJsonHe
             throw ToolManifest.LegacyManifestError(home.HomeDirectory, legacyPaths);
         }
 
-        var pins = new List<VersionDeclaration>();
+        var declarations = new List<VersionDeclaration>();
         foreach (var relativePath in manifestPaths)
         {
-            ReadManifest(relativePath, pins);
+            ReadManifest(relativePath, declarations);
         }
 
-        return pins;
+        return declarations;
     }
 
-    private void ReadManifest(string relativePath, List<VersionDeclaration> pins)
+    private void ReadManifest(string relativePath, List<VersionDeclaration> declarations)
     {
         if (jsonHelper.LoadObject(home.GetFullPath(relativePath))[ToolsSectionName] is not JsonObject tools)
         {
@@ -91,7 +91,7 @@ internal sealed class ToolDeclarationReader(IHomeDirectoryProvider home, IJsonHe
                 && entry[VersionMemberName] is JsonValue value
                 && value.TryGetValue<string>(out var version))
             {
-                pins.Add(VersionDeclaration.Create(DependencyScope.Tools, id, version, relativePath));
+                declarations.Add(VersionDeclaration.Create(DependencyScope.Tools, id, version, relativePath));
             }
         }
     }

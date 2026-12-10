@@ -34,15 +34,15 @@ internal static class VersionNotes
     /// <summary>
     /// Says what a reader must know about a pin of an id-shaped scope.
     /// </summary>
-    /// <param name="pin">The pin.</param>
+    /// <param name="declaration">The pin.</param>
     /// <param name="policy">The pin's effective policy.</param>
     /// <returns>The note, or an empty string when the pin calls for none.</returns>
     /// <remarks>
     /// <para>A pin <c>bv</c> does not manage calls for none: its line states the reason, from
     /// <see cref="Unmanaged"/>.</para>
     /// </remarks>
-    public static string For(VersionDeclaration pin, PackageUpdatePolicy policy)
-        => pin.Management == VersionManagement.Managed ? ForVersion(pin.Version, policy) : string.Empty;
+    public static string For(VersionDeclaration declaration, PackageUpdatePolicy policy)
+        => declaration.Management == VersionManagement.Managed ? ForVersion(declaration.Version, policy) : string.Empty;
 
     /// <summary>
     /// Says what a reader must know about a version a run states for a pin <c>bv</c> manages.
@@ -60,7 +60,7 @@ internal static class VersionNotes
     /// <summary>
     /// Says what a reader must know about the .NET SDK baseline.
     /// </summary>
-    /// <param name="pin">The pin.</param>
+    /// <param name="baseline">The pin.</param>
     /// <param name="policy">The scope's policy.</param>
     /// <returns>The note, or an empty string when the pin calls for none.</returns>
     /// <remarks>
@@ -69,9 +69,9 @@ internal static class VersionNotes
     /// <para>A pin <c>bv</c> does not manage calls for none: its line states the reason, from
     /// <see cref="Unmanaged"/>.</para>
     /// </remarks>
-    public static string ForNetSdk(NetSdkBaseline pin, NetSdkUpdatePolicy policy)
+    public static string ForNetSdk(NetSdkBaseline baseline, NetSdkUpdatePolicy policy)
     {
-        var disagrees = pin.Management == VersionManagement.Managed && pin.AllowPrerelease != policy.AllowPrerelease;
+        var disagrees = baseline.Management == VersionManagement.Managed && baseline.AllowPrerelease != policy.AllowPrerelease;
         return disagrees ? AllowPrereleaseMismatch : string.Empty;
     }
 

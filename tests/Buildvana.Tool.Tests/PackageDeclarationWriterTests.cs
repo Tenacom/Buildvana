@@ -130,8 +130,8 @@ internal sealed class PackageDeclarationWriterTests
     {
         using var home = new TempHome();
         home.WriteFile(PropsFile, TwoPins);
-        var pin = VersionDeclaration.Create(DependencyScope.Packages, "Serilog", "3.0.0", PropsFile) with { ItemType = "PackageVersion" };
-        Write(home, new VersionResolution { Declaration = pin, Policy = Policy(), State = VersionResolutionState.UpToDate });
+        var declaration = VersionDeclaration.Create(DependencyScope.Packages, "Serilog", "3.0.0", PropsFile) with { ItemType = "PackageVersion" };
+        Write(home, new VersionResolution { Declaration = declaration, Policy = Policy(), State = VersionResolutionState.UpToDate });
         await Assert.That(home.ReadFile(PropsFile)).IsEqualTo(TwoPins);
     }
 
@@ -149,7 +149,7 @@ internal sealed class PackageDeclarationWriterTests
 
         using var home = new TempHome();
         home.WriteFile(PropsFile, TwoPins);
-        Remove(home, Pinned("Serilog", "3.0.0", PropsFile));
+        Remove(home, Declaration("Serilog", "3.0.0", PropsFile));
         await Assert.That(home.ReadFile(PropsFile)).IsEqualTo(onePin);
     }
 
@@ -166,7 +166,7 @@ internal sealed class PackageDeclarationWriterTests
 
         using var home = new TempHome();
         home.WriteFile("tools/build.cs", app);
-        Remove(home, Pinned("Serilog", "3.0.0", "tools/build.cs", itemType: null));
+        Remove(home, Declaration("Serilog", "3.0.0", "tools/build.cs", itemType: null));
         await Assert.That(home.ReadFile("tools/build.cs")).IsEqualTo(app);
     }
 
@@ -178,7 +178,7 @@ internal sealed class PackageDeclarationWriterTests
         home.WriteFile(PropsFile, TwoPins);
 
         // ReSharper disable once AccessToDisposedClosure // the assertion invokes the delegate before returning
-        await Assert.That(() => Remove(home, Pinned("Serilog", "2.0.0", PropsFile))).Throws<BuildFailedException>();
+        await Assert.That(() => Remove(home, Declaration("Serilog", "2.0.0", PropsFile))).Throws<BuildFailedException>();
         await Assert.That(home.ReadFile(PropsFile)).IsEqualTo(TwoPins);
     }
 
@@ -196,12 +196,12 @@ internal sealed class PackageDeclarationWriterTests
             Target = NuGetVersion.Parse(to),
         };
 
-    private static VersionDeclaration Pinned(string id, string version, string file, string? itemType = "PackageVersion")
+    private static VersionDeclaration Declaration(string id, string version, string file, string? itemType = "PackageVersion")
         => VersionDeclaration.Create(DependencyScope.Packages, id, version, file) with { ItemType = itemType };
 
-    private static void Write(TempHome home, params VersionResolution[] pins)
-        => new PackageDeclarationWriter(home.Provider, NullReporter.Instance).Write(pins);
+    private static void Write(TempHome home, params VersionResolution[] resolutions)
+        => new PackageDeclarationWriter(home.Provider, NullReporter.Instance).Write(resolutions);
 
-    private static void Remove(TempHome home, params VersionDeclaration[] pins)
-        => new PackageDeclarationWriter(home.Provider, NullReporter.Instance).Remove(pins);
+    private static void Remove(TempHome home, params VersionDeclaration[] declarations)
+        => new PackageDeclarationWriter(home.Provider, NullReporter.Instance).Remove(declarations);
 }

@@ -31,8 +31,8 @@ internal sealed class DependencyReportRendererTests
     [Test]
     public async Task Write_IndentsTheFileThePinAndTheNote()
     {
-        var pin = VersionDeclaration.Create(DependencyScope.Packages, "Serilog", "5.0.0-preview.1", "Directory.Packages.props");
-        var lines = Lines(Render(new DependencyInventory { Packages = [pin] }, [DependencyScope.Packages]));
+        var declaration = VersionDeclaration.Create(DependencyScope.Packages, "Serilog", "5.0.0-preview.1", "Directory.Packages.props");
+        var lines = Lines(Render(new DependencyInventory { Packages = [declaration] }, [DependencyScope.Packages]));
         var index = Array.IndexOf(lines, "    Directory.Packages.props");
         await Assert.That(index).IsGreaterThanOrEqualTo(0);
         await Assert.That(lines[index + 1]).IsEqualTo("      = Serilog 5.0.0-preview.1 (minor)");
@@ -104,11 +104,11 @@ internal sealed class DependencyReportRendererTests
         VersionManagement management,
         string reason)
     {
-        var pin = VersionDeclaration.Create(DependencyScope.Packages, "Newtonsoft.Json", versionText, "Directory.Packages.props") with {
+        var declaration = VersionDeclaration.Create(DependencyScope.Packages, "Newtonsoft.Json", versionText, "Directory.Packages.props") with {
             Management = management,
         };
 
-        var lines = Lines(Render(new DependencyInventory { Packages = [pin] }, [DependencyScope.Packages]));
+        var lines = Lines(Render(new DependencyInventory { Packages = [declaration] }, [DependencyScope.Packages]));
         var index = Array.IndexOf(lines, $"        Newtonsoft.Json {versionText} (unmanaged: {reason})");
         await Assert.That(index).IsGreaterThanOrEqualTo(0);
         await Assert.That(lines[index + 1]).IsEmpty();
@@ -129,8 +129,8 @@ internal sealed class DependencyReportRendererTests
     [Test]
     public async Task Write_OfAPrereleaseUnderAStableOnlyPolicy_SaysSo()
     {
-        var pin = VersionDeclaration.Create(DependencyScope.Packages, "Serilog", "5.0.0-preview.1", "Directory.Packages.props");
-        var output = Render(new DependencyInventory { Packages = [pin] }, [DependencyScope.Packages]);
+        var declaration = VersionDeclaration.Create(DependencyScope.Packages, "Serilog", "5.0.0-preview.1", "Directory.Packages.props");
+        var output = Render(new DependencyInventory { Packages = [declaration] }, [DependencyScope.Packages]);
         await Assert.That(Lines(output)).Contains($"          {VersionNotes.PrereleaseNotAllowed}");
     }
 
@@ -145,10 +145,10 @@ internal sealed class DependencyReportRendererTests
     [Test]
     public async Task Write_StatesAGroupsDeclarationsUnderItsCaption()
     {
-        var pin = VersionDeclaration.Create(DependencyScope.Packages, "StyleCop.Analyzers", "1.2.0", "src/Sdk/PackageVersions.props") with {
+        var declaration = VersionDeclaration.Create(DependencyScope.Packages, "StyleCop.Analyzers", "1.2.0", "src/Sdk/PackageVersions.props") with {
             GroupCaption = "SDK package injections",
         };
-        var output = Render(new DependencyInventory { Packages = [pin] }, [DependencyScope.Packages]);
+        var output = Render(new DependencyInventory { Packages = [declaration] }, [DependencyScope.Packages]);
         await Assert.That(Lines(output)).Contains("""=== NuGet packages: SDK package injections (scope "packages") ===""");
         await Assert.That(output).Contains("StyleCop.Analyzers");
 

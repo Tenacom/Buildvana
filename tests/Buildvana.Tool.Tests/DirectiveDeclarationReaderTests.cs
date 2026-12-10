@@ -22,10 +22,10 @@ internal sealed class DirectiveDeclarationReaderTests
     {
         using var home = new TempHome();
         home.WriteFile("tools/report.cs", ToolApp);
-        var pins = Read(home);
-        await Assert.That(pins.Select(static pin => pin.Scope + " " + pin.Id + " " + pin.VersionText))
+        var declarations = Read(home);
+        await Assert.That(declarations.Select(static declaration => declaration.Scope + " " + declaration.Id + " " + declaration.VersionText))
             .IsEquivalentTo(["Packages Serilog 4.0.0", "Sdks Microsoft.Build.NoTargets 3.7.0"]);
-        await Assert.That(pins[0].DeclaringFile).IsEqualTo("tools/report.cs");
+        await Assert.That(declarations[0].DeclaringFile).IsEqualTo("tools/report.cs");
     }
 
     // A .cs file outside the declared scope is a source file, and its leading comments are nobody's pins.
@@ -42,8 +42,8 @@ internal sealed class DirectiveDeclarationReaderTests
     {
         using var home = new TempHome();
         home.WriteFile(".buildvana/hooks/release/post-release.cs", ToolApp);
-        var pins = Read(home, new BuildvanaConfig());
-        await Assert.That(pins.Select(static pin => pin.Id)).Contains("Serilog");
+        var declarations = Read(home, new BuildvanaConfig());
+        await Assert.That(declarations.Select(static declaration => declaration.Id)).Contains("Serilog");
     }
 
     // The family moves in lockstep, and bv self-update is the command that moves it.

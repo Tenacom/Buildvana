@@ -46,11 +46,11 @@ internal sealed class DependencyDiscoveryTests
         await Assert.That(inventory.Tools.Single().Id).IsEqualTo("ngbv");
 
         // global.json states one project SDK, and the tool app's directive block states another.
-        await Assert.That(inventory.Sdks.Select(static pin => pin.Id))
+        await Assert.That(inventory.Sdks.Select(static declaration => declaration.Id))
             .IsEquivalentTo(["Microsoft.Build.NoTargets", "Microsoft.Build.Traversal"]);
 
         // The solution's evaluation states one package, and the tool app's directive block another.
-        await Assert.That(inventory.Packages.Select(static pin => pin.Id)).IsEquivalentTo(["Serilog", "Spectre.Console"]);
+        await Assert.That(inventory.Packages.Select(static declaration => declaration.Id)).IsEquivalentTo(["Serilog", "Spectre.Console"]);
     }
 
     // A repository with no solution file still has a global.json, and reading it must not depend on one.

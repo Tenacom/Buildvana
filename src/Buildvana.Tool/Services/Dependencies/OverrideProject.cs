@@ -78,8 +78,8 @@ internal sealed record OverrideProject
         IReadOnlyList<VersionResolution> packages)
     {
         var central = DeclarationWriting.Moving(packages)
-            .Where(static pin => string.Equals(pin.Pin.ItemType, "PackageVersion", StringComparison.Ordinal))
-            .GroupBy(static pin => pin.Pin.DeclaringFile, StringComparer.Ordinal);
+            .Where(static move => string.Equals(move.Pin.ItemType, "PackageVersion", StringComparison.Ordinal))
+            .GroupBy(static move => move.Pin.DeclaringFile, StringComparer.Ordinal);
 
         // Folded by hand rather than with ToDictionary: passing TargetsOf there as a method group crashes
         // ReSharper's overload resolution, and inspectcode reports the whole file as unresolvable.
@@ -118,14 +118,14 @@ internal sealed record OverrideProject
         Dictionary<string, Dictionary<DeclarationKey, NuGetVersion>> moved,
         Dictionary<string, HashSet<DeclarationKey>> gone)
     {
-        var centralPins = new Dictionary<string, NuGetVersion>(StringComparer.OrdinalIgnoreCase);
+        var centralVersions = new Dictionary<string, NuGetVersion>(StringComparer.OrdinalIgnoreCase);
         var auditLevel = PackageVulnerabilitySeverity.Critical;
         var managesCentrally = false;
         foreach (var (evaluation, _) in evaluations)
         {
             managesCentrally |= evaluation.ManagePackageVersionsCentrally;
             auditLevel = (PackageVulnerabilitySeverity)Math.Min((int)auditLevel, (int)AuditLevelOf(evaluation));
-            AddCentralVersions(home, centralPins, evaluation, moved, gone);
+            AddCentralVersions(home, centralVersions, evaluation, moved, gone);
         }
 
         return new OverrideProject {
@@ -133,7 +133,7 @@ internal sealed record OverrideProject
             AssetsFilePath = evaluations.First().AssetsFilePath,
             AuditLevel = auditLevel,
             ManagesVersionsCentrally = managesCentrally,
-            CentralVersions = managesCentrally ? centralPins : new Dictionary<string, NuGetVersion>(StringComparer.OrdinalIgnoreCase),
+            CentralVersions = managesCentrally ? centralVersions : new Dictionary<string, NuGetVersion>(StringComparer.OrdinalIgnoreCase),
         };
     }
 
@@ -152,7 +152,7 @@ internal sealed record OverrideProject
     // and the package is treated as one the repository does not pin.
     private static void AddCentralVersions(
         IHomeDirectoryProvider home,
-        Dictionary<string, NuGetVersion> pins,
+        Dictionary<string, NuGetVersion> versions,
         PackageItemDump evaluation,
         Dictionary<string, Dictionary<DeclarationKey, NuGetVersion>> moved,
         Dictionary<string, HashSet<DeclarationKey>> gone)
@@ -179,10 +179,10 @@ internal sealed record OverrideProject
             }
 
             var effective = MovedTo(home, moved, item, versionText) ?? stated;
-            var isLower = !pins.TryGetValue(item.Id, out var known) || VersionComparer.VersionRelease.Compare(effective, known) < 0;
+            var isLower = !versions.TryGetValue(item.Id, out var known) || VersionComparer.VersionRelease.Compare(effective, known) < 0;
             if (isLower)
             {
-                pins[item.Id] = effective;
+                versions[item.Id] = effective;
             }
         }
     }

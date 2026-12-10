@@ -36,7 +36,7 @@ internal sealed class DirectiveDeclarationReader(IHomeDirectoryProvider home, Bu
     {
         Guard.IsNotNull(config);
         var scope = FileBasedAppScope.Parse(config.FileBasedApps);
-        var pins = new List<VersionDeclaration>();
+        var declarations = new List<VersionDeclaration>();
         var references = new List<string>();
         var named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var relativePath in RepositoryFiles.CreateFinder(home).GetFiles())
@@ -57,7 +57,7 @@ internal sealed class DirectiveDeclarationReader(IHomeDirectoryProvider home, Bu
 
                 if (directive.VersionText is { } versionText)
                 {
-                    pins.Add(VersionDeclaration.Create(ScopeOf(directive.Kind), directive.Id, versionText, relativePath));
+                    declarations.Add(VersionDeclaration.Create(ScopeOf(directive.Kind), directive.Id, versionText, relativePath));
                 }
                 else if (directive.Kind == AppDirectiveKind.Package && named.Add(directive.Id))
                 {
@@ -66,7 +66,7 @@ internal sealed class DirectiveDeclarationReader(IHomeDirectoryProvider home, Bu
             }
         }
 
-        return new DirectiveDeclarations(pins, references);
+        return new DirectiveDeclarations(declarations, references);
     }
 
     private static DependencyScope ScopeOf(AppDirectiveKind kind)

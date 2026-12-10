@@ -66,16 +66,16 @@ internal sealed class GlobalJsonDeclarationReader(IHomeDirectoryProvider home, I
             return [];
         }
 
-        var pins = new List<VersionDeclaration>();
+        var declarations = new List<VersionDeclaration>();
         foreach (var (id, node) in sdks)
         {
             if (node is JsonValue value && value.TryGetValue<string>(out var version) && !BuildvanaFamily.Contains(id))
             {
-                pins.Add(VersionDeclaration.Create(DependencyScope.Sdks, id, version, RelativePath));
+                declarations.Add(VersionDeclaration.Create(DependencyScope.Sdks, id, version, RelativePath));
             }
         }
 
-        return pins;
+        return declarations;
     }
 
     private static string? ReadString(JsonObject parent, string name)

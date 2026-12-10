@@ -11,9 +11,9 @@ internal sealed class GlobalJsonDeclarationReaderTests
     public async Task Read_WithNoFile_ReadsNothing()
     {
         using var home = new TempHome();
-        var pins = CreateReader(home).Read();
-        await Assert.That(pins.NetSdk).IsNull();
-        await Assert.That(pins.Sdks).IsEmpty();
+        var declarations = CreateReader(home).Read();
+        await Assert.That(declarations.NetSdk).IsNull();
+        await Assert.That(declarations.Sdks).IsEmpty();
     }
 
     [Test]
@@ -68,7 +68,7 @@ internal sealed class GlobalJsonDeclarationReaderTests
         using var home = new TempHome();
         Write(home, content);
         var sdks = CreateReader(home).Read().Sdks;
-        await Assert.That(sdks.Select(static pin => pin.Id + " " + pin.VersionText))
+        await Assert.That(sdks.Select(static declaration => declaration.Id + " " + declaration.VersionText))
             .IsEquivalentTo(["Microsoft.Build.NoTargets 3.7.0", "Microsoft.Build.Traversal 4.1.0"]);
         await Assert.That(sdks[0].Scope).IsEqualTo(DependencyScope.Sdks);
         await Assert.That(sdks[0].DeclaringFile).IsEqualTo("global.json");

@@ -63,8 +63,8 @@ internal sealed class EffectivePolicyResolverTests
     public async Task Resolve_OfAGroupPin_TakesTheGroupPolicy()
     {
         var resolver = new EffectivePolicyResolver(GroupConfig("revision"));
-        var pin = Pin(DependencyScope.Packages) with { GroupCaption = "SDK package injections" };
-        await Assert.That(Resolve(resolver, pin)).IsEqualTo("revision");
+        var declaration = Pin(DependencyScope.Packages) with { GroupCaption = "SDK package injections" };
+        await Assert.That(Resolve(resolver, declaration)).IsEqualTo("revision");
     }
 
     // A pattern outranks the policy of the group a pin belongs to.
@@ -76,8 +76,8 @@ internal sealed class EffectivePolicyResolverTests
         };
 
         var resolver = new EffectivePolicyResolver(config);
-        var pin = Pin(DependencyScope.Packages) with { GroupCaption = "SDK package injections" };
-        await Assert.That(Resolve(resolver, pin)).IsEqualTo("exact");
+        var declaration = Pin(DependencyScope.Packages) with { GroupCaption = "SDK package injections" };
+        await Assert.That(Resolve(resolver, declaration)).IsEqualTo("exact");
     }
 
     // The pin's own metadata outranks everything.
@@ -89,8 +89,8 @@ internal sealed class EffectivePolicyResolverTests
         };
 
         var resolver = new EffectivePolicyResolver(config);
-        var pin = Pin(DependencyScope.Packages) with { GroupCaption = "SDK package injections", MetadataPolicy = "disable" };
-        await Assert.That(Resolve(resolver, pin)).IsEqualTo("disable");
+        var declaration = Pin(DependencyScope.Packages) with { GroupCaption = "SDK package injections", MetadataPolicy = "disable" };
+        await Assert.That(Resolve(resolver, declaration)).IsEqualTo("disable");
     }
 
     // Nothing validates item metadata when it is read, so the one policy string that can be nonsense is the
@@ -99,15 +99,15 @@ internal sealed class EffectivePolicyResolverTests
     public async Task Resolve_OfAPinStatingNonsense_Fails()
     {
         var resolver = new EffectivePolicyResolver(new DependenciesConfig());
-        var pin = Pin(DependencyScope.Packages) with { MetadataPolicy = "sometimes" };
-        var exception = Assert.Throws<BuildFailedException>(() => resolver.Resolve(pin));
+        var declaration = Pin(DependencyScope.Packages) with { MetadataPolicy = "sometimes" };
+        var exception = Assert.Throws<BuildFailedException>(() => resolver.Resolve(declaration));
         await Assert.That(exception.Message).Contains("sometimes");
         await Assert.That(exception.Message).Contains("Serilog");
         await Assert.That(exception.Message).Contains("Directory.Packages.props");
     }
 
-    private static string Resolve(EffectivePolicyResolver resolver, VersionDeclaration pin)
-        => resolver.Resolve(pin).ToString();
+    private static string Resolve(EffectivePolicyResolver resolver, VersionDeclaration declaration)
+        => resolver.Resolve(declaration).ToString();
 
     private static VersionDeclaration Pin(DependencyScope scope, string id = "Serilog")
         => VersionDeclaration.Create(scope, id, "4.0.0", "Directory.Packages.props");

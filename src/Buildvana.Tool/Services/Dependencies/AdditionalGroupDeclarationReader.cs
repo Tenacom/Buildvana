@@ -50,18 +50,18 @@ internal sealed class AdditionalGroupDeclarationReader(
         }
 
         var matcher = new AdditionalGroupMatcher(groups);
-        var pins = new List<VersionDeclaration>();
+        var declarations = new List<VersionDeclaration>();
         var index = new VersionDeclarationIndex(home, [.. Items(groups)]);
         foreach (var relativePath in RepositoryFiles.CreateFinder(home).GetFiles())
         {
             if (matcher.Match(relativePath) is { } match)
             {
-                await ReadFileAsync(pins, index, match.Group, match.Files, relativePath, cancellationToken)
+                await ReadFileAsync(declarations, index, match.Group, match.Files, relativePath, cancellationToken)
                     .ConfigureAwait(false);
             }
         }
 
-        return pins;
+        return declarations;
     }
 
     private static IEnumerable<string> Items(IReadOnlyList<AdditionalPackagesConfig> groups)
@@ -95,7 +95,7 @@ internal sealed class AdditionalGroupDeclarationReader(
         => item?[name] is JsonValue value && value.TryGetValue<string>(out var text) ? EvaluatedMetadata.Stated(text) : null;
 
     private async Task ReadFileAsync(
-        List<VersionDeclaration> pins,
+        List<VersionDeclaration> declarations,
         VersionDeclarationIndex index,
         AdditionalPackagesConfig group,
         PathPatternSet pattern,
@@ -105,9 +105,9 @@ internal sealed class AdditionalGroupDeclarationReader(
         var output = await EvaluateAsync(relativePath, group.Items, cancellationToken).ConfigureAwait(false);
         foreach (var item in ReadItems(output, group.Items, relativePath) ?? [])
         {
-            if (ReadDeclaration(index, group, pattern, item) is { } pin)
+            if (ReadDeclaration(index, group, pattern, item) is { } declaration)
             {
-                pins.Add(pin);
+                declarations.Add(declaration);
             }
         }
     }
@@ -135,15 +135,15 @@ internal sealed class AdditionalGroupDeclarationReader(
             return null;
         }
 
-        var pin = VersionDeclaration.Create(DependencyScope.Packages, id, versionText, declaringRelativePath) with {
+        var declaration = VersionDeclaration.Create(DependencyScope.Packages, id, versionText, declaringRelativePath) with {
             ItemType = group.Items,
             MetadataPolicy = ReadMetadata(item, "UpdatePolicy"),
             GroupCaption = group.Caption,
         };
 
-        return pin.Management == VersionManagement.Managed
-            ? pin with { Management = index.Classify(declaringRelativePath, group.Items, id, versionText) }
-            : pin;
+        return declaration.Management == VersionManagement.Managed
+            ? declaration with { Management = index.Classify(declaringRelativePath, group.Items, id, versionText) }
+            : declaration;
     }
 
     private async Task<string> EvaluateAsync(string relativePath, string itemName, CancellationToken cancellationToken)

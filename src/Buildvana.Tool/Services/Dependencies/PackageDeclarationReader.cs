@@ -46,17 +46,17 @@ internal sealed class PackageDeclarationReader(IHomeDirectoryProvider home, IRep
 
         // What makes two evaluated items one pin: the file that declares them, the item type, the id, and
         // the version text, which is what tells two target-framework-conditioned declarations apart.
-        var pins = new Dictionary<(string DeclaringFile, string ItemType, string Id, string VersionText), VersionDeclaration>();
+        var declarations = new Dictionary<(string DeclaringFile, string ItemType, string Id, string VersionText), VersionDeclaration>();
         var outsideHome = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in dumps.SelectMany(static dump => dump.Items))
         {
-            AddDeclaration(pins, outsideHome, item);
+            AddDeclaration(declarations, outsideHome, item);
         }
 
         ReportItemsOutsideHome(outsideHome);
         return [
-            .. pins.Values.OrderBy(static pin => pin.DeclaringFile, StringComparer.Ordinal)
-                .ThenBy(static pin => pin.Id, StringComparer.OrdinalIgnoreCase),
+            .. declarations.Values.OrderBy(static declaration => declaration.DeclaringFile, StringComparer.Ordinal)
+                .ThenBy(static declaration => declaration.Id, StringComparer.OrdinalIgnoreCase),
         ];
     }
 
@@ -73,7 +73,7 @@ internal sealed class PackageDeclarationReader(IHomeDirectoryProvider home, IRep
     }
 
     private void AddDeclaration(
-        Dictionary<(string DeclaringFile, string ItemType, string Id, string VersionText), VersionDeclaration> pins,
+        Dictionary<(string DeclaringFile, string ItemType, string Id, string VersionText), VersionDeclaration> declarations,
         HashSet<string> outsideHome,
         DumpedPackageItem item)
     {
@@ -99,31 +99,31 @@ internal sealed class PackageDeclarationReader(IHomeDirectoryProvider home, IRep
         }
 
         var key = (declaringFile, item.ItemType, item.Id, versionText);
-        if (pins.ContainsKey(key))
+        if (declarations.ContainsKey(key))
         {
             return;
         }
 
-        var pin = VersionDeclaration.Create(DependencyScope.Packages, item.Id, versionText, declaringFile) with {
+        var declaration = VersionDeclaration.Create(DependencyScope.Packages, item.Id, versionText, declaringFile) with {
             ItemType = item.ItemType,
             MetadataPolicy = EvaluatedMetadata.Stated(item.UpdatePolicy),
         };
 
-        pins.Add(key, ClassifyDeclaration(pin, item.ItemType, versionOverride is not null));
+        declarations.Add(key, ClassifyDeclaration(declaration, item.ItemType, versionOverride is not null));
     }
 
-    private VersionDeclaration ClassifyDeclaration(VersionDeclaration pin, string itemType, bool statesVersionOverride)
+    private VersionDeclaration ClassifyDeclaration(VersionDeclaration declaration, string itemType, bool statesVersionOverride)
     {
         if (statesVersionOverride)
         {
-            return pin with { Management = VersionManagement.VersionOverride };
+            return declaration with { Management = VersionManagement.VersionOverride };
         }
 
-        if (pin.Management != VersionManagement.Managed)
+        if (declaration.Management != VersionManagement.Managed)
         {
-            return pin;
+            return declaration;
         }
 
-        return pin with { Management = _declarations.Classify(pin.DeclaringFile, itemType, pin.Id, pin.VersionText) };
+        return declaration with { Management = _declarations.Classify(declaration.DeclaringFile, itemType, declaration.Id, declaration.VersionText) };
     }
 }

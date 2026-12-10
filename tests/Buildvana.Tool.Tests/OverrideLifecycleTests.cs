@@ -62,7 +62,7 @@ internal sealed class OverrideLifecycleTests
     public async Task RunAsync_WithACentralVersion_PromotesWithoutWritingAVersion()
     {
         using var home = NewHome(Finding("12.0.1"));
-        await RunAsync(home, Lifting(home), Advisories(), Versions(), centralPin: "12.0.3").ConfigureAwait(false);
+        await RunAsync(home, Lifting(home), Advisories(), Versions(), centralVersion: "12.0.3").ConfigureAwait(false);
         await Assert.That(File.Exists(home.GetFullPath(CentralFileName))).IsFalse();
         await Assert.That(home.ReadFile(ProjectFileName))
             .Contains("""<PackageReference Include="Newtonsoft.Json" PrivateAssets="all" />""");
@@ -74,7 +74,7 @@ internal sealed class OverrideLifecycleTests
     public async Task RunAsync_WithACentralVersionTheRunRemoved_WritesAVersionForThePackage()
     {
         using var home = NewHome(Finding("12.0.1"));
-        await RunAsync(home, Lifting(home), Advisories(), Versions(), centralPin: "12.0.3", removed: true).ConfigureAwait(false);
+        await RunAsync(home, Lifting(home), Advisories(), Versions(), centralVersion: "12.0.3", removed: true).ConfigureAwait(false);
         await Assert.That(home.ReadFile(CentralFileName)).Contains("""<PackageVersion Include="Newtonsoft.Json" Version="12.0.3" />""");
     }
 
@@ -84,7 +84,7 @@ internal sealed class OverrideLifecycleTests
     public async Task RunAsync_WithACentralVersionTheRunMoved_JudgesTheVersionTheRunWrote()
     {
         using var home = NewHome(Finding("12.0.1"));
-        await RunAsync(home, Lifting(home), Advisories(), Versions(), centralPin: "12.0.2", movedTo: "12.0.3").ConfigureAwait(false);
+        await RunAsync(home, Lifting(home), Advisories(), Versions(), centralVersion: "12.0.2", movedTo: "12.0.3").ConfigureAwait(false);
         await Assert.That(File.Exists(home.GetFullPath(CentralFileName))).IsFalse();
         await Assert.That(home.ReadFile(ProjectFileName))
             .Contains("""<PackageReference Include="Newtonsoft.Json" PrivateAssets="all" />""");
@@ -102,7 +102,7 @@ internal sealed class OverrideLifecycleTests
             new FakeDependencyRestorer(),
             Advisories(),
             Versions(),
-            centralPin: "12.0.1",
+            centralVersion: "12.0.1",
             movedTo: "12.0.3",
             movedIn: "samples/Directory.Packages.props",
             reporter: reporter).ConfigureAwait(false);
@@ -303,7 +303,7 @@ internal sealed class OverrideLifecycleTests
         FakeVulnerabilityDataSource advisories,
         FakePackageVersionSource versions,
         bool managesCentrally = true,
-        string? centralPin = null,
+        string? centralVersion = null,
         string? movedTo = null,
         string movedIn = CentralPinFileName,
         bool removed = false,
@@ -324,41 +324,41 @@ internal sealed class OverrideLifecycleTests
             actualReporter);
 
         return lifecycle.RunAsync(
-            [Evaluation(home, managesCentrally, centralPin)],
-            Moved(centralPin, movedTo, movedIn),
-            Removed(centralPin, removed));
+            [Evaluation(home, managesCentrally, centralVersion)],
+            Moved(centralVersion, movedTo, movedIn),
+            Removed(centralVersion, removed));
     }
 
     // What the run removed: a pin the evaluations still state, and that the repository no longer does.
-    private static IReadOnlyList<VersionDeclaration> Removed(string? centralPin, bool removed)
+    private static IReadOnlyList<VersionDeclaration> Removed(string? centralVersion, bool removed)
     {
-        if (centralPin is null || !removed)
+        if (centralVersion is null || !removed)
         {
             return [];
         }
 
-        var pin = VersionDeclaration.Create(DependencyScope.Packages, Vulnerable, centralPin, CentralPinFileName) with {
+        var declaration = VersionDeclaration.Create(DependencyScope.Packages, Vulnerable, centralVersion, CentralPinFileName) with {
             ItemType = "PackageVersion",
         };
 
-        return [pin];
+        return [declaration];
     }
 
     // What the run made of a central pin: it moved when the test says it did, and the evaluation states the
     // version it left behind. The file that declares it is part of what tells one pin from another.
-    private static IReadOnlyList<VersionResolution> Moved(string? centralPin, string? movedTo, string movedIn)
+    private static IReadOnlyList<VersionResolution> Moved(string? centralVersion, string? movedTo, string movedIn)
     {
-        if (centralPin is null || movedTo is null)
+        if (centralVersion is null || movedTo is null)
         {
             return [];
         }
 
-        var pin = VersionDeclaration.Create(DependencyScope.Packages, Vulnerable, centralPin, movedIn) with {
+        var declaration = VersionDeclaration.Create(DependencyScope.Packages, Vulnerable, centralVersion, movedIn) with {
             ItemType = "PackageVersion",
         };
 
         var resolution = new VersionResolution {
-            Declaration = pin,
+            Declaration = declaration,
             Policy = new PackageUpdatePolicy(PackageUpdatePolicyKind.Minor, AllowPrerelease: false),
             State = VersionResolutionState.Updated,
             Target = NuGetVersion.Parse(movedTo),
@@ -367,12 +367,12 @@ internal sealed class OverrideLifecycleTests
         return [resolution];
     }
 
-    private static PackageItemDump Evaluation(TempHome home, bool managesCentrally, string? centralPin)
+    private static PackageItemDump Evaluation(TempHome home, bool managesCentrally, string? centralVersion)
     {
-        var pin = new DumpedPackageItem {
+        var item = new DumpedPackageItem {
             ItemType = "PackageVersion",
             Id = Vulnerable,
-            Version = centralPin,
+            Version = centralVersion,
             DefiningProjectFullPath = home.GetFullPath(CentralPinFileName),
         };
 
@@ -382,7 +382,7 @@ internal sealed class OverrideLifecycleTests
             TargetFramework = "net10.0",
             ManagePackageVersionsCentrally = managesCentrally,
             NuGetAuditLevel = "low",
-            Items = centralPin is null ? [] : [pin],
+            Items = centralVersion is null ? [] : [item],
         };
     }
 }

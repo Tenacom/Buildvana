@@ -155,12 +155,12 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
             return;
         }
 
-        foreach (var file in orphans.GroupBy(static pin => pin.DeclaringFile))
+        foreach (var file in orphans.GroupBy(static declaration => declaration.DeclaringFile))
         {
             console.MarkupLineInterpolated($"    {file.Key}");
-            foreach (var pin in file)
+            foreach (var declaration in file)
             {
-                WriteDeclarationLine(RemoveMarker, $"{pin.Id} {pin.VersionText} -> {(removed ? "removed" : "to remove")}", string.Empty);
+                WriteDeclarationLine(RemoveMarker, $"{declaration.Id} {declaration.VersionText} -> {(removed ? "removed" : "to remove")}", string.Empty);
             }
         }
 
@@ -184,28 +184,28 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
 
     private static string UpdateLineOf(VersionResolution resolution)
     {
-        var pin = resolution.Declaration;
-        if (pin.Management != VersionManagement.Managed)
+        var declaration = resolution.Declaration;
+        if (declaration.Management != VersionManagement.Managed)
         {
-            return UnmanagedLine(pin.Id, pin.VersionText, pin.Management);
+            return UnmanagedLine(declaration.Id, declaration.VersionText, declaration.Management);
         }
 
         var outcome = Outcome(resolution.State, resolution.Target);
         var latest = Latest(resolution.LatestStable, resolution.LatestPreview);
-        return $"{pin.Id} {pin.VersionText} ({resolution.Policy}) -> {outcome}{latest}";
+        return $"{declaration.Id} {declaration.VersionText} ({resolution.Policy}) -> {outcome}{latest}";
     }
 
     private static string UpdateLineOfNetSdk(NetSdkResolution resolution)
     {
-        var pin = resolution.Baseline;
-        if (pin.Management != VersionManagement.Managed)
+        var baseline = resolution.Baseline;
+        if (baseline.Management != VersionManagement.Managed)
         {
-            return UnmanagedLine(NetSdkName, pin.VersionText, pin.Management);
+            return UnmanagedLine(NetSdkName, baseline.VersionText, baseline.Management);
         }
 
         var outcome = Outcome(resolution.State, resolution.Target);
         var latest = Latest(resolution.LatestStable, resolution.LatestPreview);
-        return $"{NetSdkName} {pin.VersionText} ({resolution.Policy}) -> {outcome}{latest}";
+        return $"{NetSdkName} {baseline.VersionText} ({resolution.Policy}) -> {outcome}{latest}";
     }
 
     // No policy acts on a version bv does not manage, and no run resolves anything for it.
@@ -249,38 +249,38 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
             _ => $"{count} versions",
         };
 
-    private void WriteNetSdk(NetSdkBaseline? pin)
+    private void WriteNetSdk(NetSdkBaseline? baseline)
     {
         WriteHeading(".NET SDK", DependencyScope.NetSdk);
-        if (pin is null)
+        if (baseline is null)
         {
             console.MarkupLineInterpolated($"    {GlobalJsonDeclarationReader.RelativePath} states no .NET SDK version");
             return;
         }
 
         console.MarkupLineInterpolated($"    {GlobalJsonDeclarationReader.RelativePath}");
-        if (pin.Management != VersionManagement.Managed)
+        if (baseline.Management != VersionManagement.Managed)
         {
-            WriteDeclarationLine(NoMarker, UnmanagedLine(NetSdkName, pin.VersionText, pin.Management), string.Empty);
+            WriteDeclarationLine(NoMarker, UnmanagedLine(NetSdkName, baseline.VersionText, baseline.Management), string.Empty);
             return;
         }
 
         var policy = policies.ResolveNetSdk();
-        WriteDeclarationLine(KeepMarker, $"{NetSdkName} {pin.VersionText} ({policy})", VersionNotes.ForNetSdk(pin, policy));
+        WriteDeclarationLine(KeepMarker, $"{NetSdkName} {baseline.VersionText} ({policy})", VersionNotes.ForNetSdk(baseline, policy));
     }
 
-    private void WriteScope(string heading, DependencyScope scope, IReadOnlyList<VersionDeclaration> pins)
+    private void WriteScope(string heading, DependencyScope scope, IReadOnlyList<VersionDeclaration> declarations)
     {
         WriteHeading(heading, scope);
-        WriteFileGroups(pins);
+        WriteFileGroups(declarations);
     }
 
     // An additional group is a section of its own, under the caption its configuration gives it: its pins
     // are package pins, and the group is how a reader recognizes them.
-    private void WritePackages(IReadOnlyList<VersionDeclaration> pins)
+    private void WritePackages(IReadOnlyList<VersionDeclaration> declarations)
     {
-        var ungrouped = pins.Where(static pin => pin.GroupCaption is null).ToArray();
-        var groups = pins.Where(static pin => pin.GroupCaption is not null).GroupBy(static pin => pin.GroupCaption).ToArray();
+        var ungrouped = declarations.Where(static declaration => declaration.GroupCaption is null).ToArray();
+        var groups = declarations.Where(static declaration => declaration.GroupCaption is not null).GroupBy(static declaration => declaration.GroupCaption).ToArray();
         WriteHeading("NuGet packages", DependencyScope.Packages);
 
         // "no version stated" is said of the scope, not of one heading: with a group's pins listed below, the
@@ -297,34 +297,34 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         }
     }
 
-    private void WriteFileGroups(IReadOnlyList<VersionDeclaration> pins)
+    private void WriteFileGroups(IReadOnlyList<VersionDeclaration> declarations)
     {
-        if (pins.Count == 0)
+        if (declarations.Count == 0)
         {
             console.MarkupLine("    no version stated");
             return;
         }
 
-        foreach (var file in pins.GroupBy(static pin => pin.DeclaringFile))
+        foreach (var file in declarations.GroupBy(static declaration => declaration.DeclaringFile))
         {
             console.MarkupLineInterpolated($"    {file.Key}");
-            foreach (var pin in file)
+            foreach (var declaration in file)
             {
-                WriteDeclaration(pin);
+                WriteDeclaration(declaration);
             }
         }
     }
 
-    private void WriteDeclaration(VersionDeclaration pin)
+    private void WriteDeclaration(VersionDeclaration declaration)
     {
-        if (pin.Management != VersionManagement.Managed)
+        if (declaration.Management != VersionManagement.Managed)
         {
-            WriteDeclarationLine(NoMarker, UnmanagedLine(pin.Id, pin.VersionText, pin.Management), string.Empty);
+            WriteDeclarationLine(NoMarker, UnmanagedLine(declaration.Id, declaration.VersionText, declaration.Management), string.Empty);
             return;
         }
 
-        var policy = policies.Resolve(pin);
-        WriteDeclarationLine(KeepMarker, $"{pin.Id} {pin.VersionText} ({policy})", VersionNotes.For(pin, policy));
+        var policy = policies.Resolve(declaration);
+        WriteDeclarationLine(KeepMarker, $"{declaration.Id} {declaration.VersionText} ({policy})", VersionNotes.For(declaration, policy));
     }
 
     // The baseline is one row, listed when it has news: a version to move to, or an allowPrerelease setting
@@ -353,22 +353,22 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     private void WriteScopeUpdate(
         string heading,
         DependencyScope scope,
-        IReadOnlyList<VersionResolution> pins,
+        IReadOnlyList<VersionResolution> resolutions,
         bool listUpToDate,
         bool applied)
     {
         WriteHeading(heading, scope);
-        WriteUpdateFileGroups(pins, listUpToDate);
-        WriteScopeCounts(pins, listUpToDate, applied);
+        WriteUpdateFileGroups(resolutions, listUpToDate);
+        WriteScopeCounts(resolutions, listUpToDate, applied);
     }
 
     // An additional group is a section of its own here as well, under the caption its configuration gives it.
-    private void WritePackagesUpdate(IReadOnlyList<VersionResolution> pins, bool listUpToDate, bool applied)
+    private void WritePackagesUpdate(IReadOnlyList<VersionResolution> resolutions, bool listUpToDate, bool applied)
     {
-        var ungrouped = pins.Where(static pin => pin.Declaration.GroupCaption is null).ToArray();
-        var groups = pins
-            .Where(static pin => pin.Declaration.GroupCaption is not null)
-            .GroupBy(static pin => pin.Declaration.GroupCaption)
+        var ungrouped = resolutions.Where(static resolution => resolution.Declaration.GroupCaption is null).ToArray();
+        var groups = resolutions
+            .Where(static resolution => resolution.Declaration.GroupCaption is not null)
+            .GroupBy(static resolution => resolution.Declaration.GroupCaption)
             .ToArray();
         WriteHeading("NuGet packages", DependencyScope.Packages);
         if (ungrouped.Length > 0 || groups.Length == 0)
@@ -385,36 +385,36 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         }
     }
 
-    private void WriteUpdateFileGroups(IReadOnlyList<VersionResolution> pins, bool listUpToDate)
+    private void WriteUpdateFileGroups(IReadOnlyList<VersionResolution> resolutions, bool listUpToDate)
     {
-        if (pins.Count == 0)
+        if (resolutions.Count == 0)
         {
             console.MarkupLine("    no version stated");
             return;
         }
 
         // A pin no filter named has no news either: the report leaves it out with the up-to-date ones.
-        var listed = pins.Where(pin => listUpToDate || pin.State is not (VersionResolutionState.UpToDate or VersionResolutionState.Skipped))
+        var listed = resolutions.Where(resolution => listUpToDate || resolution.State is not (VersionResolutionState.UpToDate or VersionResolutionState.Skipped))
             .ToArray();
-        foreach (var file in listed.GroupBy(static pin => pin.Declaration.DeclaringFile))
+        foreach (var file in listed.GroupBy(static resolution => resolution.Declaration.DeclaringFile))
         {
             console.MarkupLineInterpolated($"    {file.Key}");
-            foreach (var pin in file)
+            foreach (var resolution in file)
             {
-                WriteDeclarationLine(UpdateMarkerOf(pin), UpdateLineOf(pin), pin.Note);
+                WriteDeclarationLine(UpdateMarkerOf(resolution), UpdateLineOf(resolution), resolution.Note);
             }
         }
     }
 
-    private void WriteScopeCounts(IReadOnlyList<VersionResolution> pins, bool listUpToDate, bool applied)
+    private void WriteScopeCounts(IReadOnlyList<VersionResolution> resolutions, bool listUpToDate, bool applied)
     {
-        if (pins.Count == 0)
+        if (resolutions.Count == 0)
         {
             return;
         }
 
-        var changed = pins.Count(static pin => pin.State == VersionResolutionState.Updated);
-        var upToDate = pins.Count(static pin => pin.State == VersionResolutionState.UpToDate);
+        var changed = resolutions.Count(static resolution => resolution.State == VersionResolutionState.Updated);
+        var upToDate = resolutions.Count(static resolution => resolution.State == VersionResolutionState.UpToDate);
         WriteCounts(changed, upToDate, listUpToDate, applied);
     }
 

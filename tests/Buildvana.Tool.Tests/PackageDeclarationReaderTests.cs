@@ -26,19 +26,19 @@ internal sealed class PackageDeclarationReaderTests
 
         using var home = new TempHome();
         home.WriteFile(ProjectFileName, project);
-        var pins = Read(
+        var declarations = Read(
             home,
             Dump(
                 home,
                 Item("PackageVersion", "Serilog", "4.0.0", updatePolicy: "patch-"),
                 Item("PackageReference", "Newtonsoft.Json", "13.0.3")));
 
-        await Assert.That(pins.Select(static pin => pin.ItemType + " " + pin.Id + " " + pin.VersionText))
+        await Assert.That(declarations.Select(static declaration => declaration.ItemType + " " + declaration.Id + " " + declaration.VersionText))
             .IsEquivalentTo(["PackageVersion Serilog 4.0.0", "PackageReference Newtonsoft.Json 13.0.3"]);
-        await Assert.That(pins.Select(static pin => pin.Management).Distinct().Single()).IsEqualTo(VersionManagement.Managed);
-        await Assert.That(pins.Single(static pin => pin.Id == "Serilog").MetadataPolicy).IsEqualTo("patch-");
-        await Assert.That(pins[0].DeclaringFile).IsEqualTo(ProjectFileName);
-        await Assert.That(pins[0].Scope).IsEqualTo(DependencyScope.Packages);
+        await Assert.That(declarations.Select(static declaration => declaration.Management).Distinct().Single()).IsEqualTo(VersionManagement.Managed);
+        await Assert.That(declarations.Single(static declaration => declaration.Id == "Serilog").MetadataPolicy).IsEqualTo("patch-");
+        await Assert.That(declarations[0].DeclaringFile).IsEqualTo(ProjectFileName);
+        await Assert.That(declarations[0].Scope).IsEqualTo(DependencyScope.Packages);
     }
 
     // Ten projects sharing one Directory.Build.props reference declare one pin, not ten: the file that
@@ -68,12 +68,12 @@ internal sealed class PackageDeclarationReaderTests
 
         using var home = new TempHome();
         home.WriteFile(ProjectFileName, project);
-        var pins = Read(
+        var declarations = Read(
             home,
             Dump(home, Item("PackageReference", "Serilog", "4.0.0")),
             Dump(home, Item("PackageReference", "Serilog", "4.1.0")));
 
-        await Assert.That(pins.Select(static pin => pin.VersionText)).IsEquivalentTo(["4.0.0", "4.1.0"]);
+        await Assert.That(declarations.Select(static declaration => declaration.VersionText)).IsEquivalentTo(["4.0.0", "4.1.0"]);
     }
 
     [Test]
@@ -81,7 +81,7 @@ internal sealed class PackageDeclarationReaderTests
     {
         using var home = new TempHome();
         home.WriteFile(ProjectFileName, OneItemProject("PackageReference", "Serilog", "4.0.0"));
-        var pins = Read(
+        var declarations = Read(
             home,
             Dump(
                 home,
@@ -90,7 +90,7 @@ internal sealed class PackageDeclarationReaderTests
                 Item("PackageVersion", "Buildvana.Runtime", "2.1.0"),
                 Item("PackageReference", "Spectre.Console", null)));
 
-        await Assert.That(pins.Single().Id).IsEqualTo("Serilog");
+        await Assert.That(declarations.Single().Id).IsEqualTo("Serilog");
     }
 
     // The evaluated version of Version="$(SerilogVersion)" is exact, and the file states an indirection its
@@ -103,8 +103,8 @@ internal sealed class PackageDeclarationReaderTests
     {
         using var home = new TempHome();
         home.WriteFile(ProjectFileName, OneItemProject("PackageReference", "Serilog", versionText));
-        var pins = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0")));
-        await Assert.That(pins.Single().Management).IsEqualTo(VersionManagement.IndirectVersion);
+        var declarations = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0")));
+        await Assert.That(declarations.Single().Management).IsEqualTo(VersionManagement.IndirectVersion);
     }
 
     // An Update item can replace the version of an Include item that states an expression. MSBuild does not
@@ -126,8 +126,8 @@ internal sealed class PackageDeclarationReaderTests
 
         using var home = new TempHome();
         home.WriteFile(ProjectFileName, project);
-        var pins = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0")));
-        await Assert.That(pins.Single().Management).IsEqualTo(VersionManagement.IndirectVersion);
+        var declarations = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0")));
+        await Assert.That(declarations.Single().Management).IsEqualTo(VersionManagement.IndirectVersion);
     }
 
     // MSBuild carries the layout of a Version child element into the value it evaluates, and the file states
@@ -149,9 +149,9 @@ internal sealed class PackageDeclarationReaderTests
 
         using var home = new TempHome();
         home.WriteFile(ProjectFileName, project);
-        var pin = Read(home, Dump(home, Item("PackageVersion", "Serilog", "\n      4.0.0\n    "))).Single();
-        await Assert.That(pin.Management).IsEqualTo(VersionManagement.Managed);
-        await Assert.That(pin.VersionText).IsEqualTo("4.0.0");
+        var declaration = Read(home, Dump(home, Item("PackageVersion", "Serilog", "\n      4.0.0\n    "))).Single();
+        await Assert.That(declaration.Management).IsEqualTo(VersionManagement.Managed);
+        await Assert.That(declaration.VersionText).IsEqualTo("4.0.0");
     }
 
     // The policy a pin states for itself reaches bv the same way, and the policy strings take no whitespace.
@@ -193,9 +193,9 @@ internal sealed class PackageDeclarationReaderTests
         using var home = new TempHome();
         home.WriteFile(ProjectFileName, OneItemProject("PackageReference", "Serilog", "4.0.0"));
         var item = Item("PackageReference", "Serilog", "4.0.0", versionOverride: "\n      \n    ");
-        var pin = Read(home, Dump(home, item)).Single();
-        await Assert.That(pin.Management).IsEqualTo(VersionManagement.Managed);
-        await Assert.That(pin.VersionText).IsEqualTo("4.0.0");
+        var declaration = Read(home, Dump(home, item)).Single();
+        await Assert.That(declaration.Management).IsEqualTo(VersionManagement.Managed);
+        await Assert.That(declaration.VersionText).IsEqualTo("4.0.0");
     }
 
     // MSBuild attributes a version that an Update item applies to the file of the Include item.
@@ -213,9 +213,9 @@ internal sealed class PackageDeclarationReaderTests
 
         using var home = new TempHome();
         home.WriteFile(ProjectFileName, project);
-        var pin = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0"))).Single();
-        await Assert.That(pin.Management).IsEqualTo(VersionManagement.UnknownOrigin);
-        await Assert.That(pin.VersionText).IsEqualTo("4.0.0");
+        var declaration = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0"))).Single();
+        await Assert.That(declaration.Management).IsEqualTo(VersionManagement.UnknownOrigin);
+        await Assert.That(declaration.VersionText).IsEqualTo("4.0.0");
     }
 
     // The Update item sits in another file, such as Directory.Build.targets or Directory.Packages.props, which
@@ -227,8 +227,8 @@ internal sealed class PackageDeclarationReaderTests
     {
         using var home = new TempHome();
         home.WriteFile(ProjectFileName, OneItemProject(itemType, "Serilog", "4.1.0"));
-        var pins = Read(home, Dump(home, Item(itemType, "Serilog", "4.0.0")));
-        await Assert.That(pins.Single().Management).IsEqualTo(VersionManagement.UnknownOrigin);
+        var declarations = Read(home, Dump(home, Item(itemType, "Serilog", "4.0.0")));
+        await Assert.That(declarations.Single().Management).IsEqualTo(VersionManagement.UnknownOrigin);
     }
 
     [Test]
@@ -244,8 +244,8 @@ internal sealed class PackageDeclarationReaderTests
 
         using var home = new TempHome();
         home.WriteFile(ProjectFileName, project);
-        var pins = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0")));
-        await Assert.That(pins.Single().Management).IsEqualTo(VersionManagement.UnknownOrigin);
+        var declarations = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0")));
+        await Assert.That(declarations.Single().Management).IsEqualTo(VersionManagement.UnknownOrigin);
     }
 
     [Test]
@@ -266,8 +266,8 @@ internal sealed class PackageDeclarationReaderTests
 
         using var home = new TempHome();
         home.WriteFile(ProjectFileName, project);
-        var pins = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0")));
-        await Assert.That(pins.Single().Management).IsEqualTo(VersionManagement.UnknownOrigin);
+        var declarations = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0")));
+        await Assert.That(declarations.Single().Management).IsEqualTo(VersionManagement.UnknownOrigin);
     }
 
     // The reader does not evaluate the Include attribute, so it finds no declaration of the package id, even
@@ -288,8 +288,8 @@ internal sealed class PackageDeclarationReaderTests
 
         using var home = new TempHome();
         home.WriteFile(ProjectFileName, project);
-        var pins = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0")));
-        await Assert.That(pins.Single().Management).IsEqualTo(VersionManagement.UnknownOrigin);
+        var declarations = Read(home, Dump(home, Item("PackageReference", "Serilog", "4.0.0")));
+        await Assert.That(declarations.Single().Management).IsEqualTo(VersionManagement.UnknownOrigin);
     }
 
     [Test]
@@ -306,9 +306,9 @@ internal sealed class PackageDeclarationReaderTests
         using var home = new TempHome();
         home.WriteFile(ProjectFileName, project);
         var item = Item("PackageReference", "Serilog", null, versionOverride: "4.1.0");
-        var pin = Read(home, Dump(home, item)).Single();
-        await Assert.That(pin.Management).IsEqualTo(VersionManagement.VersionOverride);
-        await Assert.That(pin.VersionText).IsEqualTo("4.1.0");
+        var declaration = Read(home, Dump(home, item)).Single();
+        await Assert.That(declaration.Management).IsEqualTo(VersionManagement.VersionOverride);
+        await Assert.That(declaration.VersionText).IsEqualTo("4.1.0");
     }
 
     [Test]
@@ -316,8 +316,8 @@ internal sealed class PackageDeclarationReaderTests
     {
         using var home = new TempHome();
         home.WriteFile(ProjectFileName, OneItemProject("PackageVersion", "Serilog", "[4.0.0]"));
-        var pins = Read(home, Dump(home, Item("PackageVersion", "Serilog", "[4.0.0]")));
-        await Assert.That(pins.Single().Management).IsEqualTo(VersionManagement.BracketExactVersion);
+        var declarations = Read(home, Dump(home, Item("PackageVersion", "Serilog", "[4.0.0]")));
+        await Assert.That(declarations.Single().Management).IsEqualTo(VersionManagement.BracketExactVersion);
     }
 
     // A Directory.Packages.props above the repository, or one a package supplies, is not the repository's
