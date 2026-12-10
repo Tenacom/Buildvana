@@ -13,7 +13,7 @@ internal sealed class PackageInjectionTests
         """;
 
     [Test]
-    public async Task Evaluate_InjectedPackage_AddsAnImplicitlyDefinedReferenceAtThePinnedVersion()
+    public async Task Evaluate_InjectedPackage_AddsAnImplicitlyDefinedReferenceAtItsBVPackageVersion()
     {
         using var fixture = new SdkPropsFixture();
         fixture.WriteFile(".git/HEAD");
@@ -25,7 +25,7 @@ internal sealed class PackageInjectionTests
     }
 
     [Test]
-    public async Task Evaluate_CentrallyManagedInjectedPackage_AddsAnImplicitlyDefinedReferenceAtThePinnedVersion()
+    public async Task Evaluate_CentrallyManagedInjectedPackage_AddsAnImplicitlyDefinedReferenceAtItsBVPackageVersion()
     {
         using var fixture = new SdkPropsFixture();
         fixture.WriteFile(".git/HEAD");
@@ -75,7 +75,7 @@ internal sealed class PackageInjectionTests
 
     // Without central package management, a PackageVersion item is an ordinary item that NuGet ignores.
     [Test]
-    public async Task Evaluate_InjectedPackageWithAPackageVersionAndNoCentralManagement_KeepsThePinnedVersion()
+    public async Task Evaluate_InjectedPackageWithAPackageVersionAndNoCentralManagement_KeepsItsBVPackageVersion()
     {
         using var fixture = new SdkPropsFixture();
         fixture.WriteFile(".git/HEAD");

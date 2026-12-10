@@ -135,7 +135,7 @@ internal sealed class SelfReferenceUpdater
         });
 
     private bool UpdateMsBuildXml(string path, IReadOnlyDictionary<string, string> produced, string[] itemTypes)
-        => MsBuildPinEditor.RewritePins(path, itemTypes, pin => {
+        => MsBuildPackageItemEditor.RewriteVersions(path, itemTypes, pin => {
             if (!produced.TryGetValue(pin.Id, out var newVersion))
             {
                 return null;

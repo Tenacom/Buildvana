@@ -66,14 +66,14 @@ internal sealed class BuildvanaVersionUpdater(
         var groups = ResolveGroups();
         var versions = new List<BuildvanaVersion>();
 
-        // MsBuildPinEditor and AppDirectiveEditor read a file as text. An MSBuild evaluation would need
+        // MsBuildPackageItemEditor and AppDirectiveEditor read a file as text. An MSBuild evaluation would need
         // Buildvana SDK at the version that the update may be about to change.
         foreach (var relativePath in RepositoryFiles.CreateFinder(home).GetFiles())
         {
             var path = home.GetFullPath(relativePath);
             if (ItemTypesOf(relativePath, groups) is { } itemTypes)
             {
-                foreach (var pin in MsBuildPinEditor.ReadPins(path, itemTypes))
+                foreach (var pin in MsBuildPackageItemEditor.ReadItems(path, itemTypes))
                 {
                     if (BuildvanaFamily.Contains(pin.Id))
                     {
@@ -121,17 +121,17 @@ internal sealed class BuildvanaVersionUpdater(
             var path = home.GetFullPath(file.Key);
             if (ItemTypesOf(file.Key, groups) is { } itemTypes)
             {
-                _ = MsBuildPinEditor.RewritePins(
+                _ = MsBuildPackageItemEditor.RewriteVersions(
                     path,
                     itemTypes,
-                    pin => BuildvanaFamily.Contains(pin.Id) ? PinVersionText.Restate(pin.VersionText, target) : null);
+                    pin => BuildvanaFamily.Contains(pin.Id) ? VersionTextWriter.Restate(pin.VersionText, target) : null);
             }
             else
             {
                 _ = AppDirectiveEditor.RewriteVersions(
                     path,
                     (directive, versionText) => BuildvanaFamily.Contains(directive.Id)
-                        ? PinVersionText.Restate(versionText, target)
+                        ? VersionTextWriter.Restate(versionText, target)
                         : null);
             }
         }

@@ -100,7 +100,7 @@ internal sealed class DelegationService(
             return null;
         }
 
-        if (manifestEntry.Version is not { } pin)
+        if (manifestEntry.Version is not { } version)
         {
             // An entry that the dotnet CLI itself could not use gets a warning. A manifest with no bv entry
             // gets none, because the repository has no local bv.
@@ -117,20 +117,22 @@ internal sealed class DelegationService(
             return null;
         }
 
-        var pinMatches = VersionComparer.VersionRelease.Equals(pin, ownVersion);
-        if (pinMatches && context.InstallLayout == InstallLayout.PackageCache)
+        var versionMatches = VersionComparer.VersionRelease.Equals(version, ownVersion);
+        if (versionMatches && context.InstallLayout == InstallLayout.PackageCache)
         {
             return null;
         }
 
-        if (!pinMatches)
+        if (!versionMatches)
         {
-            await output.WriteLineAsync($"Delegating to bv {pin.ToNormalizedString()} from this repository's tool manifest.").ConfigureAwait(false);
+            await output
+                .WriteLineAsync($"Delegating to bv {version.ToNormalizedString()} from this repository's tool manifest.")
+                .ConfigureAwait(false);
         }
 
-        if (!resolverCacheProbe.IsInstalled(ToolManifest.BvPackageId, pin))
+        if (!resolverCacheProbe.IsInstalled(ToolManifest.BvPackageId, version))
         {
-            await RestoreToolsAsync(pin, homeDirectory, cancellationToken).ConfigureAwait(false);
+            await RestoreToolsAsync(version, homeDirectory, cancellationToken).ConfigureAwait(false);
         }
 
         return await processRunner.RunWithInheritedStdioAsync(
@@ -146,7 +148,10 @@ internal sealed class DelegationService(
     // `dotnet tool restore` attempts every tool of the manifest, so the failure may be about another tool,
     // while the package of bv did restore. When bv itself is missing, the delegated run fails at once, with
     // the message of the dotnet CLI.
-    private async Task RestoreToolsAsync(NuGetVersion pin, string homeDirectory, CancellationToken cancellationToken)
+    private async Task RestoreToolsAsync(
+        NuGetVersion version,
+        string homeDirectory,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -160,7 +165,9 @@ internal sealed class DelegationService(
         }
         catch (BuildFailedException)
         {
-            await output.WriteLineAsync($"Warning: 'dotnet tool restore' failed; attempting to run bv {pin.ToNormalizedString()} anyway.").ConfigureAwait(false);
+            await output
+                .WriteLineAsync($"Warning: 'dotnet tool restore' failed; attempting to run bv {version.ToNormalizedString()} anyway.")
+                .ConfigureAwait(false);
         }
     }
 }

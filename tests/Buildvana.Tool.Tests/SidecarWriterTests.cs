@@ -12,7 +12,7 @@ internal sealed class SidecarWriterTests
     private const string ProjectPath = "src/Test/Test.csproj";
 
     [Test]
-    public async Task Write_StatesTheCentralVersionsOfThePackagesTheRepositoryDoesNotPin()
+    public async Task Write_StatesTheCentralVersionsTheRepositoryLacks()
     {
         using var home = new TempHome();
         Write(home, Plan([Entry("Serilog", "4.0.0"), Entry("Newtonsoft.Json", "13.0.3")], []));

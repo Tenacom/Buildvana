@@ -10,4 +10,4 @@ namespace Buildvana.Tool.Services.Dependencies;
 /// </summary>
 /// <param name="Pin">The pin, as the repository states it.</param>
 /// <param name="Target">The version the pin moves to.</param>
-internal readonly record struct PinMove(DependencyPin Pin, NuGetVersion Target);
+internal readonly record struct PinMove(VersionDeclaration Pin, NuGetVersion Target);

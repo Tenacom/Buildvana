@@ -16,13 +16,13 @@ namespace Buildvana.Tool.Services.Dependencies;
 internal sealed record NetSdkResolution
 {
     /// <summary>Gets the baseline, as <c>global.json</c> states it.</summary>
-    public required NetSdkPin Pin { get; init; }
+    public required NetSdkBaseline Baseline { get; init; }
 
     /// <summary>Gets the policy governing the scope.</summary>
     public required NetSdkUpdatePolicy Policy { get; init; }
 
     /// <summary>Gets what the run made of the baseline.</summary>
-    public required PinResolutionState State { get; init; }
+    public required VersionResolutionState State { get; init; }
 
     /// <summary>
     /// Gets whether an apply run must write <c>sdk.allowPrerelease</c> to make it agree with the policy.

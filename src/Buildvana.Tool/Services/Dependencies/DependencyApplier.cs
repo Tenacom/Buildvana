@@ -19,7 +19,7 @@ namespace Buildvana.Tool.Services.Dependencies;
 /// repository as it stands, finds those pins up to date, and resumes from there.</para>
 /// </remarks>
 internal sealed class DependencyApplier(
-    PackagePinWriter packages,
+    PackageDeclarationWriter packages,
     ToolPinUpdater tools,
     SdkPinWriter sdks,
     NetSdkPinWriter netSdk)

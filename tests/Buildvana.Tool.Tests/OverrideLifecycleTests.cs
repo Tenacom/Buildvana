@@ -59,7 +59,7 @@ internal sealed class OverrideLifecycleTests
     // A package the repository pins safely gets no version of its own: the project catches up with a decision
     // the repository already made.
     [Test]
-    public async Task RunAsync_WithACentralPin_PromotesWithoutWritingAVersion()
+    public async Task RunAsync_WithACentralVersion_PromotesWithoutWritingAVersion()
     {
         using var home = NewHome(Finding("12.0.1"));
         await RunAsync(home, Lifting(home), Advisories(), Versions(), centralPin: "12.0.3").ConfigureAwait(false);
@@ -71,7 +71,7 @@ internal sealed class OverrideLifecycleTests
     // A pin the run removed is one the repository no longer states, whatever the evaluations say. The package
     // is then one nothing pins, and the sidecar files give it a version of its own.
     [Test]
-    public async Task RunAsync_WithACentralPinTheRunRemoved_WritesAVersionForThePackage()
+    public async Task RunAsync_WithACentralVersionTheRunRemoved_WritesAVersionForThePackage()
     {
         using var home = NewHome(Finding("12.0.1"));
         await RunAsync(home, Lifting(home), Advisories(), Versions(), centralPin: "12.0.3", removed: true).ConfigureAwait(false);
@@ -81,7 +81,7 @@ internal sealed class OverrideLifecycleTests
     // The evaluations were taken before the run wrote the pins, so a pin it moved is stated there at the
     // version it left behind. What the lifecycle judges is the version now in the file.
     [Test]
-    public async Task RunAsync_WithACentralPinTheRunMoved_JudgesTheVersionTheRunWrote()
+    public async Task RunAsync_WithACentralVersionTheRunMoved_JudgesTheVersionTheRunWrote()
     {
         using var home = NewHome(Finding("12.0.1"));
         await RunAsync(home, Lifting(home), Advisories(), Versions(), centralPin: "12.0.2", movedTo: "12.0.3").ConfigureAwait(false);
@@ -93,7 +93,7 @@ internal sealed class OverrideLifecycleTests
     // Two files may pin one package at one version, and each of them moves on its own. A move in a file this
     // project does not read says nothing about the pin it does read.
     [Test]
-    public async Task RunAsync_WithACentralPinAnotherFileMoved_JudgesTheVersionItsOwnFileStates()
+    public async Task RunAsync_WithACentralVersionAnotherFileMoved_JudgesTheVersionItsOwnFileStates()
     {
         using var home = NewHome(Finding("12.0.1"));
         var reporter = new CaptureReporter();
@@ -330,14 +330,14 @@ internal sealed class OverrideLifecycleTests
     }
 
     // What the run removed: a pin the evaluations still state, and that the repository no longer does.
-    private static IReadOnlyList<DependencyPin> Removed(string? centralPin, bool removed)
+    private static IReadOnlyList<VersionDeclaration> Removed(string? centralPin, bool removed)
     {
         if (centralPin is null || !removed)
         {
             return [];
         }
 
-        var pin = DependencyPin.Create(DependencyScope.Packages, Vulnerable, centralPin, CentralPinFileName) with {
+        var pin = VersionDeclaration.Create(DependencyScope.Packages, Vulnerable, centralPin, CentralPinFileName) with {
             ItemType = "PackageVersion",
         };
 
@@ -346,21 +346,21 @@ internal sealed class OverrideLifecycleTests
 
     // What the run made of a central pin: it moved when the test says it did, and the evaluation states the
     // version it left behind. The file that declares it is part of what tells one pin from another.
-    private static IReadOnlyList<PinResolution> Moved(string? centralPin, string? movedTo, string movedIn)
+    private static IReadOnlyList<VersionResolution> Moved(string? centralPin, string? movedTo, string movedIn)
     {
         if (centralPin is null || movedTo is null)
         {
             return [];
         }
 
-        var pin = DependencyPin.Create(DependencyScope.Packages, Vulnerable, centralPin, movedIn) with {
+        var pin = VersionDeclaration.Create(DependencyScope.Packages, Vulnerable, centralPin, movedIn) with {
             ItemType = "PackageVersion",
         };
 
-        var resolution = new PinResolution {
-            Pin = pin,
+        var resolution = new VersionResolution {
+            Declaration = pin,
             Policy = new PackageUpdatePolicy(PackageUpdatePolicyKind.Minor, AllowPrerelease: false),
-            State = PinResolutionState.Updated,
+            State = VersionResolutionState.Updated,
             Target = NuGetVersion.Parse(movedTo),
         };
 

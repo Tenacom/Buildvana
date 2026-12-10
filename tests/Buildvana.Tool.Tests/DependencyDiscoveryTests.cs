@@ -85,12 +85,12 @@ internal sealed class DependencyDiscoveryTests
 
         var discovery = new DependencyDiscovery(
             lazySolution,
-            new GlobalJsonPinReader(provider, jsonHelper),
-            new ToolPinReader(provider, jsonHelper),
-            new DirectivePinReader(provider, config),
+            new GlobalJsonDeclarationReader(provider, jsonHelper),
+            new ToolDeclarationReader(provider, jsonHelper),
+            new DirectiveDeclarationReader(provider, config),
             new SolutionPinReader(new SolutionTargetRunner(provider, runner, reporter), reporter),
-            new PackagePinReader(provider, reporter),
-            new AdditionalGroupPinReader(provider, config, runner, reporter));
+            new PackageDeclarationReader(provider, reporter),
+            new AdditionalGroupDeclarationReader(provider, config, runner, reporter));
 
         return await discovery.DiscoverAsync(new HashSet<DependencyScope>(scopes)).ConfigureAwait(false);
     }

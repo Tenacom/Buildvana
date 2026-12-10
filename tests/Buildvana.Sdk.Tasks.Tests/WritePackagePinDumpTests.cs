@@ -31,7 +31,7 @@ internal sealed class WritePackagePinDumpTests
     }
 
     [Test]
-    public async Task Execute_ReadsTheMetadataThatDecidesAPin()
+    public async Task Execute_ReadsTheMetadataThatDecidesTheManagement()
     {
         await RunInTempDirectory(async (engine, directory) => {
             var task = CreateTask(engine, directory);

@@ -46,8 +46,8 @@ internal static class OverrideSelector
             return NoFix("no advisory the sources state covers the version the project resolves");
         }
 
-        return request.CentralPin is { } pin
-            ? SelectForCentralPin(request, advisories, pin)
+        return request.CentralVersion is { } pin
+            ? SelectForCentralVersion(request, advisories, pin)
             : SelectVersion(request, advisories);
     }
 
@@ -60,7 +60,7 @@ internal static class OverrideSelector
     private static bool IsCovered(List<PackageAdvisory> advisories, NuGetVersion version)
         => advisories.Exists(advisory => advisory.AffectedVersions.Satisfies(version));
 
-    private static OverrideDecision SelectForCentralPin(
+    private static OverrideDecision SelectForCentralVersion(
         OverrideRequest request,
         List<PackageAdvisory> advisories,
         NuGetVersion pin)

@@ -25,12 +25,12 @@ namespace Buildvana.Tool.Services.Dependencies;
 /// </remarks>
 internal sealed class DependencyDiscovery(
     Lazy<SolutionContext> solution,
-    GlobalJsonPinReader globalJson,
-    ToolPinReader tools,
-    DirectivePinReader directives,
+    GlobalJsonDeclarationReader globalJson,
+    ToolDeclarationReader tools,
+    DirectiveDeclarationReader directives,
     SolutionPinReader solutionPins,
-    PackagePinReader packages,
-    AdditionalGroupPinReader groups)
+    PackageDeclarationReader packages,
+    AdditionalGroupDeclarationReader groups)
 {
     /// <summary>
     /// Reads the pins of the selected scopes.
@@ -47,32 +47,36 @@ internal sealed class DependencyDiscovery(
         Guard.IsNotNull(scopes);
         var wantsSdks = scopes.Contains(DependencyScope.Sdks);
         var wantsPackages = scopes.Contains(DependencyScope.Packages);
-        var globalJsonPins = scopes.Contains(DependencyScope.NetSdk) || wantsSdks ? globalJson.Read() : new GlobalJsonPins(null, []);
+        var globalJsonPins = scopes.Contains(DependencyScope.NetSdk) || wantsSdks
+            ? globalJson.Read()
+            : new GlobalJsonDeclarations(null, []);
 
         // One scan of the repository's file-based apps answers for both scopes that read directives.
-        var directivePins = wantsSdks || wantsPackages ? directives.Read() : DirectivePins.None;
+        var directivePins = wantsSdks || wantsPackages ? directives.Read() : DirectiveDeclarations.None;
         var packageScope = wantsPackages
-            ? await ReadPackagesAsync(directivePins.Pins, cancellationToken).ConfigureAwait(false)
+            ? await ReadPackagesAsync(directivePins.Declarations, cancellationToken).ConfigureAwait(false)
             : ([], []);
 
         return new DependencyInventory {
             NetSdk = scopes.Contains(DependencyScope.NetSdk) ? globalJsonPins.NetSdk : null,
-            Sdks = wantsSdks ? [.. globalJsonPins.Sdks, .. OfScope(directivePins.Pins, DependencyScope.Sdks)] : [],
+            Sdks = wantsSdks ? [.. globalJsonPins.Sdks, .. OfScope(directivePins.Declarations, DependencyScope.Sdks)] : [],
             Tools = scopes.Contains(DependencyScope.Tools) ? tools.Read() : [],
-            Packages = packageScope.Pins,
+            Packages = packageScope.Declarations,
             DirectiveReferences = wantsPackages ? directivePins.References : [],
             Evaluations = packageScope.Evaluations,
         };
     }
 
-    private static IEnumerable<DependencyPin> OfScope(IReadOnlyList<DependencyPin> pins, DependencyScope scope)
+    private static IEnumerable<VersionDeclaration> OfScope(
+        IReadOnlyList<VersionDeclaration> pins,
+        DependencyScope scope)
         => pins.Where(pin => pin.Scope == scope);
 
     // An additional group may name a file the solution's own evaluation already reached, and a pin found
     // twice is one pin: the group's policy does not apply to what the packages scope already manages.
-    private static IEnumerable<DependencyPin> WithoutDuplicates(
-        IReadOnlyList<DependencyPin> groupPins,
-        IReadOnlyList<DependencyPin> solutionPins)
+    private static IEnumerable<VersionDeclaration> WithoutDuplicates(
+        IReadOnlyList<VersionDeclaration> groupPins,
+        IReadOnlyList<VersionDeclaration> solutionPins)
     {
         var known = new HashSet<(string DeclaringFile, string Id)>();
         foreach (var pin in solutionPins)
@@ -83,8 +87,8 @@ internal sealed class DependencyDiscovery(
         return groupPins.Where(pin => !known.Contains((pin.DeclaringFile, pin.Id.ToUpperInvariant())));
     }
 
-    private async Task<(IReadOnlyList<DependencyPin> Pins, IReadOnlyList<PackagePinDump> Evaluations)> ReadPackagesAsync(
-        IReadOnlyList<DependencyPin> directivePins,
+    private async Task<(IReadOnlyList<VersionDeclaration> Declarations, IReadOnlyList<PackagePinDump> Evaluations)> ReadPackagesAsync(
+        IReadOnlyList<VersionDeclaration> directivePins,
         CancellationToken cancellationToken)
     {
         // The solution is read only when the packages scope is selected: a repository with no solution file
@@ -92,7 +96,7 @@ internal sealed class DependencyDiscovery(
         var dumps = await solutionPins.ReadAsync(solution.Value, cancellationToken).ConfigureAwait(false);
         var solutionPackagePins = packages.Read(dumps);
         var groupPins = await groups.ReadAsync(cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<DependencyPin> pins = [
+        IReadOnlyList<VersionDeclaration> pins = [
             .. solutionPackagePins,
             .. WithoutDuplicates(groupPins, solutionPackagePins),
             .. OfScope(directivePins, DependencyScope.Packages),

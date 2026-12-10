@@ -45,8 +45,8 @@ internal sealed class ToolPinUpdaterTests
     {
         using var home = new TempHome();
         var runner = new FakeProcessRunner();
-        var pin = DependencyPin.Create(DependencyScope.Tools, "ngbv", "0.5.1", "dotnet-tools.json");
-        var resolution = new PinResolution { Pin = pin, Policy = Policy(), State = PinResolutionState.UpToDate };
+        var pin = VersionDeclaration.Create(DependencyScope.Tools, "ngbv", "0.5.1", "dotnet-tools.json");
+        var resolution = new VersionResolution { Declaration = pin, Policy = Policy(), State = VersionResolutionState.UpToDate };
         await UpdateAsync(home, runner, resolution).ConfigureAwait(false);
         await Assert.That(runner.Runs).IsEmpty();
     }
@@ -76,14 +76,14 @@ internal sealed class ToolPinUpdaterTests
         return policy;
     }
 
-    private static PinResolution Moving(string id, string from, string to, string declaringFile = "dotnet-tools.json")
+    private static VersionResolution Moving(string id, string from, string to, string declaringFile = "dotnet-tools.json")
         => new() {
-            Pin = DependencyPin.Create(DependencyScope.Tools, id, from, declaringFile),
+            Declaration = VersionDeclaration.Create(DependencyScope.Tools, id, from, declaringFile),
             Policy = Policy(),
-            State = PinResolutionState.Updated,
+            State = VersionResolutionState.Updated,
             Target = NuGetVersion.Parse(to),
         };
 
-    private static Task UpdateAsync(TempHome home, FakeProcessRunner runner, params PinResolution[] pins)
+    private static Task UpdateAsync(TempHome home, FakeProcessRunner runner, params VersionResolution[] pins)
         => new ToolPinUpdater(runner, home.Provider, NullReporter.Instance).UpdateAsync(pins);
 }

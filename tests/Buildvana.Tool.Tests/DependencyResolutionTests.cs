@@ -11,47 +11,47 @@ internal sealed class DependencyResolutionTests
     // A prune run resolves nothing and still answers for every pin, so that a hook deriving state from one
     // particular pin is told about that pin in every run.
     [Test]
-    public async Task Skipping_StatesEveryPinOfEveryScopeAsSkipped()
+    public async Task Skipping_StatesEveryDeclarationOfEveryScopeAsSkipped()
     {
         var resolution = Skipping(Inventory());
 
-        await Assert.That(resolution.Sdks.Select(static sdk => sdk.Pin.Id)).IsEquivalentTo(["Contoso.Sdk"]);
-        await Assert.That(resolution.Tools.Select(static tool => tool.Pin.Id)).IsEquivalentTo(["ngbv"]);
-        await Assert.That(resolution.Packages.Select(static package => package.Pin.Id)).IsEquivalentTo(["Alpha", "Beta"]);
+        await Assert.That(resolution.Sdks.Select(static sdk => sdk.Declaration.Id)).IsEquivalentTo(["Contoso.Sdk"]);
+        await Assert.That(resolution.Tools.Select(static tool => tool.Declaration.Id)).IsEquivalentTo(["ngbv"]);
+        await Assert.That(resolution.Packages.Select(static package => package.Declaration.Id)).IsEquivalentTo(["Alpha", "Beta"]);
         var pins = resolution.Sdks.Concat(resolution.Tools).Concat(resolution.Packages);
-        await Assert.That(pins.Select(static pin => pin.State).Distinct()).IsEquivalentTo([PinResolutionState.Skipped]);
+        await Assert.That(pins.Select(static pin => pin.State).Distinct()).IsEquivalentTo([VersionResolutionState.Skipped]);
     }
 
     // The args state the repository as the run leaves it, and a removed pin is one the repository no longer
     // states. The other scopes hold pins no prune can remove, so they answer in full.
     [Test]
-    public async Task Skipping_LeavesOutThePinsTheRunRemoved()
+    public async Task Skipping_LeavesOutTheDeclarationsTheRunRemoved()
     {
         var inventory = Inventory();
         var removed = inventory.Packages.Where(static pin => pin.Id == "Alpha").ToArray();
 
         var resolution = Skipping(inventory, removed);
 
-        await Assert.That(resolution.Packages.Select(static package => package.Pin.Id)).IsEquivalentTo(["Beta"]);
+        await Assert.That(resolution.Packages.Select(static package => package.Declaration.Id)).IsEquivalentTo(["Beta"]);
         await Assert.That(resolution.Sdks.Count).IsEqualTo(1);
         await Assert.That(resolution.Tools.Count).IsEqualTo(1);
     }
 
     [Test]
-    public async Task Skipping_WithANetSdkPin_StatesItSkippedAndWritesNothing()
+    public async Task Skipping_WithANetSdkBaseline_StatesItSkippedAndWritesNothing()
     {
         var inventory = Inventory();
 
         var resolution = Skipping(inventory);
 
         var netSdk = await Assert.That(resolution.NetSdk).IsNotNull();
-        await Assert.That(netSdk.Pin).IsEqualTo(inventory.NetSdk);
-        await Assert.That(netSdk.State).IsEqualTo(PinResolutionState.Skipped);
+        await Assert.That(netSdk.Baseline).IsEqualTo(inventory.NetSdk);
+        await Assert.That(netSdk.State).IsEqualTo(VersionResolutionState.Skipped);
         await Assert.That(netSdk.WritesAllowPrerelease).IsFalse();
     }
 
     [Test]
-    public async Task Skipping_WithNoNetSdkPin_StatesNone()
+    public async Task Skipping_WithNoNetSdkBaseline_StatesNone()
     {
         var resolution = Skipping(new DependencyInventory());
 
@@ -69,7 +69,7 @@ internal sealed class DependencyResolutionTests
 
     // A hook reads the policy governing a pin whatever the run made of the pin itself.
     [Test]
-    public async Task Skipping_StatesThePolicyGoverningEachPin()
+    public async Task Skipping_StatesThePolicyGoverningEachDeclaration()
     {
         var config = new DependenciesConfig {
             Policies = [new UpdatePolicyRule { Pattern = "Alpha", Policy = "patch" }],
@@ -77,15 +77,15 @@ internal sealed class DependencyResolutionTests
 
         var resolution = Skipping(Inventory(), config: config);
 
-        var alpha = resolution.Packages.Single(static package => package.Pin.Id == "Alpha");
-        var beta = resolution.Packages.Single(static package => package.Pin.Id == "Beta");
+        var alpha = resolution.Packages.Single(static package => package.Declaration.Id == "Alpha");
+        var beta = resolution.Packages.Single(static package => package.Declaration.Id == "Beta");
         await Assert.That(alpha.Policy.ToString()).IsEqualTo("patch");
         await Assert.That(beta.Policy.ToString()).IsEqualTo("minor");
     }
 
     private static DependencyInventory Inventory()
         => new() {
-            NetSdk = NetSdkPin.Create("10.0.100", allowPrerelease: false),
+            NetSdk = NetSdkBaseline.Create("10.0.100", allowPrerelease: false),
             Sdks = [Pin(DependencyScope.Sdks, "Contoso.Sdk", "global.json")],
             Tools = [Pin(DependencyScope.Tools, "ngbv", "dotnet-tools.json")],
             Packages = [
@@ -94,12 +94,12 @@ internal sealed class DependencyResolutionTests
             ],
         };
 
-    private static DependencyPin Pin(DependencyScope scope, string id, string declaringFile)
-        => DependencyPin.Create(scope, id, "1.0.0", declaringFile);
+    private static VersionDeclaration Pin(DependencyScope scope, string id, string declaringFile)
+        => VersionDeclaration.Create(scope, id, "1.0.0", declaringFile);
 
     private static DependencyResolution Skipping(
         DependencyInventory inventory,
-        IReadOnlyList<DependencyPin>? removed = null,
+        IReadOnlyList<VersionDeclaration>? removed = null,
         DependenciesConfig? config = null)
     {
         var policies = new EffectivePolicyResolver(config ?? new DependenciesConfig());

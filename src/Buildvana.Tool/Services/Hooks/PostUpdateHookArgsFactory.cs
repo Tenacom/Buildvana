@@ -63,10 +63,10 @@ internal sealed class PostUpdateHookArgsFactory(
             NetSdk = resolution.NetSdk is { } netSdk ? ResultOf(netSdk) : null,
             Sdks = ResultsOf(resolution.Sdks),
             Tools = ResultsOf(resolution.Tools),
-            Packages = ResultsOf(resolution.Packages.Where(static pin => pin.Pin.GroupCaption is null)),
+            Packages = ResultsOf(resolution.Packages.Where(static pin => pin.Declaration.GroupCaption is null)),
             AdditionalPackages = [
-                .. GroupedPins(resolution.Packages)
-                    .GroupBy(static grouped => grouped.Caption, static grouped => grouped.Pin)
+                .. GroupedDeclarations(resolution.Packages)
+                    .GroupBy(static grouped => grouped.Caption, static grouped => grouped.Resolution)
                     .Select(static group => new AdditionalPackagesResult { Caption = group.Key, Results = ResultsOf(group) }),
             ],
 
@@ -76,11 +76,11 @@ internal sealed class PostUpdateHookArgsFactory(
         };
     }
 
-    private static IEnumerable<(string Caption, PinResolution Pin)> GroupedPins(IEnumerable<PinResolution> pins)
+    private static IEnumerable<(string Caption, VersionResolution Resolution)> GroupedDeclarations(IEnumerable<VersionResolution> pins)
     {
         foreach (var pin in pins)
         {
-            if (pin.Pin.GroupCaption is { } caption)
+            if (pin.Declaration.GroupCaption is { } caption)
             {
                 yield return (caption, pin);
             }
@@ -98,13 +98,13 @@ internal sealed class PostUpdateHookArgsFactory(
         ];
     }
 
-    private static IReadOnlyList<DependencyResult> ResultsOf(IEnumerable<PinResolution> pins) => [.. pins.Select(ResultOf)];
+    private static IReadOnlyList<DependencyResult> ResultsOf(IEnumerable<VersionResolution> pins) => [.. pins.Select(ResultOf)];
 
-    private static DependencyResult ResultOf(PinResolution pin)
+    private static DependencyResult ResultOf(VersionResolution pin)
         => new() {
-            Id = pin.Pin.Id,
-            DeclaringFile = pin.Pin.DeclaringFile,
-            CurrentVersion = pin.Pin.VersionText,
+            Id = pin.Declaration.Id,
+            DeclaringFile = pin.Declaration.DeclaringFile,
+            CurrentVersion = pin.Declaration.VersionText,
             Target = Text(pin.Target),
             State = StateOf(pin.State),
             LatestStable = Text(pin.LatestStable),
@@ -114,8 +114,8 @@ internal sealed class PostUpdateHookArgsFactory(
 
     private static DependencyResult ResultOf(NetSdkResolution netSdk)
         => new() {
-            DeclaringFile = GlobalJsonPinReader.RelativePath,
-            CurrentVersion = netSdk.Pin.VersionText,
+            DeclaringFile = GlobalJsonDeclarationReader.RelativePath,
+            CurrentVersion = netSdk.Baseline.VersionText,
             Target = Text(netSdk.Target),
             State = StateOf(netSdk.State),
             LatestStable = Text(netSdk.LatestStable),
@@ -125,13 +125,13 @@ internal sealed class PostUpdateHookArgsFactory(
 
     private static string? Text(NuGetVersion? version) => version?.ToNormalizedString();
 
-    private static DependencyResultState StateOf(PinResolutionState state)
+    private static DependencyResultState StateOf(VersionResolutionState state)
         => state switch {
-            PinResolutionState.UpToDate => DependencyResultState.UpToDate,
-            PinResolutionState.Updated => DependencyResultState.Updated,
-            PinResolutionState.Disabled => DependencyResultState.Disabled,
-            PinResolutionState.Unmanaged => DependencyResultState.Unmanaged,
-            PinResolutionState.Skipped => DependencyResultState.Skipped,
+            VersionResolutionState.UpToDate => DependencyResultState.UpToDate,
+            VersionResolutionState.Updated => DependencyResultState.Updated,
+            VersionResolutionState.Disabled => DependencyResultState.Disabled,
+            VersionResolutionState.Unmanaged => DependencyResultState.Unmanaged,
+            VersionResolutionState.Skipped => DependencyResultState.Skipped,
             _ => DependencyResultState.Held,
         };
 }

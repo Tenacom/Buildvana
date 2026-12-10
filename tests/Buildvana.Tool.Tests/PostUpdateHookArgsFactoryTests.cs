@@ -20,9 +20,9 @@ internal sealed class PostUpdateHookArgsFactoryTests
         using var home = new TempHome();
         var resolution = new DependencyResolution {
             NetSdk = new NetSdkResolution {
-                Pin = NetSdkPin.Create("10.0.100", allowPrerelease: false),
+                Baseline = NetSdkBaseline.Create("10.0.100", allowPrerelease: false),
                 Policy = NetSdkPolicy(),
-                State = PinResolutionState.Updated,
+                State = VersionResolutionState.Updated,
                 WritesAllowPrerelease = false,
                 Target = NuGetVersion.Parse("10.0.201"),
             },
@@ -47,14 +47,14 @@ internal sealed class PostUpdateHookArgsFactoryTests
 
     // A group's pins are a section of their own, under the caption configuration gives the group.
     [Test]
-    public async Task Create_StatesAGroupsPinsUnderItsCaption()
+    public async Task Create_StatesAGroupsDeclarationsUnderItsCaption()
     {
         using var home = new TempHome();
         var grouped = Moving("StyleCop.Analyzers", "1.2.0", "1.3.0", DependencyScope.Packages);
         var resolution = new DependencyResolution {
             Packages = [
                 Moving("Serilog", "3.0.0", "3.1.0", DependencyScope.Packages),
-                grouped with { Pin = grouped.Pin with { GroupCaption = "SDK package injections" } },
+                grouped with { Declaration = grouped.Declaration with { GroupCaption = "SDK package injections" } },
             ],
         };
 
@@ -135,11 +135,11 @@ internal sealed class PostUpdateHookArgsFactoryTests
         return policy;
     }
 
-    private static PinResolution Moving(string id, string from, string to, DependencyScope scope)
+    private static VersionResolution Moving(string id, string from, string to, DependencyScope scope)
         => new() {
-            Pin = DependencyPin.Create(scope, id, from, "Directory.Packages.props"),
+            Declaration = VersionDeclaration.Create(scope, id, from, "Directory.Packages.props"),
             Policy = Policy(),
-            State = PinResolutionState.Updated,
+            State = VersionResolutionState.Updated,
             Target = NuGetVersion.Parse(to),
         };
 

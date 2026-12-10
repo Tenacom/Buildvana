@@ -62,8 +62,8 @@ internal sealed partial class OverrideLifecycle(
     /// settled.</exception>
     public async Task RunAsync(
         IReadOnlyList<PackagePinDump> evaluations,
-        IReadOnlyList<PinResolution> packages,
-        IReadOnlyList<DependencyPin> removed,
+        IReadOnlyList<VersionResolution> packages,
+        IReadOnlyList<VersionDeclaration> removed,
         CancellationToken cancellationToken = default)
     {
         Guard.IsNotNull(evaluations);
@@ -155,7 +155,7 @@ internal sealed partial class OverrideLifecycle(
                     // other. Only what the project states itself blocks an override.
                     IsDirectReference = projectAssets.DirectReferences.Contains(packageId, StringComparer.OrdinalIgnoreCase)
                         && !state.HasPromotion(project.ProjectFullPath, packageId),
-                    CentralPin = project.CentralPins.GetValueOrDefault(packageId),
+                    CentralVersion = project.CentralVersions.GetValueOrDefault(packageId),
                 };
 
                 Accept(state, project, packageId, request, OverrideSelector.Select(request), verdicts);

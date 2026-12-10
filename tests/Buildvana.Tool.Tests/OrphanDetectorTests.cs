@@ -94,7 +94,7 @@ internal sealed class OrphanDetectorTests
     // A PackageReference is the reference itself, so no pin of that shape can be an orphan. Nothing is
     // restored either: the question is answered before a restore could be worth its cost.
     [Test]
-    public async Task DetectAsync_WithNoCentralPin_RestoresNothingAndNamesNothing()
+    public async Task DetectAsync_WithNoCentralDeclaration_RestoresNothingAndNamesNothing()
     {
         using var home = NewHome(new AssetsFile().Resolves("Alpha", "1.0.0"));
         var restorer = new FakeDependencyRestorer();
@@ -145,7 +145,7 @@ internal sealed class OrphanDetectorTests
 
     // Nothing was suppressed, so there is nothing to put back.
     [Test]
-    public async Task DetectAsync_AskedToRestoreAfterwardsWithNoCentralPin_RestoresNothing()
+    public async Task DetectAsync_AskedToRestoreAfterwardsWithNoCentralDeclaration_RestoresNothing()
     {
         using var home = NewHome(new AssetsFile().Resolves("Alpha", "1.0.0"));
         var restorer = new FakeDependencyRestorer();
@@ -217,8 +217,8 @@ internal sealed class OrphanDetectorTests
             Evaluations = evaluated ? [Evaluation(home)] : [],
         };
 
-    private static DependencyPin Pin(string id, string itemType)
-        => DependencyPin.Create(DependencyScope.Packages, id, "1.0.0", CentralPinFileName) with { ItemType = itemType };
+    private static VersionDeclaration Pin(string id, string itemType)
+        => VersionDeclaration.Create(DependencyScope.Packages, id, "1.0.0", CentralPinFileName) with { ItemType = itemType };
 
     private static PackagePinDump Evaluation(TempHome home)
         => new() {
@@ -230,7 +230,7 @@ internal sealed class OrphanDetectorTests
             Items = [],
         };
 
-    private static Task<IReadOnlyList<DependencyPin>> DetectAsync(
+    private static Task<IReadOnlyList<VersionDeclaration>> DetectAsync(
         DependencyInventory inventory,
         IDependencyRestorer? restorer = null,
         bool restoreOverridesAfterwards = false)

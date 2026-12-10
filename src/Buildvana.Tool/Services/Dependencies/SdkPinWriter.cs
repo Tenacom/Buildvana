@@ -32,22 +32,22 @@ internal sealed class SdkPinWriter(IHomeDirectoryProvider home, IJsonHelper json
     /// <param name="pins">What the run made of the project SDK pins. Only the ones that move are written.</param>
     /// <exception cref="BuildFailedException">A file could not be read or written, or no longer states a pin
     /// the run moves.</exception>
-    public void Write(IReadOnlyList<PinResolution> pins)
+    public void Write(IReadOnlyList<VersionResolution> pins)
     {
         Guard.IsNotNull(pins);
-        foreach (var file in PinWriting.Moving(pins).GroupBy(static pin => pin.Pin.DeclaringFile))
+        foreach (var file in DeclarationWriting.Moving(pins).GroupBy(static pin => pin.Pin.DeclaringFile))
         {
             var path = home.GetFullPath(file.Key);
-            if (string.Equals(file.Key, GlobalJsonPinReader.RelativePath, StringComparison.Ordinal))
+            if (string.Equals(file.Key, GlobalJsonDeclarationReader.RelativePath, StringComparison.Ordinal))
             {
                 WriteGlobalJson(path, [.. file]);
             }
             else
             {
-                var targets = PinWriting.TargetsOf(file);
+                var targets = DeclarationWriting.TargetsOf(file);
                 var rewritten = AppDirectiveEditor.RewriteVersions(
                     path,
-                    (directive, versionText) => PinWriting.Restate(targets, itemType: null, directive.Id, versionText));
+                    (directive, versionText) => DeclarationWriting.Restate(targets, itemType: null, directive.Id, versionText));
 
                 EnsureWritten(rewritten, path);
             }
@@ -72,7 +72,7 @@ internal sealed class SdkPinWriter(IHomeDirectoryProvider home, IJsonHelper json
         var rewritten = jsonHelper.RewriteStringValues(
             path,
             (propertyPath, currentValue) => propertyPath is [MsBuildSdksSectionName, var id] && targets.TryGetValue(id, out var target)
-                ? PinVersionText.Restate(currentValue, target)
+                ? VersionTextWriter.Restate(currentValue, target)
                 : null);
 
         EnsureWritten(rewritten, path);

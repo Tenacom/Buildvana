@@ -101,11 +101,11 @@ internal sealed class NetSdkPinWriterTests
     private static NetSdkResolution Resolution(string version, bool? stated, string? target, string policy)
     {
         _ = NetSdkUpdatePolicy.TryParse(policy, out var parsed);
-        var pin = NetSdkPin.Create(version, stated);
+        var pin = NetSdkBaseline.Create(version, stated);
         return new NetSdkResolution {
-            Pin = pin,
+            Baseline = pin,
             Policy = parsed,
-            State = target is null ? PinResolutionState.UpToDate : PinResolutionState.Updated,
+            State = target is null ? VersionResolutionState.UpToDate : VersionResolutionState.Updated,
             WritesAllowPrerelease = pin.AllowPrerelease != parsed.AllowPrerelease,
             Target = target is null ? null : NuGetVersion.Parse(target),
         };

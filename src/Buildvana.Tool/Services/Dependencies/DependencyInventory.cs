@@ -20,19 +20,19 @@ internal sealed record DependencyInventory
     /// Gets the .NET SDK baseline, or <see langword="null"/> when the scope was not selected or the
     /// repository pins none.
     /// </summary>
-    public NetSdkPin? NetSdk { get; init; }
+    public NetSdkBaseline? NetSdk { get; init; }
 
     /// <summary>Gets the MSBuild project SDK pins.</summary>
-    public IReadOnlyList<DependencyPin> Sdks { get; init; } = [];
+    public IReadOnlyList<VersionDeclaration> Sdks { get; init; } = [];
 
     /// <summary>Gets the .NET local tool pins.</summary>
-    public IReadOnlyList<DependencyPin> Tools { get; init; } = [];
+    public IReadOnlyList<VersionDeclaration> Tools { get; init; } = [];
 
     /// <summary>
     /// Gets the package pins: the ones MSBuild evaluated, the ones an additional group declares, and the
     /// ones a file-based app states in a directive. A pin of an additional group carries its caption.
     /// </summary>
-    public IReadOnlyList<DependencyPin> Packages { get; init; } = [];
+    public IReadOnlyList<VersionDeclaration> Packages { get; init; } = [];
 
     /// <summary>
     /// Gets the package ids a file-based app references without stating a version, empty where the

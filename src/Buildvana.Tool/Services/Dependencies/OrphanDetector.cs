@@ -50,13 +50,13 @@ internal sealed class OrphanDetector(
     /// them.</returns>
     /// <exception cref="BuildFailedException">The restore failed for a reason of its own, or wrote no
     /// dependency graph.</exception>
-    public async Task<IReadOnlyList<DependencyPin>> DetectAsync(
+    public async Task<IReadOnlyList<VersionDeclaration>> DetectAsync(
         DependencyInventory inventory,
         bool restoreOverridesAfterwards = false,
         CancellationToken cancellationToken = default)
     {
         Guard.IsNotNull(inventory);
-        var candidates = inventory.Packages.Where(IsCentralPin).ToArray();
+        var candidates = inventory.Packages.Where(IsCentralDeclaration).ToArray();
         if (candidates.Length == 0)
         {
             reporter.Detail("The repository states no central package version, so nothing here can be an orphan.");
@@ -117,7 +117,7 @@ internal sealed class OrphanDetector(
     // What a repository pins centrally, whatever file states it: a PackageVersion item is a central pin, and
     // a central pin is the one kind of pin that can be orphaned. A PackageReference is the reference itself,
     // and a directive pin is one too.
-    private static bool IsCentralPin(DependencyPin pin)
+    private static bool IsCentralDeclaration(VersionDeclaration pin)
         => string.Equals(pin.ItemType, "PackageVersion", StringComparison.OrdinalIgnoreCase);
 
     // A project is evaluated once per target framework, and one assets file answers for all of them.
