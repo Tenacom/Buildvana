@@ -110,16 +110,16 @@ internal sealed class SelfVersionServiceTests
         var runner = new FakeProcessRunner();
         var service = CreateService(home, ownVersion, runner);
 
-        var summary = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
         await Assert.That(home.ReadFile("global.json")).IsEqualTo(before);
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
         await Assert.That(runner.Runs[0].Args).IsEquivalentTo(
             ["tool", "update", "bv", "--version", "2.1.41-preview", "--tool-manifest", "dotnet-tools.json"],
             CollectionOrdering.Matching);
-        await Assert.That(summary.ToolManifestLine).Contains("tool manifest, unchanged");
-        await Assert.That(summary.GlobalJsonLine).Contains("global.json, unchanged");
-        await Assert.That(summary.ConfigFileLine).IsNull();
+        await Assert.That(report.ToolManifestLine).Contains("tool manifest, unchanged");
+        await Assert.That(report.GlobalJsonLine).Contains("global.json, unchanged");
+        await Assert.That(report.ConfigFileLine).IsNull();
     }
 
     // A half-updated repository can have the manifest already at the --to version while the rest lags;
@@ -133,14 +133,14 @@ internal sealed class SelfVersionServiceTests
         var runner = new FakeProcessRunner();
         var service = CreateService(home, "2.1.43-preview", runner);
 
-        var summary = await UpdateInPlaceAsync(service, To("2.1.43-preview")).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, To("2.1.43-preview")).ConfigureAwait(false);
 
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
         await Assert.That(runner.Runs[0].Args).IsEquivalentTo(
             ["tool", "update", "bv", "--version", "2.1.43-preview", "--tool-manifest", "dotnet-tools.json"],
             CollectionOrdering.Matching);
-        await Assert.That(summary.ToolManifestLine).IsEqualTo("bv: 2.1.43-preview (tool manifest, unchanged)");
-        await Assert.That(summary.GlobalJsonLine).IsEqualTo("Buildvana.Sdk: 2.1.41-preview -> 2.1.43-preview (global.json)");
+        await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.43-preview (tool manifest, unchanged)");
+        await Assert.That(report.GlobalJsonLine).IsEqualTo("Buildvana.Sdk: 2.1.41-preview -> 2.1.43-preview (global.json)");
     }
 
     [Test]
@@ -152,7 +152,7 @@ internal sealed class SelfVersionServiceTests
         var runner = new FakeProcessRunner();
         var service = CreateService(home, "2.1.41-preview", runner);
 
-        var summary = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
         var (executable, args, workingDirectory) = runner.Runs[0];
@@ -161,7 +161,7 @@ internal sealed class SelfVersionServiceTests
             ["tool", "update", "bv", "--version", "2.1.41-preview", "--tool-manifest", "dotnet-tools.json"],
             CollectionOrdering.Matching);
         await Assert.That(workingDirectory).IsEqualTo(home.RootPath);
-        await Assert.That(summary.ToolManifestLine).IsEqualTo("bv: 2.1.40-preview -> 2.1.41-preview (tool manifest)");
+        await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.40-preview -> 2.1.41-preview (tool manifest)");
     }
 
     // With no manifest at all, one is created in the home directory before the install. Left to the dotnet
@@ -184,7 +184,7 @@ internal sealed class SelfVersionServiceTests
         };
         var service = CreateService(home, "2.1.41-preview", runner);
 
-        var summary = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
         await Assert.That(runner.Runs.Count).IsEqualTo(2);
         await Assert.That(runner.Runs[0].Args).IsEquivalentTo(["new", "tool-manifest"], CollectionOrdering.Matching);
@@ -192,7 +192,7 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(runner.Runs[1].Args).IsEquivalentTo(
             ["tool", "install", "bv", "--version", "2.1.41-preview", "--tool-manifest", "dotnet-tools.json"],
             CollectionOrdering.Matching);
-        await Assert.That(summary.ToolManifestLine).IsEqualTo("bv: 2.1.41-preview (tool manifest, added)");
+        await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.41-preview (tool manifest, added)");
     }
 
     // A template that writes the manifest elsewhere would make the install fail on the --tool-manifest path and
@@ -223,13 +223,13 @@ internal sealed class SelfVersionServiceTests
         var runner = new FakeProcessRunner();
         var service = CreateService(home, "2.1.41-preview", runner);
 
-        var summary = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
         await Assert.That(runner.Runs[0].Args).IsEquivalentTo(
             ["tool", "install", "bv", "--version", "2.1.41-preview", "--tool-manifest", "dotnet-tools.json"],
             CollectionOrdering.Matching);
-        await Assert.That(summary.ToolManifestLine).IsEqualTo("bv: 2.1.41-preview (tool manifest, added)");
+        await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.41-preview (tool manifest, added)");
     }
 
     // The dotnet CLI matches manifest keys case-insensitively (it lowercases them into package IDs), so a
@@ -246,13 +246,13 @@ internal sealed class SelfVersionServiceTests
         var runner = new FakeProcessRunner();
         var service = CreateService(home, "2.1.41-preview", runner);
 
-        var summary = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
         await Assert.That(runner.Runs[0].Args).IsEquivalentTo(
             ["tool", "update", "bv", "--version", "2.1.41-preview", "--tool-manifest", "dotnet-tools.json"],
             CollectionOrdering.Matching);
-        await Assert.That(summary.ToolManifestLine).IsEqualTo("bv: 2.1.40-preview -> 2.1.41-preview (tool manifest)");
+        await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.40-preview -> 2.1.41-preview (tool manifest)");
     }
 
     [Test]
@@ -265,10 +265,10 @@ internal sealed class SelfVersionServiceTests
         WriteToolManifest(home, "2.1.41-preview");
         var service = CreateService(home, "2.1.41-preview");
 
-        var summary = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
         await Assert.That(home.ReadFile("global.json")).IsEqualTo(GlobalJsonText("2.1.41-preview"));
-        await Assert.That(summary.GlobalJsonLine).IsEqualTo($"Buildvana.Sdk: {sdkVersion} -> 2.1.41-preview (global.json)");
+        await Assert.That(report.GlobalJsonLine).IsEqualTo($"Buildvana.Sdk: {sdkVersion} -> 2.1.41-preview (global.json)");
     }
 
     [Test]
@@ -287,7 +287,7 @@ internal sealed class SelfVersionServiceTests
         WriteToolManifest(home, "2.1.41-preview");
         var service = CreateService(home, "2.1.41-preview");
 
-        var summary = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
         await Assert.That(home.ReadFile("global.json")).IsEqualTo(
             """
@@ -299,7 +299,7 @@ internal sealed class SelfVersionServiceTests
             }
 
             """);
-        await Assert.That(summary.GlobalJsonLine).IsEqualTo("Buildvana.Sdk: 2.1.41-preview (global.json, added)");
+        await Assert.That(report.GlobalJsonLine).IsEqualTo("Buildvana.Sdk: 2.1.41-preview (global.json, added)");
     }
 
     [Test]
@@ -480,7 +480,7 @@ internal sealed class SelfVersionServiceTests
         var runner = new FakeProcessRunner();
         var service = CreateService(home, "2.1.41-preview", runner);
 
-        var summary = await UpdateInPlaceAsync(service, To("2.1.41-preview", force: true)).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, To("2.1.41-preview", force: true)).ConfigureAwait(false);
 
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
         var (_, args, _) = runner.Runs[0];
@@ -488,7 +488,7 @@ internal sealed class SelfVersionServiceTests
             ["tool", "update", "bv", "--version", "2.1.41-preview", "--allow-downgrade", "--tool-manifest", "dotnet-tools.json"],
             CollectionOrdering.Matching);
         await Assert.That(home.ReadFile("global.json")).IsEqualTo(GlobalJsonText("2.1.41-preview"));
-        await Assert.That(summary.ToolManifestLine).IsEqualTo("bv: 2.1.42-preview -> 2.1.41-preview (tool manifest)");
+        await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.42-preview -> 2.1.41-preview (tool manifest)");
     }
 
     // --allow-downgrade follows the direction of the manifest change, and not --force. A forced update from an
@@ -502,13 +502,13 @@ internal sealed class SelfVersionServiceTests
         var runner = new FakeProcessRunner();
         var service = CreateService(home, "2.1.41-preview", runner);
 
-        var summary = await UpdateInPlaceAsync(service, new SelfUpdateRequest { Force = true }).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, new SelfUpdateRequest { Force = true }).ConfigureAwait(false);
 
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
         await Assert.That(runner.Runs[0].Args).IsEquivalentTo(
             ["tool", "update", "bv", "--version", "2.1.41-preview", "--tool-manifest", "dotnet-tools.json"],
             CollectionOrdering.Matching);
-        await Assert.That(summary.ToolManifestLine).IsEqualTo("bv: 2.1.40-preview -> 2.1.41-preview (tool manifest)");
+        await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.40-preview -> 2.1.41-preview (tool manifest)");
     }
 
     [Test]
@@ -521,7 +521,7 @@ internal sealed class SelfVersionServiceTests
         var runner = new FakeProcessRunner();
         var service = CreateService(home, "2.1.43-preview", runner);
 
-        var summary = await UpdateInPlaceAsync(service, To("2.1.43-preview")).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, To("2.1.43-preview")).ConfigureAwait(false);
 
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
         await Assert.That(runner.Runs[0].Args).IsEquivalentTo(
@@ -529,8 +529,8 @@ internal sealed class SelfVersionServiceTests
             CollectionOrdering.Matching);
         await Assert.That(home.ReadFile("global.json")).IsEqualTo(GlobalJsonText("2.1.43-preview"));
         await Assert.That(home.ReadFile("buildvana.jsonc")).IsEqualTo(SchemaConfigText("2.1.43-preview"));
-        await Assert.That(summary.ToolManifestLine).IsEqualTo("bv: 2.1.41-preview -> 2.1.43-preview (tool manifest)");
-        await Assert.That(summary.GlobalJsonLine).IsEqualTo("Buildvana.Sdk: 2.1.41-preview -> 2.1.43-preview (global.json)");
+        await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.41-preview -> 2.1.43-preview (tool manifest)");
+        await Assert.That(report.GlobalJsonLine).IsEqualTo("Buildvana.Sdk: 2.1.41-preview -> 2.1.43-preview (global.json)");
     }
 
     // The downgrade guard compares the Buildvana versions to the target version, not to the running bv. When
@@ -564,14 +564,14 @@ internal sealed class SelfVersionServiceTests
         var runner = new FakeProcessRunner();
         var service = CreateService(home, "2.1.40-preview", runner);
 
-        var summary = await UpdateInPlaceAsync(service, To("2.1.40-preview", force: true)).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, To("2.1.40-preview", force: true)).ConfigureAwait(false);
 
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
         await Assert.That(runner.Runs[0].Args).IsEquivalentTo(
             ["tool", "update", "bv", "--version", "2.1.40-preview", "--allow-downgrade", "--tool-manifest", "dotnet-tools.json"],
             CollectionOrdering.Matching);
         await Assert.That(home.ReadFile("global.json")).IsEqualTo(GlobalJsonText("2.1.40-preview"));
-        await Assert.That(summary.ToolManifestLine).IsEqualTo("bv: 2.1.41-preview -> 2.1.40-preview (tool manifest)");
+        await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.41-preview -> 2.1.40-preview (tool manifest)");
     }
 
     // Without an option naming the target, the sources decide. The version of the local bv is the reference
@@ -604,7 +604,7 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(handoff.Environment?["BV_SELF_UPDATE_FROM"]).IsEqualTo("2.1.40-preview");
         await Assert.That(handoff.WorkingDirectory).IsEqualTo(home.RootPath);
         await Assert.That(home.ReadFile("global.json")).IsEqualTo(GlobalJsonText("2.1.40-preview"));
-        await Assert.That(result.Summary).IsNull();
+        await Assert.That(result.Report).IsNull();
         await Assert.That(result.ExitCode).IsEqualTo(0);
     }
 
@@ -640,7 +640,7 @@ internal sealed class SelfVersionServiceTests
         var result = await service.UpdateRepositoryAsync(SelfUpdateRequest.Default).ConfigureAwait(false);
 
         await Assert.That(result.ExitCode).IsEqualTo(3);
-        await Assert.That(result.Summary).IsNull();
+        await Assert.That(result.Report).IsNull();
     }
 
     // With no bv entry, the manifest step is an install, and the handed-off run learns that from an empty
@@ -697,9 +697,9 @@ internal sealed class SelfVersionServiceTests
         var runner = new FakeProcessRunner();
         var service = CreateService(home, "2.1.41-preview", runner, handedOffFrom: from);
 
-        var summary = await UpdateInPlaceAsync(service, To("2.1.41-preview")).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, To("2.1.41-preview")).ConfigureAwait(false);
 
-        await Assert.That(summary.ToolManifestLine).IsEqualTo(expectedLine);
+        await Assert.That(report.ToolManifestLine).IsEqualTo(expectedLine);
         await Assert.That(runner.InheritedStdioRuns.Count).IsEqualTo(0);
     }
 
@@ -715,15 +715,15 @@ internal sealed class SelfVersionServiceTests
         var versionSource = new FakePackageVersionSource().Knows("bv", ["2.1.45-preview"]);
         var service = CreateService(home, "2.1.41-preview", runner, versionSource: versionSource);
 
-        var summary = await UpdateInPlaceAsync(service, new SelfUpdateRequest { Repair = true }).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, new SelfUpdateRequest { Repair = true }).ConfigureAwait(false);
 
         await Assert.That(versionSource.Asked.Count).IsEqualTo(0);
         await Assert.That(runner.Runs[0].Args).IsEquivalentTo(
             ["tool", "update", "bv", "--version", "2.1.41-preview", "--tool-manifest", "dotnet-tools.json"],
             CollectionOrdering.Matching);
         await Assert.That(runner.InheritedStdioRuns.Count).IsEqualTo(0);
-        await Assert.That(summary.ToolManifestLine).IsEqualTo("bv: 2.1.41-preview (tool manifest, unchanged)");
-        await Assert.That(summary.GlobalJsonLine).IsEqualTo("Buildvana.Sdk: 2.1.40-preview -> 2.1.41-preview (global.json)");
+        await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.41-preview (tool manifest, unchanged)");
+        await Assert.That(report.GlobalJsonLine).IsEqualTo("Buildvana.Sdk: 2.1.40-preview -> 2.1.41-preview (global.json)");
     }
 
     [Test]
@@ -744,7 +744,7 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(home.ReadFile("global.json")).IsEqualTo(before);
     }
 
-    // One line per Buildvana version that the run found, the one it left alone included. The summary is how the
+    // One line per Buildvana version that the run found, the one it left alone included. The report is how the
     // user checks that the run found every Buildvana version.
     [Test]
     public async Task UpdateRepository_UpdatesBuildvanaVersions()
@@ -771,13 +771,13 @@ internal sealed class SelfVersionServiceTests
         home.WriteFile(hookPath, hook);
         var service = CreateService(home, "2.1.41-preview");
 
-        var summary = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
         await Assert.That(home.ReadFile("App.csproj"))
             .IsEqualTo(project.Replace("2.1.40-preview", "2.1.41-preview", StringComparison.Ordinal));
         await Assert.That(home.ReadFile(hookPath))
             .IsEqualTo(hook.Replace("2.1.40-preview", "2.1.41-preview", StringComparison.Ordinal));
-        await Assert.That(summary.OtherFileLines).IsEquivalentTo([
+        await Assert.That(report.OtherFileLines).IsEquivalentTo([
             "Buildvana.Runtime: 2.1.40-preview -> 2.1.41-preview (.buildvana/hooks/hook.cs)",
             "Buildvana.Runtime: 2.1.40-preview -> 2.1.41-preview (App.csproj)",
             "Buildvana.Sdk: $(BuildvanaVersion) (App.csproj, left alone)",
@@ -893,10 +893,10 @@ internal sealed class SelfVersionServiceTests
         home.WriteFile("buildvana.jsonc", SchemaConfigText("2.1.40-preview"));
         var service = CreateService(home, "2.1.41-preview");
 
-        var summary = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
         await Assert.That(home.ReadFile("buildvana.jsonc")).IsEqualTo(SchemaConfigText("2.1.41-preview"));
-        await Assert.That(summary.ConfigFileLine).IsEqualTo("buildvana.jsonc: schema reference updated");
+        await Assert.That(report.ConfigFileLine).IsEqualTo("buildvana.jsonc: schema reference updated");
     }
 
     // The rewrite must be byte-preserving outside the version segment; comments are the acid test, since a
@@ -934,10 +934,10 @@ internal sealed class SelfVersionServiceTests
         var before = home.ReadFile("buildvana.jsonc");
         var service = CreateService(home, "2.1.41-preview");
 
-        var summary = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
         await Assert.That(home.ReadFile("buildvana.jsonc")).IsEqualTo(before);
-        await Assert.That(summary.ConfigFileLine).IsEqualTo("buildvana.jsonc: schema reference unchanged");
+        await Assert.That(report.ConfigFileLine).IsEqualTo("buildvana.jsonc: schema reference unchanged");
     }
 
     [Test]
@@ -955,10 +955,10 @@ internal sealed class SelfVersionServiceTests
         home.WriteFile("buildvana.jsonc", content);
         var service = CreateService(home, "2.1.41-preview");
 
-        var summary = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
         await Assert.That(home.ReadFile("buildvana.jsonc")).IsEqualTo(content);
-        await Assert.That(summary.ConfigFileLine).IsEqualTo("buildvana.jsonc: schema reference not recognized, left unchanged");
+        await Assert.That(report.ConfigFileLine).IsEqualTo("buildvana.jsonc: schema reference not recognized, left unchanged");
     }
 
     [Test]
@@ -970,9 +970,9 @@ internal sealed class SelfVersionServiceTests
         home.WriteFile("buildvana.jsonc", "{}\n");
         var service = CreateService(home, "2.1.41-preview");
 
-        var summary = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
-        await Assert.That(summary.ConfigFileLine).IsEqualTo("buildvana.jsonc: no schema reference found");
+        await Assert.That(report.ConfigFileLine).IsEqualTo("buildvana.jsonc: no schema reference found");
     }
 
     [Test]
@@ -985,9 +985,9 @@ internal sealed class SelfVersionServiceTests
         var reporter = new CaptureReporter();
         var service = CreateService(home, "2.1.41-preview", reporter: reporter);
 
-        var summary = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
+        var report = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
-        await Assert.That(summary.ConfigFileLine).IsEqualTo("buildvana.jsonc: no schema reference found");
+        await Assert.That(report.ConfigFileLine).IsEqualTo("buildvana.jsonc: no schema reference found");
         var warnings = WarningsOf(reporter);
         await Assert.That(warnings.Count).IsEqualTo(1);
         await Assert.That(warnings[0]).Contains("buildvana.jsonc");
@@ -1044,13 +1044,13 @@ internal sealed class SelfVersionServiceTests
     private static SelfUpdateRequest To(string version, bool force = false)
         => new() { To = NuGetVersion.Parse(version), Force = force };
 
-    // Most tests exercise an update this bv performs itself, and read its summary.
-    private static async Task<SelfUpdateSummary> UpdateInPlaceAsync(
+    // Most tests exercise an update this bv performs itself, and read its report.
+    private static async Task<SelfUpdateReport> UpdateInPlaceAsync(
         SelfVersionService service,
         SelfUpdateRequest request)
     {
         var result = await service.UpdateRepositoryAsync(request).ConfigureAwait(false);
-        return await Assert.That(result.Summary).IsNotNull();
+        return await Assert.That(result.Report).IsNotNull();
     }
 
     private static List<string> WarningsOf(CaptureReporter reporter) => MessagesOf(reporter, MessageLevel.Warning);

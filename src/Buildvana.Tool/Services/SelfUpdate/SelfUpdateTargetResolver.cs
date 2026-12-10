@@ -128,7 +128,7 @@ internal sealed class SelfUpdateTargetResolver
         var catalog = await _versionSource.GetVersionsAsync(ToolPackageId, cancellationToken).ConfigureAwait(false);
 
         // A package source that does not know bv is a misconfigured source. Without this failure, the target
-        // version would be the reference version, and the summary would say "unchanged".
+        // version would be the reference version, and the report would say "unchanged".
         BuildFailedException.ThrowIf(
             catalog.Listed.Count == 0 && catalog.Unlisted.Count == 0,
             $"No configured package source knows {ToolPackageId}. Sources: {string.Join(", ", _versionSource.Sources)}.");
