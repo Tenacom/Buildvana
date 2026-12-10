@@ -7,14 +7,14 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// What a run of <c>bv dependencies</c> made of the versions of one additional package group.
+/// Represents the results of a <c>bv dependencies</c> run for one additional package group.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record AdditionalPackagesResult
 {
-    /// <summary>Gets the group's caption, as configuration states it.</summary>
+    /// <summary>Gets the caption of the group, as in <see cref="AdditionalPackagesConfig.Caption"/>.</summary>
     public required string Caption { get; init; }
 
-    /// <summary>Gets what the run made of the group's versions.</summary>
+    /// <summary>Gets the results for the version declarations of the group.</summary>
     public required IReadOnlyList<DependencyResult> Results { get; init; }
 }

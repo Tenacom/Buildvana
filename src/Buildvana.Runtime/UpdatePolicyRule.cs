@@ -6,21 +6,27 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// One entry of <see cref="DependenciesConfig.Policies"/>: a pattern over package ids, and the update
-/// policy governing every pin whose id it matches.
+/// Represents an entry of <see cref="DependenciesConfig.Policies"/>, an update policy for the package ids
+/// matching a pattern.
 /// </summary>
+/// <remarks>
+/// <para>A rule does not apply to the .NET SDK version.</para>
+/// </remarks>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record UpdatePolicyRule
 {
     /// <summary>
-    /// Gets the pattern matched against a package id: literal text, with <c>*</c> standing for any run of
-    /// characters. The whole id must match, and matching is case-insensitive, package ids being so.
+    /// Gets the pattern matched against a package id.
     /// </summary>
+    /// <remarks>
+    /// <para>A <c>*</c> matches any run of characters, an empty one included. Any other character matches
+    /// itself, in any case. The pattern must match the whole id.</para>
+    /// </remarks>
     public required string Pattern { get; init; }
 
     /// <summary>
-    /// Gets the update policy governing a matching pin, as a package policy string; see
-    /// <see cref="DependencyScopesConfig"/> for the syntax.
+    /// Gets the update policy of a matching package, as a policy string (see
+    /// <see cref="DependencyScopesConfig"/>).
     /// </summary>
     public required string Policy { get; init; }
 }

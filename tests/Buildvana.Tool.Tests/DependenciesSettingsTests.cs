@@ -30,7 +30,7 @@ internal sealed class DependenciesSettingsTests
         await Assert.That(settings.Included).IsEmpty();
     }
 
-    // The two families differ by a prefix, and one must not be read as the other.
+    // --no-netsdk differs from --netsdk by a prefix alone, and the parser must not read one as the other.
     [Test]
     public async Task Parse_TellsAScopeFromItsNegation()
     {

@@ -12,14 +12,10 @@ using Buildvana.Tool.Services.Dependencies;
 namespace Buildvana.Tool.Commands;
 
 /// <summary>
-/// Shows what the repository pins and the policy governing each pin.
+/// Writes the report of the version declarations in the selected scopes, with the effective policy of each pin.
 /// </summary>
 /// <remarks>
-/// <para>The command works offline: everything it reports, the repository states about itself. The MSBuild
-/// evaluation it runs for the <c>packages</c> scope is local work, with the same preconditions as building
-/// at all, which is why the command declares that it uses the SDK.</para>
-/// <para>It always succeeds. A pin nothing can move, and a pin that disagrees with its own policy, are
-/// findings the report states rather than failures: whether to act on them is the reader's call.</para>
+/// <para>The command returns 0 whatever the report holds. A note about a pin in the report is no failure.</para>
 /// </remarks>
 [ImplementsCommand(
     "dependencies show | dependencies | deps show | deps",
@@ -40,8 +36,7 @@ internal sealed class DependenciesShowCommand(
         var inventory = await discovery.DiscoverAsync(scopes, cancellationToken).ConfigureAwait(false);
         renderer.Write(inventory, scopes);
 
-        // Overrides belong to the packages scope: they are package versions, written for the projects that
-        // resolve them. An invocation that leaves that scope out is not asking about them.
+        // Transitive overrides belong to the packages scope, so a run without that scope does not list them.
         if (scopes.Contains(DependencyScope.Packages))
         {
             renderer.WriteOverrides(sidecars.Read());

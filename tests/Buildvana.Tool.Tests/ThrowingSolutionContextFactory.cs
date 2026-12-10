@@ -5,20 +5,18 @@ using Buildvana.Core;
 using Buildvana.Tool.Services.Solution;
 
 /// <summary>
-/// A solution context factory that refuses to answer, recording that it was asked.
+/// Implements <see cref="ISolutionContextFactory"/> for a run that must not read the solution.
 /// </summary>
 /// <remarks>
-/// <para>Reading the solution is the one step of <c>bv dependencies</c> that spawns MSBuild, and only the
-/// packages scope asks for it. A run that leaves that scope out and reaches for the solution anyway fails
-/// here, rather than passing at the price of a build nobody wanted.</para>
-/// <para>The args of a hook describe the solution, and look for it with <see cref="TryCreate"/>. The factory
-/// answers that call as a home directory with no solution file would, so a hook runs without MSBuild.</para>
+/// <para><see cref="Create"/> throws, so a run that reads the solution fails. In <c>bv dependencies</c>, only
+/// the <c>packages</c> scope reads the solution, with MSBuild.</para>
+/// <para><see cref="TryCreate"/> returns <see langword="null"/>, as for a home directory without a solution file.
+/// The args of a hook then hold no project, and need no MSBuild.</para>
 /// </remarks>
 internal sealed class ThrowingSolutionContextFactory : ISolutionContextFactory
 {
     /// <summary>
-    /// Gets a value indicating whether the factory was asked for a solution context through
-    /// <see cref="Create"/>.
+    /// Gets a value indicating whether <see cref="Create"/> was called.
     /// </summary>
     public bool WasAsked { get; private set; }
 

@@ -2,9 +2,9 @@
 // See the LICENSE file in the project root for full license information.
 
 /// <summary>
-/// An observable step of a <c>bv dependencies update</c> run, with what <c>global.json</c> stated when it
-/// happened. What a step saw is how a test tells apart what ran before it from what ran after.
+/// Represents a step of a <c>bv dependencies</c> run, with the content of <c>global.json</c> at that step.
 /// </summary>
-/// <param name="Name">The name of the step.</param>
+/// <param name="Name">The name of the step: <c>tool</c> for <c>dotnet tool update</c>, or <c>hook</c> for the
+/// hook.</param>
 /// <param name="GlobalJson">The content of <c>global.json</c> at the time of the step.</param>
 internal sealed record DependencyUpdateStep(string Name, string GlobalJson);

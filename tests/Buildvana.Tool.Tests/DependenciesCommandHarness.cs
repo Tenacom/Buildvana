@@ -17,31 +17,27 @@ using Spectre.Console;
 using Spectre.Console.Testing;
 
 /// <summary>
-/// Runs a <c>bv dependencies</c> command end to end over a temporary home directory, with only the process
-/// boundaries faked: child processes (<see cref="FakeProcessRunner"/>), the hook
-/// (<see cref="FakeFileBasedAppRunner"/>), the restore the override lifecycle would run, and the two version
-/// sources. Everything else — the service graph, the discovery, the resolution, and the writers — is the real
-/// thing.
+/// Runs a subcommand of <c>bv dependencies</c> over a temporary home directory, with fakes for the processes
+/// and the version sources.
 /// </summary>
 /// <remarks>
-/// <para>Every run leaves the packages scope out, so nothing here spawns MSBuild. The solution factory
-/// throws to make that a fact rather than a hope, and <see cref="SolutionWasAsked"/> says whether anything
-/// reached for it.</para>
-/// <para>Nothing here touches process-wide state, so tests using this harness need no
+/// <para>Every run leaves out the <c>packages</c> scope, so no run spawns MSBuild. A run that reads the solution
+/// fails, and <see cref="SolutionWasAsked"/> tells whether a run tried.</para>
+/// <para>The harness changes no process-wide state, so a test with the harness needs no
 /// <c>[NotInParallel]</c>.</para>
 /// </remarks>
 internal sealed class DependenciesCommandHarness : IDisposable
 {
-    /// <summary>The id of the project SDK the repository pins in <c>global.json</c>.</summary>
+    /// <summary>The id of the MSBuild project SDK in <c>global.json</c>.</summary>
     public const string SdkId = "Contoso.Sdk";
 
-    /// <summary>The id of the local tool the repository pins in its manifest.</summary>
+    /// <summary>The id of the .NET local tool in the tool manifest.</summary>
     public const string ToolId = "ngbv";
 
-    /// <summary>The .NET SDK version the repository states before the run.</summary>
+    /// <summary>The .NET SDK version stated in <c>global.json</c> before a run.</summary>
     public const string OldNetSdkVersion = "10.0.100";
 
-    /// <summary>The .NET SDK version a run under the default policy moves the baseline to.</summary>
+    /// <summary>The .NET SDK version above <see cref="OldNetSdkVersion"/> in the release source.</summary>
     public const string NewNetSdkVersion = "10.0.201";
 
     private const string GlobalJsonName = "global.json";
@@ -81,11 +77,11 @@ internal sealed class DependenciesCommandHarness : IDisposable
     private IReadOnlyList<string> _options = [];
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="DependenciesCommandHarness"/> class, populating the home
-    /// directory and composing the service graph.
+    /// Initializes a new instance of the <see cref="DependenciesCommandHarness"/> class.
     /// </summary>
-    /// <param name="hookExitCode">The exit code the hook answers with.</param>
-    /// <param name="upToDate">Whether the repository already states everything its policies allow.</param>
+    /// <param name="hookExitCode">The exit code of the hook.</param>
+    /// <param name="upToDate"><see langword="true"/> to give the sources no version above the versions of the
+    /// repository; otherwise, <see langword="false"/>.</param>
     public DependenciesCommandHarness(int hookExitCode = 0, bool upToDate = false)
     {
         ProcessRunner = new FakeProcessRunner { OnRun = RunDotNet };
@@ -107,36 +103,35 @@ internal sealed class DependenciesCommandHarness : IDisposable
         _services = BuildServiceProvider();
     }
 
-    /// <summary>Gets the reporter the run reports to.</summary>
+    /// <summary>Gets the reporter of the run.</summary>
     public CaptureReporter Reporter { get; } = new();
 
-    /// <summary>Gets the fake standing in for every <c>dotnet</c> child process.</summary>
+    /// <summary>Gets the fake for every <c>dotnet</c> child process.</summary>
     public FakeProcessRunner ProcessRunner { get; }
 
-    /// <summary>Gets the fake standing in for the hook's file-based app.</summary>
+    /// <summary>Gets the fake for the run of the hook.</summary>
     public FakeFileBasedAppRunner AppRunner { get; }
 
-    /// <summary>Gets the source scripted with the .NET SDK releases the run sees.</summary>
+    /// <summary>Gets the source of the .NET SDK releases.</summary>
     public FakeNetSdkReleaseSource NetSdkReleases { get; }
 
-    /// <summary>Gets the source scripted with the package versions the run sees.</summary>
+    /// <summary>Gets the source of the package versions.</summary>
     public FakePackageVersionSource PackageVersions { get; }
 
-    /// <summary>Gets the observable steps of the run, in order.</summary>
+    /// <summary>Gets the steps of the run, in order.</summary>
     public IReadOnlyList<DependencyUpdateStep> Steps => _steps;
 
-    /// <summary>Gets a value indicating whether anything reached for the solution.</summary>
+    /// <summary>Gets a value indicating whether a run asked for the solution.</summary>
     public bool SolutionWasAsked => _solutions.WasAsked;
 
-    /// <summary>Gets the content of <c>global.json</c> as it now stands.</summary>
+    /// <summary>Gets the current content of <c>global.json</c>.</summary>
     public string GlobalJsonNow => _home.ReadFile(GlobalJsonName);
 
     /// <summary>
-    /// Runs the <c>dependencies update</c> command, with the packages scope left out.
+    /// Asynchronously runs <c>bv dependencies update</c>, with the <c>packages</c> scope left out.
     /// </summary>
-    /// <param name="options">The command-line option tokens to run it with.</param>
-    /// <returns>A <see cref="Task{TResult}"/> representing the ongoing operation, whose result is the
-    /// command's exit code.</returns>
+    /// <param name="options">The option tokens of the command line.</param>
+    /// <returns>A task whose result is the exit code of the command.</returns>
     public Task<int> RunAsync(params string[] options)
     {
         _options = ["--no-packages", .. options];
@@ -144,11 +139,10 @@ internal sealed class DependenciesCommandHarness : IDisposable
     }
 
     /// <summary>
-    /// Runs the <c>dependencies prune</c> command, with the packages scope left out.
+    /// Asynchronously runs <c>bv dependencies prune</c>, with the <c>packages</c> scope left out.
     /// </summary>
-    /// <param name="options">The command-line option tokens to run it with.</param>
-    /// <returns>A <see cref="Task{TResult}"/> representing the ongoing operation, whose result is the
-    /// command's exit code.</returns>
+    /// <param name="options">The option tokens of the command line.</param>
+    /// <returns>A task whose result is the exit code of the command.</returns>
     public Task<int> RunPruneAsync(params string[] options)
     {
         _options = ["--no-packages", .. options];
@@ -172,7 +166,7 @@ internal sealed class DependenciesCommandHarness : IDisposable
             .AddSingleton<IHomeDirectoryProvider>(_home.Provider)
             .AddBvServices()
 
-            // The boundaries, faked. Registered last, so that they win over what AddBvServices registers.
+            // Registered after AddBvServices, so that the fakes replace its registrations.
             .AddSingleton<IProcessRunner>(ProcessRunner)
             .AddSingleton<IFileBasedAppRunner>(AppRunner)
             .AddSingleton<IDependencyRestorer>(new FakeDependencyRestorer())
@@ -181,8 +175,8 @@ internal sealed class DependenciesCommandHarness : IDisposable
             .AddSingleton<ISolutionContextFactory>(_solutions)
             .BuildServiceProvider();
 
-    // The one child process a dependencies update run spawns is `dotnet tool update`, which writes the
-    // manifest and installs the tool. Neither happens here: what the step is for is its place in the order.
+    // The one child process of these runs is `dotnet tool update`.
+    // The fake neither writes the tool manifest nor installs the tool, because the tests read only the place of the step.
     private ProcessResult RunDotNet(string executable, IReadOnlyList<string> args)
     {
         Record("tool");

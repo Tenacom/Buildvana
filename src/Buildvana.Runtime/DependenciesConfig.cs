@@ -7,8 +7,7 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// The resolved dependency-management configuration: which scopes are managed, how far each pin may move,
-/// and where package pins are declared beyond the files the <c>packages</c> scope finds by itself.
+/// Represents the resolved settings of the <c>dependencies</c> section of <c>buildvana.jsonc</c>.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record DependenciesConfig
@@ -17,20 +16,16 @@ public sealed record DependenciesConfig
     public DependencyScopesConfig Scopes { get; init; } = new();
 
     /// <summary>
-    /// Gets the per-package policy rules, in the order the configuration file states them: the first rule
-    /// whose pattern matches a package id governs its pin. When empty, no pin has a policy of its own.
+    /// Gets the update policy rules for package ids, in the order stated in <c>buildvana.jsonc</c>.
     /// </summary>
     /// <remarks>
-    /// <para>Order is the only rule. There is no ranking by specificity, so a general pattern placed first
-    /// silences every later one — deliberately, the order being the user's own.</para>
-    /// <para>This is a list, never a dictionary: the configuration file writes it as an object for the
-    /// user's convenience, and the order of that object's members is what decides matches.</para>
+    /// <para>The first rule with a pattern matching a package id gives the policy of the package. Order alone
+    /// decides, so a general pattern placed first hides every later rule for the ids it matches.</para>
     /// </remarks>
     public IReadOnlyList<UpdatePolicyRule> Policies { get; init; } = [];
 
     /// <summary>
-    /// Gets the additional pin groups, in the order the configuration file states them. When empty, package
-    /// pins are read only from the files the <c>packages</c> scope finds by itself.
+    /// Gets the additional package groups, in the order stated in <c>buildvana.jsonc</c>.
     /// </summary>
     public IReadOnlyList<AdditionalPackagesConfig> AdditionalPackages { get; init; } = [];
 }

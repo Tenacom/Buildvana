@@ -14,15 +14,13 @@ using Buildvana.Tool.Services.Hooks;
 namespace Buildvana.Tool.Commands;
 
 /// <summary>
-/// Removes the central package pins nothing references any more.
+/// Removes the orphaned versions, which are <c>PackageVersion</c> items for packages without a reference.
 /// </summary>
 /// <remarks>
-/// <para>Removing an entry and moving a version forward are different verbs with different consequences,
-/// which is why this is a command of its own rather than an option of <c>dependencies update</c>.</para>
-/// <para>Orphans exist among central package pins alone, so every other scope is left alone here. The scopes
-/// are still read, because the hook answers for every pin of every selected scope.</para>
-/// <para>Policy plays no part: a pin whose policy is <c>disable</c> is removed like any other. A policy says
-/// how far a pin may move, and says nothing about whether the repository still needs it.</para>
+/// <para>The command removes an orphaned pin and an orphaned unmanaged version alike. The policy of a pin plays
+/// no part, so the command also removes an orphaned pin under <c>disable</c>.</para>
+/// <para>Only the <c>packages</c> scope can hold an orphaned version. When a run leaves that scope out, the
+/// command changes nothing, runs no hook, and returns 0.</para>
 /// </remarks>
 [ImplementsCommand(
     "dependencies prune | deps prune",
@@ -53,9 +51,8 @@ internal sealed class DependenciesPruneCommand(
 
         var inventory = await discovery.DiscoverAsync(scopes, cancellationToken).ConfigureAwait(false);
 
-        // Detection restores with the override files left out of the evaluation, which is a graph no build
-        // may be left with. The lifecycle below restores again; a check run, writing nothing, asks the
-        // detector to do it.
+        // OrphanDetector restores without the transitive override files, and no build may start from that graph.
+        // An apply run restores again in OverrideLifecycle, so only a check run asks the detector for a second restore.
         var orphans = await detector
             .DetectAsync(inventory, restoreOverridesAfterwards: settings.Check, cancellationToken)
             .ConfigureAwait(false);
@@ -64,14 +61,12 @@ internal sealed class DependenciesPruneCommand(
         {
             writer.Remove(orphans);
 
-            // A promotion may depend on a pin this run has just removed, and a reference with no version to
-            // resolve is one the next restore rejects. The lifecycle runs at the end of every apply run that
-            // manages the packages scope, as it does for an update, whether or not a pin moved.
+            // A promotion may depend on a version removed by this run, and the next restore rejects a reference without a version.
+            // OverrideLifecycle therefore runs after every apply run, even when the run removes nothing.
             await overrides.RunAsync(inventory.Evaluations, packages: [], orphans, cancellationToken).ConfigureAwait(false);
         }
 
-        // The args state the repository as the run leaves it, so a pin the run removed is gone from them. A
-        // check run removed none, and states them all.
+        // The args describe the repository as the run leaves it, without the versions removed by the run.
         var removed = settings.Check ? [] : orphans;
         var resolution = DependencyResolution.Skipping(inventory, policies, removed);
         var hookOutcome = await hookRunner
