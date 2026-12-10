@@ -15,15 +15,11 @@ using Buildvana.Tool.Utilities;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Reads the transitive overrides in effect, straight from the files that state them.
+/// Reads the transitive override files of the repository.
 /// </summary>
 /// <remarks>
-/// <para>Reading needs no network and no restore, which is what lets <c>bv dependencies show</c> report the
-/// overrides offline. What it reports is the state the last apply run left, and no claim about what the next
-/// one would write.</para>
-/// <para>These files are bv's own and are never edited in place, so they are read as XML. The rule against
-/// round-tripping a file through an XML writer is about the files a repository owns, whose formatting must
-/// survive an edit; these are rewritten whole every time.</para>
+/// <para>The reader runs no restore and needs no network. It returns the overrides stated by the files on
+/// disk.</para>
 /// </remarks>
 internal sealed class SidecarReader(IHomeDirectoryProvider home, IReporter reporter)
 {
@@ -31,10 +27,15 @@ internal sealed class SidecarReader(IHomeDirectoryProvider home, IReporter repor
     private const string ProjectItemType = "PackageReference";
 
     /// <summary>
-    /// Reads every override file of the repository.
+    /// Reads every transitive override file of the repository.
     /// </summary>
-    /// <returns>The entries, by file and then by package id.</returns>
-    /// <exception cref="BuildFailedException">The repository could not be walked.</exception>
+    /// <returns>The entries of the files, file by file, and by package id within each file. A file that cannot
+    /// be read adds no entry. The reader reports a warning for it.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para>A directory of the repository could not be enumerated.</para>
+    /// <para>- or -</para>
+    /// <para>A <c>.gitignore</c> file could not be read.</para>
+    /// </exception>
     public IReadOnlyList<TransitiveOverrideEntry> Read()
     {
         var entries = new List<TransitiveOverrideEntry>();
@@ -51,7 +52,7 @@ internal sealed class SidecarReader(IHomeDirectoryProvider home, IReporter repor
         return entries;
     }
 
-    // bv writes both values as attributes, and bv is the only writer these files have.
+    // SidecarWriter writes the id and the version as attributes, and nothing else writes these files.
     private static IEnumerable<TransitiveOverrideEntry> EntriesOf(
         XDocument document,
         string relativePath,
@@ -81,8 +82,7 @@ internal sealed class SidecarReader(IHomeDirectoryProvider home, IReporter repor
         entries.AddRange(fileEntries);
     }
 
-    // A file bv wrote and something else mangled is not worth a failed command: the next apply run rewrites
-    // it whole, and a report missing one file is better than no report at all.
+    // An unreadable file does not fail the command, because the next apply run rewrites it whole.
     private XDocument? Load(string relativePath)
     {
         try

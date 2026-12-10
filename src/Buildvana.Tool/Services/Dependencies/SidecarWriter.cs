@@ -17,25 +17,18 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Writes the transitive override files, and removes the ones a run leaves with nothing to say.
+/// Writes the transitive override files.
 /// </summary>
-/// <remarks>
-/// <para>The files are bv's own. Nothing reads them back to decide anything, they are rewritten whole at
-/// every apply run, and their header says as much to whoever opens one.</para>
-/// <para>A file whose content is already what the run would write is left alone, timestamp included. A
-/// rewritten file invalidates the restore that follows it, and a run that changed nothing must not make work
-/// for the next build.</para>
-/// </remarks>
 internal sealed class SidecarWriter(IHomeDirectoryProvider home, IReporter reporter)
 {
     /// <summary>
-    /// Writes what a plan states, in the central file and in one file per project.
+    /// Writes the transitive override files described by a plan.
     /// </summary>
-    /// <param name="plan">What the files are to hold.</param>
-    /// <returns><see langword="true"/> if any file was written or removed, <see langword="false"/> if the
-    /// files on disk already stated exactly this. The lifecycle reads the answer as the whole question of
-    /// whether the graph it last read is still the current one.</returns>
-    /// <exception cref="BuildFailedException">A file could not be written or removed.</exception>
+    /// <param name="plan">The content of the transitive override files. A file without entries is
+    /// removed.</param>
+    /// <returns><see langword="true"/> if a file was written or removed; otherwise, <see langword="false"/>.
+    /// A file with the same content on disk is not written again.</returns>
+    /// <exception cref="BuildFailedException">A file could not be read, written, or removed.</exception>
     public bool Write(TransitiveOverridePlan plan)
     {
         Guard.IsNotNull(plan);
@@ -50,8 +43,8 @@ internal sealed class SidecarWriter(IHomeDirectoryProvider home, IReporter repor
         return changed;
     }
 
-    // Entries are ordered by id, and lines end the same way on either platform, so that two runs finding the
-    // same vulnerabilities write the same bytes. A file whose bytes change is a file a reviewer has to read.
+    // With the entries sorted by id and LF line endings, two runs with the same overrides write the same bytes on any platform.
+    // A file that changes is one more file to review.
     private static string Compose(IReadOnlyList<PackageOverride> entries, Func<PackageOverride, string> item)
     {
         var items = string.Join(
@@ -82,7 +75,7 @@ internal sealed class SidecarWriter(IHomeDirectoryProvider home, IReporter repor
 
     private static string CentralItem(PackageOverride entry)
     {
-        Debug.Assert(entry.Version is not null, "Every central override states the version it pins.");
+        Debug.Assert(entry.Version is not null, "OverrideLifecycle states a version for every central override.");
         return $"""    <PackageVersion Include="{Escape(entry.PackageId)}" Version="{Escape(entry.Version.ToNormalizedString())}" />""";
     }
 
@@ -118,6 +111,7 @@ internal sealed class SidecarWriter(IHomeDirectoryProvider home, IReporter repor
         return true;
     }
 
+    // A rewritten file invalidates the next restore, even with the same content.
     private bool WriteFile(string path, string content)
     {
         if (File.Exists(path) && string.Equals(File.ReadAllText(path), content, StringComparison.Ordinal))

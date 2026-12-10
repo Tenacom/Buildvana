@@ -6,15 +6,13 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// One entry of a transitive override file.
+/// Represents one entry to write in a transitive override file.
 /// </summary>
-/// <param name="PackageId">The package the entry is about.</param>
-/// <param name="Version">The version the entry states, or <see langword="null"/> where it states none.</param>
+/// <param name="PackageId">The package id.</param>
+/// <param name="Version">The version to write, or <see langword="null"/> for a reference without a
+/// version.</param>
 /// <remarks>
-/// <para>In the central file an entry always states a version, and it is the version the projects using
-/// central package management resolve the package at.</para>
-/// <para>In a project's own file an entry promotes the package to a reference of that project. It states a
-/// version where the project manages its versions itself, and none where the central file, or a pin the
-/// repository wrote, supplies one.</para>
+/// <para>An entry of the <see cref="TransitiveOverrides.CentralFileName"/> file always has a version. In the
+/// file of a project, an entry without a version takes its version from a <c>PackageVersion</c> item.</para>
 /// </remarks>
 internal sealed record PackageOverride(string PackageId, NuGetVersion? Version);

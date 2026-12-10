@@ -2,13 +2,8 @@
 // See the LICENSE file in the project root for full license information.
 
 /// <summary>
-/// Builds the content of a <c>project.assets.json</c> for one target framework: what a restore would have
-/// written, cut down to the sections <c>bv</c> reads.
+/// Builds the content of a project assets file, with the sections read by <c>bv</c>.
 /// </summary>
-/// <remarks>
-/// <para>The restore metadata's framework aliases are not decoration: NuGet's reader resolves a framework of
-/// the project through its alias, and a file without them fails to parse as a whole.</para>
-/// </remarks>
 internal sealed class AssetsFile
 {
     private const string DefaultTargetFramework = "net10.0";
@@ -21,12 +16,13 @@ internal sealed class AssetsFile
     private bool _pinsTransitively;
 
     /// <summary>
-    /// States a package the restore resolved.
+    /// Adds a package resolved by the restore.
     /// </summary>
     /// <param name="id">The package id.</param>
-    /// <param name="version">The version resolved.</param>
-    /// <param name="direct">Whether the project references the package itself.</param>
-    /// <param name="targetFramework">The target framework whose graph resolved it.</param>
+    /// <param name="version">The resolved version.</param>
+    /// <param name="direct"><see langword="true"/> to make the package a reference of the project; otherwise,
+    /// <see langword="false"/>.</param>
+    /// <param name="targetFramework">The target framework of the graph that resolves the package.</param>
     /// <returns>This instance, for chaining.</returns>
     public AssetsFile Resolves(
         string id,
@@ -45,8 +41,7 @@ internal sealed class AssetsFile
     }
 
     /// <summary>
-    /// States that the project raises the version of its transitive dependencies from its central pins, which
-    /// is <c>CentralPackageTransitivePinningEnabled</c> together with central package management itself.
+    /// Enables central package management and transitive pinning in the restore metadata of the file.
     /// </summary>
     /// <returns>This instance, for chaining.</returns>
     public AssetsFile PinsTransitively()
@@ -56,12 +51,12 @@ internal sealed class AssetsFile
     }
 
     /// <summary>
-    /// States an entry of the restore's log.
+    /// Adds an entry to the log of the restore.
     /// </summary>
-    /// <param name="code">The NuGet code.</param>
-    /// <param name="libraryId">The package the entry is about, empty where it is about none.</param>
-    /// <param name="level">The level, as the file spells it.</param>
-    /// <param name="targetFramework">The target framework the entry is about.</param>
+    /// <param name="code">The NuGet code, such as <c>NU1903</c>.</param>
+    /// <param name="libraryId">The id of the package concerned by the entry, or an empty string for none.</param>
+    /// <param name="level">The level, as written in the file, such as <c>Warning</c>.</param>
+    /// <param name="targetFramework">The target framework of the graph concerned by the entry.</param>
     /// <returns>This instance, for chaining.</returns>
     public AssetsFile Reports(
         string code,
@@ -86,14 +81,17 @@ internal sealed class AssetsFile
     }
 
     /// <summary>
-    /// Builds the file's content.
+    /// Builds the content of the file.
     /// </summary>
-    /// <returns>The JSON a restore would have written.</returns>
+    /// <returns>The JSON text of the project assets file.</returns>
     public override string ToString()
     {
         var frameworks = _frameworks.Count > 0 ? _frameworks : [DefaultTargetFramework];
         var targets = string.Join(",\n", frameworks.Select(TargetOf));
         var projectFrameworks = string.Join(",\n", frameworks.Select(FrameworkOf));
+
+        // LockFileFormat.Read finds a framework of the project through its alias in the restore metadata.
+        // Without the aliases, the whole file fails to parse.
         var restoreFrameworks = string.Join(
             ",\n",
             frameworks.Select(static framework => $$"""        "{{framework}}": { "targetAlias": "{{framework}}" }"""));

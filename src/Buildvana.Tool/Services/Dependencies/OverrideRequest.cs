@@ -9,37 +9,32 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Everything the choice of an override for one vulnerable package of one project depends on.
+/// Represents the input of <see cref="OverrideSelector.Select"/>, for one vulnerable package of one project.
 /// </summary>
 internal sealed record OverrideRequest
 {
-    /// <summary>Gets the version the project's restore resolved.</summary>
+    /// <summary>Gets the version of the package resolved by the restore of the project.</summary>
     public required NuGetVersion ResolvedVersion { get; init; }
 
-    /// <summary>
-    /// Gets the versions of the package the sources list. A delisted version is not among them: its author
-    /// hid it, often for the very reason an override is being written.
-    /// </summary>
+    /// <summary>Gets the versions of the package listed by the package sources, without the delisted ones.</summary>
     public required IReadOnlyCollection<NuGetVersion> Candidates { get; init; }
 
-    /// <summary>Gets every advisory the sources know for the package, of every severity.</summary>
+    /// <summary>Gets the advisories of the package, at every severity.</summary>
     public required IReadOnlyList<PackageAdvisory> Advisories { get; init; }
 
-    /// <summary>Gets the severity the project's audit reports from, which is its <c>NuGetAuditLevel</c>.</summary>
+    /// <summary>Gets the lowest severity reported by the NuGet audit of the project.</summary>
     public required PackageVulnerabilitySeverity AuditLevel { get; init; }
 
-    /// <summary>Gets the package's effective update policy.</summary>
+    /// <summary>Gets the effective update policy of the package.</summary>
     public required PackageUpdatePolicy Policy { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the project references the package itself. A reference a sidecar file
-    /// promoted is bv's own and is not one of these.
+    /// Gets a value indicating whether the project references the package outside the transitive override files.
     /// </summary>
     public bool IsDirectReference { get; init; }
 
     /// <summary>
-    /// Gets the version the repository pins the package at centrally, or <see langword="null"/> where it
-    /// pins none, or where the project does not manage its versions centrally.
+    /// Gets the version stated by the <c>PackageVersion</c> item of the package, or <see langword="null"/> for none.
     /// </summary>
     public NuGetVersion? CentralVersion { get; init; }
 }

@@ -6,38 +6,31 @@ using System.Collections.Generic;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// What one project's assets file says: the graph a restore resolved for it, what the project itself
-/// references, and what the restore logged.
+/// Represents the content of the project assets file of one project.
 /// </summary>
-/// <remarks>
-/// <para>This is NuGet's own verdict on the project, read and not recomputed. The override lifecycle judges
-/// the restore by this content rather than by its exit code, because a restore whose audit findings are
-/// errors fails while still writing everything here.</para>
-/// </remarks>
 internal sealed record ProjectAssets
 {
-    /// <summary>Gets the full path of the project the assets file belongs to.</summary>
+    /// <summary>Gets the full path of the project.</summary>
     public required string ProjectFullPath { get; init; }
 
-    /// <summary>Gets every package the restore resolved, per target graph.</summary>
+    /// <summary>Gets the packages resolved by the restore, once per target graph.</summary>
     public required IReadOnlyList<ResolvedPackage> Packages { get; init; }
 
-    /// <summary>
-    /// Gets the ids of the packages the project references directly, in no particular order and without
-    /// repetition.
-    /// </summary>
+    /// <summary>Gets the ids of the packages referenced by the project, in any target framework.</summary>
+    /// <remarks>
+    /// <para>The list has no duplicates and no particular order. It includes the references written by the
+    /// transitive override files, unless the restore left those files out.</para>
+    /// </remarks>
     public required IReadOnlyList<string> DirectReferences { get; init; }
 
-    /// <summary>
-    /// Gets a value indicating whether the project raises the version of a transitive dependency from a
-    /// central pin alone, as <c>CentralPackageTransitivePinningEnabled</c> asks it to.
-    /// </summary>
+    /// <summary>Gets a value indicating whether the project enables transitive pinning.</summary>
     /// <remarks>
-    /// <para>Where this holds, a central pin binds a package the project never references, so
-    /// <see cref="DirectReferences"/> no longer says which of the repository's pins are in use.</para>
+    /// <para>The value comes from <c>CentralPackageTransitivePinningEnabled</c>. When it is
+    /// <see langword="true"/>, a <c>PackageVersion</c> item also sets the version of a transitive
+    /// dependency.</para>
     /// </remarks>
     public required bool PinsTransitively { get; init; }
 
-    /// <summary>Gets what the restore logged about the project, in the order it logged it.</summary>
+    /// <summary>Gets the log entries of the restore, in the order of the log.</summary>
     public required IReadOnlyList<AssetsLogEntry> Logs { get; init; }
 }

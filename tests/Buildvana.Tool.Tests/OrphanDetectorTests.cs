@@ -16,8 +16,8 @@ internal sealed class OrphanDetectorTests
     private const string AssetsPath = "src/Test/obj/project.assets.json";
     private const string CentralPinFileName = "Directory.Packages.props";
 
-    // Alpha is in the graph, but the project states no reference to it: it is there because something else
-    // pulls it in, and a central pin of it binds nothing.
+    // Alpha is in the graph as a transitive dependency, and the project has no reference to it.
+    // A central pin of Alpha therefore has no effect.
     [Test]
     public async Task DetectAsync_NamesAPinTheProjectsDoNotReference()
     {
@@ -28,7 +28,7 @@ internal sealed class OrphanDetectorTests
         await Assert.That(orphans.Select(static declaration => declaration.Id)).IsEquivalentTo(["Alpha"]);
     }
 
-    // NuGet compares package ids without regard to case, and so does the reference the assets file states.
+    // NuGet compares package ids without regard to case, and so does the detector.
     [Test]
     public async Task DetectAsync_MatchesReferencesWithoutRegardToCase()
     {
@@ -39,8 +39,8 @@ internal sealed class OrphanDetectorTests
         await Assert.That(orphans).IsEmpty();
     }
 
-    // A versionless directive resolves through central package management, so the pin it resolves through is
-    // in use however little the solution's own projects say about it.
+    // A #:package directive without a version takes its version from central package management.
+    // Its pin is in use, even when no project of the solution references the package.
     [Test]
     public async Task DetectAsync_SparesAPinAVersionlessDirectiveNames()
     {
@@ -51,8 +51,8 @@ internal sealed class OrphanDetectorTests
         await Assert.That(orphans).IsEmpty();
     }
 
-    // A project multi-targets, and a reference stated under one framework alone is a reference all the same:
-    // the pin answers for the whole project, and removing it would break that framework.
+    // A reference under one target framework of a project keeps the pin in use.
+    // Removing the pin would break the build of that framework.
     [Test]
     public async Task DetectAsync_SparesAPinReferencedUnderOneFrameworkAlone()
     {
@@ -67,8 +67,8 @@ internal sealed class OrphanDetectorTests
         await Assert.That(orphans).IsEmpty();
     }
 
-    // Transitive pinning is the mechanism whereby a pin raises the version of a package no project
-    // references, so under it a package the graph resolves at all is one its pin binds.
+    // Under transitive pinning, a central pin also sets the version of a transitive dependency.
+    // The pin of any package in the graph is therefore in use.
     [Test]
     public async Task DetectAsync_WithTransitivePinning_SparesAPinTheGraphResolves()
     {
@@ -79,8 +79,7 @@ internal sealed class OrphanDetectorTests
         await Assert.That(orphans).IsEmpty();
     }
 
-    // Transitive pinning does not spare every pin. One whose package the graph never resolves raises nothing
-    // there either.
+    // Under transitive pinning, the pin of a package outside the graph is still an orphan.
     [Test]
     public async Task DetectAsync_WithTransitivePinning_NamesAPinNoGraphResolves()
     {
@@ -91,8 +90,8 @@ internal sealed class OrphanDetectorTests
         await Assert.That(orphans.Select(static declaration => declaration.Id)).IsEquivalentTo(["Alpha"]);
     }
 
-    // A PackageReference is the reference itself, so no pin of that shape can be an orphan. Nothing is
-    // restored either: the question is answered before a restore could be worth its cost.
+    // A PackageReference item is a reference itself, so it is never an orphan.
+    // With no PackageVersion item to check, the detector runs no restore.
     [Test]
     public async Task DetectAsync_WithNoCentralDeclaration_RestoresNothingAndNamesNothing()
     {
@@ -117,8 +116,8 @@ internal sealed class OrphanDetectorTests
         await Assert.That(restorer.Restores).IsEmpty();
     }
 
-    // The override files hold bv's own references. A promotion that made a pin look alive would keep it alive
-    // for good, so the restore that answers this question leaves those files out of the evaluation.
+    // The transitive override files hold the references promoted by bv.
+    // The detection restore leaves them out, so that a promotion cannot keep an orphaned pin in use.
     [Test]
     public async Task DetectAsync_RestoresOnceWithTheOverrideFilesSuppressed()
     {
@@ -130,8 +129,8 @@ internal sealed class OrphanDetectorTests
         await Assert.That(restorer.Restores).IsEquivalentTo([(true, true)]);
     }
 
-    // The detection restore rewrites every graph without the override files, and a caller that writes none
-    // of them back would leave the repository building against a graph the overrides exist to correct.
+    // The detection restore writes every graph without the transitive override files.
+    // A caller that writes no override file asks for a second restore, which puts them back.
     [Test]
     public async Task DetectAsync_AskedToRestoreAfterwards_PutsTheOverrideFilesBack()
     {
@@ -169,8 +168,8 @@ internal sealed class OrphanDetectorTests
         await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.ExternalProgramFailed);
     }
 
-    // The restore keeps warnings from being errors, except in a project that declares TreatWarningsAsErrors
-    // in TreatAsLocalProperty. There an audit finding is an error, and the restore wrote every graph all the same.
+    // The restore keeps warnings from being errors, except in a project that declares TreatWarningsAsErrors in TreatAsLocalProperty.
+    // In such a project an audit finding is an error, and the restore still writes every graph.
     [Test]
     public async Task DetectAsync_WithAnAuditFindingAsAnError_AnswersAllTheSame()
     {
@@ -181,9 +180,8 @@ internal sealed class OrphanDetectorTests
         await Assert.That(orphans.Select(static declaration => declaration.Id)).IsEquivalentTo(["Alpha"]);
     }
 
-    // NU1900 says a source could not be read in full, which stops the override lifecycle, and NU1905 that an
-    // audit source has no data. What a project references does not depend on vulnerability data, so neither
-    // stops this, even in a project that makes them errors.
+    // NU1900 means that a package source could not be read in full, and NU1905 that an audit source has no data.
+    // The references of a project do not depend on vulnerability data, so neither code stops the detection, even as an error.
     [Test]
     [Arguments("NU1900", "Warning")]
     [Arguments("NU1900", "Error")]

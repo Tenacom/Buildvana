@@ -7,22 +7,17 @@ using NuGet.Common;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// One entry of the log a restore leaves in a project's assets file.
+/// Represents one log entry of a project assets file.
 /// </summary>
-/// <param name="Code">The code NuGet gave the entry.</param>
-/// <param name="Level">The level NuGet gave the entry.</param>
-/// <param name="LibraryId">The package the entry is about, empty where it is about none.</param>
-/// <param name="Message">What NuGet wrote about it.</param>
-/// <param name="TargetGraphs">The target graphs the entry concerns, empty where it concerns the project as
-/// a whole.</param>
+/// <param name="Code">The NuGet code of the entry.</param>
+/// <param name="Level">The level of the entry.</param>
+/// <param name="LibraryId">The id of the library concerned by the entry, or an empty string for none.</param>
+/// <param name="Message">The message of the entry.</param>
+/// <param name="TargetGraphs">The names of the target graphs concerned by the entry, in the form given by
+/// <see cref="ProjectAssetsReader"/>. The list is empty for an entry about the whole project.</param>
 /// <remarks>
-/// <para>The audit codes NU1901 to NU1904 name a package a security advisory covers, one code per severity.
-/// Two further codes steer a run of the override lifecycle: NU1900 says that a package source could not be
-/// read in full, which may be the vulnerability data the audit needs, and NU1905 that an audit source
-/// provided none.</para>
-/// <para>An entry whose level is an error and whose code is none of the audit ones says that the restore
-/// failed for a reason of its own, which the lifecycle reports as a failed step. NuGet raises an audit code at
-/// the error level in a project that treats warnings as errors.</para>
+/// <para>An entry at the error level may have an audit code. NuGet logs an audit code as an error in a project
+/// that treats warnings as errors.</para>
 /// </remarks>
 internal sealed record AssetsLogEntry(
     NuGetLogCode Code,
@@ -32,13 +27,13 @@ internal sealed record AssetsLogEntry(
     IReadOnlyList<string> TargetGraphs)
 {
     /// <summary>
-    /// Gets a value indicating whether the entry is one of the audit findings NU1901 to NU1904.
+    /// Gets a value indicating whether the entry is an audit finding, with a code from NU1901 to NU1904.
     /// </summary>
     public bool IsAuditFinding
         => Code is NuGetLogCode.NU1901 or NuGetLogCode.NU1902 or NuGetLogCode.NU1903 or NuGetLogCode.NU1904;
 
     /// <summary>
-    /// Gets a value indicating whether the entry is one of the audit codes NU1900 to NU1905.
+    /// Gets a value indicating whether the entry has an audit code, from NU1900 to NU1905.
     /// </summary>
     public bool IsAuditCode
         => Code is >= NuGetLogCode.NU1900 and <= NuGetLogCode.NU1905;

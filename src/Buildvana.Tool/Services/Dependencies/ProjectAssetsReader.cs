@@ -14,24 +14,27 @@ using NuGet.ProjectModel;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Reads the assets file a restore writes for a project.
+/// Reads the project assets file of a project.
 /// </summary>
 /// <remarks>
-/// <para>The file is read through NuGet's own reader, so the format stays NuGet's to change. What comes back
-/// is the graph the restore resolved, the packages the project itself references, and the restore's log.</para>
-/// <para>Every target graph named here is named in one form, whichever of its two forms the file used. NuGet
-/// has written both the short <c>net10.0</c> and the long <c>.NETCoreApp,Version=v10.0</c>, and a caller
-/// matching a log entry against a resolved package would otherwise have to try both.</para>
+/// <para>A target graph has a name in the long form, such as <c>.NETCoreApp,Version=v10.0</c>, whatever
+/// form the file uses. A runtime identifier follows the framework, after a <c>/</c>.</para>
 /// </remarks>
 internal static partial class ProjectAssetsReader
 {
     /// <summary>
-    /// Reads a project's assets file.
+    /// Reads the project assets file of a project.
     /// </summary>
-    /// <param name="projectFullPath">The full path of the project the file belongs to.</param>
-    /// <param name="assetsFilePath">The full path of the assets file.</param>
-    /// <returns>What the file says.</returns>
-    /// <exception cref="BuildFailedException">The file is missing, or cannot be read as an assets file.</exception>
+    /// <param name="projectFullPath">The full path of the project.</param>
+    /// <param name="assetsFilePath">The full path of the project assets file.</param>
+    /// <returns>The content of the file.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para>The file does not exist.</para>
+    /// <para>- or -</para>
+    /// <para>The file could not be read.</para>
+    /// <para>- or -</para>
+    /// <para>The file could not be parsed as a project assets file.</para>
+    /// </exception>
     public static ProjectAssets Read(string projectFullPath, string assetsFilePath)
     {
         Guard.IsNotNullOrEmpty(projectFullPath);
@@ -46,9 +49,8 @@ internal static partial class ProjectAssetsReader
         };
     }
 
-    // A restore that fails writes its errors here and its graph too, so a file bv cannot read means the
-    // restore never got that far, or wrote something no NuGet reader accepts. Both are the failed step of a
-    // program bv invoked, and neither is anything the repository can fix by itself.
+    // A restore writes the assets file also when it fails, with its errors in the log.
+    // A missing or unreadable file is therefore a failure of the restore, and not of the repository.
     private static LockFile ReadLockFile(string projectFullPath, string assetsFilePath)
     {
         if (!File.Exists(assetsFilePath))
@@ -72,9 +74,8 @@ internal static partial class ProjectAssetsReader
                 e);
         }
 
-        // NuGet's reader reports a file it cannot parse rather than throwing: it logs the reason and answers
-        // with this version, which no assets file states. A project section is there in every file the
-        // reader does parse, so its absence says the same thing.
+        // For a file it cannot parse, LockFileFormat.Read logs the reason and returns version int.MinValue.
+        // Every file it can parse has a project section, so a null PackageSpec also means a file it could not parse.
         var isUnreadable = lockFile.Version == int.MinValue || lockFile.PackageSpec is null;
         return isUnreadable
             ? throw new BuildFailedException(
@@ -91,8 +92,7 @@ internal static partial class ProjectAssetsReader
             var targetGraph = NameTargetGraph(target.TargetFramework, target.RuntimeIdentifier);
             foreach (var library in target.Libraries)
             {
-                // A target holds the projects of the solution beside the packages, and only a package has a
-                // version an override could move.
+                // A target also lists the projects of the solution, which no override can move.
                 if (library is { Type: "package", Name: { } name, Version: { } version })
                 {
                     packages.Add(new ResolvedPackage(targetGraph, name, version));
@@ -103,8 +103,8 @@ internal static partial class ProjectAssetsReader
         return packages;
     }
 
-    // What a project references is stated per target framework. A promotion is per project, so the
-    // frameworks are merged here.
+    // The assets file lists the references per target framework.
+    // A promotion applies to the whole project, so the method merges the frameworks.
     private static List<string> ReadDirectReferences(LockFile lockFile)
     {
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

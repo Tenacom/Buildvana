@@ -22,7 +22,7 @@ internal sealed class SidecarWriterTests
         await Assert.That(content).Contains("DO NOT EDIT");
     }
 
-    // Two runs finding the same vulnerabilities must write the same bytes, whatever order the graph was read in.
+    // Two runs with the same overrides write the same bytes, whatever the order of the plan.
     [Test]
     public async Task Write_OrdersEntriesById()
     {
@@ -68,8 +68,7 @@ internal sealed class SidecarWriterTests
         await Assert.That(File.Exists(home.GetFullPath(CentralFileName))).IsFalse();
     }
 
-    // A rewritten file invalidates the restore that follows it, so a run that changes nothing must not touch
-    // the files it would have written.
+    // A rewritten file invalidates the next restore, so a run that changes nothing leaves the files alone.
     [Test]
     public async Task Write_AFileAlreadyStatingWhatTheRunWould_LeavesItAlone()
     {
@@ -89,7 +88,7 @@ internal sealed class SidecarWriterTests
     private static TransitiveOverridePlan Plan(PackageOverride[] central, ProjectOverrides[] projects)
         => new() { Central = central, Projects = projects };
 
-    // The project itself is written so that its directory exists, as it does wherever bv runs for real.
+    // The project file makes its directory exist, as in a real repository.
     private static ProjectOverrides Project(TempHome home, PackageOverride[] promotions)
     {
         home.WriteFile(ProjectPath, "<Project />");

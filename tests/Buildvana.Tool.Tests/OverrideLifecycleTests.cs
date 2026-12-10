@@ -56,8 +56,8 @@ internal sealed class OverrideLifecycleTests
             .Contains("""<PackageReference Include="Newtonsoft.Json" Version="12.0.3" PrivateAssets="all" />""");
     }
 
-    // A package the repository pins safely gets no version of its own: the project catches up with a decision
-    // the repository already made.
+    // A package with a central version that no advisory covers gets no version of its own.
+    // The project takes the central version.
     [Test]
     public async Task RunAsync_WithACentralVersion_PromotesWithoutWritingAVersion()
     {
@@ -68,8 +68,8 @@ internal sealed class OverrideLifecycleTests
             .Contains("""<PackageReference Include="Newtonsoft.Json" PrivateAssets="all" />""");
     }
 
-    // A pin the run removed is one the repository no longer states, whatever the evaluations say. The package
-    // is then one nothing pins, and the sidecar files give it a version of its own.
+    // The evaluations predate the run, so they still state a pin removed by the run.
+    // The package then has no central version, and the transitive override files give it a version of their own.
     [Test]
     public async Task RunAsync_WithACentralVersionTheRunRemoved_WritesAVersionForThePackage()
     {
@@ -78,8 +78,8 @@ internal sealed class OverrideLifecycleTests
         await Assert.That(home.ReadFile(CentralFileName)).Contains("""<PackageVersion Include="Newtonsoft.Json" Version="12.0.3" />""");
     }
 
-    // The evaluations were taken before the run wrote the pins, so a pin it moved is stated there at the
-    // version it left behind. What the lifecycle judges is the version now in the file.
+    // The evaluations predate the run, so they state a moved pin at its old version.
+    // The lifecycle judges the target version.
     [Test]
     public async Task RunAsync_WithACentralVersionTheRunMoved_JudgesTheVersionTheRunWrote()
     {
@@ -90,8 +90,8 @@ internal sealed class OverrideLifecycleTests
             .Contains("""<PackageReference Include="Newtonsoft.Json" PrivateAssets="all" />""");
     }
 
-    // Two files may pin one package at one version, and each of them moves on its own. A move in a file this
-    // project does not read says nothing about the pin it does read.
+    // Two files may each have a pin of one package at one version, and only one of the pins may move.
+    // A pin that moved in another file leaves the central version of the project as it was.
     [Test]
     public async Task RunAsync_WithACentralVersionAnotherFileMoved_JudgesTheVersionItsOwnFileStates()
     {
@@ -126,8 +126,8 @@ internal sealed class OverrideLifecycleTests
         await Assert.That(warnings.Any(static warning => warning.Contains("no override can lift it", StringComparison.Ordinal))).IsTrue();
     }
 
-    // Two advisories cover the package, and only the second covers the version the project resolves. A link
-    // to the first would point away from the finding the warning is about.
+    // Two advisories cover the package, and only the second covers the resolved version.
+    // A link to the first would point away from the finding of the warning.
     [Test]
     public async Task RunAsync_WithAFindingItCannotLift_LinksAnAdvisoryCoveringTheResolvedVersion()
     {
@@ -143,8 +143,8 @@ internal sealed class OverrideLifecycleTests
         await Assert.That(warning).Contains("https://example.invalid/here");
     }
 
-    // The second pass's graph no longer reports what the first one lifted. Writing only the latest findings
-    // would drop that override and bring the vulnerability back.
+    // The graph of the second pass no longer reports the finding fixed by the first override.
+    // A second pass that wrote its own findings alone would remove that override, and the vulnerability would come back.
     [Test]
     public async Task RunAsync_KeepsAnOverrideALaterPassNoLongerReports()
     {
@@ -156,7 +156,7 @@ internal sealed class OverrideLifecycleTests
                 return 0;
             }
 
-            // The first active restore lifts the first package and turns up a second finding.
+            // The first restore with the override files fixes the first package, and reports a second finding.
             // ReSharper disable once AccessToDisposedClosure // the lifecycle runs the restorer before the home directory is disposed
             home.WriteFile(
                 AssetsPath,
@@ -207,8 +207,8 @@ internal sealed class OverrideLifecycleTests
         await Assert.That(exception.Message).Contains("NU1101");
     }
 
-    // An audit source with no data at all is NuGet's own warning, and it says nothing about bv's own step,
-    // even in a project that makes it an error.
+    // NU1905 means that an audit source has no data.
+    // The lifecycle reports it as a warning, even in a project that makes it an error.
     [Test]
     [Arguments("Warning")]
     [Arguments("Error")]
@@ -223,8 +223,8 @@ internal sealed class OverrideLifecycleTests
         await Assert.That(warnings.Any(static warning => warning.Message.Contains("NU1905", StringComparison.Ordinal))).IsTrue();
     }
 
-    // A graph that reports a new package at every pass is a graph that never settles, and the bound on the
-    // passes is what turns that into a failed step instead of a command that never returns.
+    // A graph that reports a new package at every pass never settles.
+    // The bound on the passes makes the step fail, so that the command returns.
     [Test]
     public async Task RunAsync_WhenTheGraphNeverSettles_ReportsAFailedStep()
     {
@@ -282,9 +282,8 @@ internal sealed class OverrideLifecycleTests
         return home;
     }
 
-    // What a restore that applied the override would leave behind: the package resolved at the version the
-    // override states, and no finding about it. The suppressed restore leaves the graph alone, because that
-    // graph is the one the test wrote, and it is what the lifecycle reads first.
+    // A restore with the override files writes the graph of a fixed package: its target version, and no finding.
+    // A restore without them leaves the graph written by the test, which the lifecycle reads first.
     private static FakeDependencyRestorer Lifting(TempHome home)
     {
         var restorer = new FakeDependencyRestorer { OnRestore = suppressed => suppressed ? 0 : Settle(home) };
@@ -329,7 +328,7 @@ internal sealed class OverrideLifecycleTests
             Removed(centralVersion, removed));
     }
 
-    // What the run removed: a pin the evaluations still state, and that the repository no longer does.
+    // The pins removed by the run. The evaluations still state them.
     private static IReadOnlyList<VersionDeclaration> Removed(string? centralVersion, bool removed)
     {
         if (centralVersion is null || !removed)
@@ -344,8 +343,8 @@ internal sealed class OverrideLifecycleTests
         return [declaration];
     }
 
-    // What the run made of a central pin: it moved when the test says it did, and the evaluation states the
-    // version it left behind. The file that declares it is part of what tells one pin from another.
+    // A resolution that moves the central pin of the file movedIn to movedTo.
+    // The evaluation still states the old version.
     private static IReadOnlyList<VersionResolution> Moved(string? centralVersion, string? movedTo, string movedIn)
     {
         if (centralVersion is null || movedTo is null)

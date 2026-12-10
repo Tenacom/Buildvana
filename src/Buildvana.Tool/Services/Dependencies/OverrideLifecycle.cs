@@ -19,18 +19,13 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Regenerates the transitive override files from the graph the repository actually resolves.
+/// Writes the transitive override files for the vulnerable packages of the solution.
 /// </summary>
 /// <remarks>
-/// <para>The lifecycle runs at the end of every apply run that manages the <c>packages</c> scope. It starts
-/// from a restore with the override files left out of the evaluation, which is NuGet's verdict on the graph
-/// as the repository states it, and it writes the overrides that verdict calls for. The files are written
-/// whole every time, so a stale override needs no pruning: it simply is not written again.</para>
-/// <para>Restore says what is vulnerable, and bv does not re-implement the audit. Every NuGet audit setting
-/// is therefore honored by construction, on its owner's terms: what a project does not report, the lifecycle
-/// does not lift.</para>
-/// <para>The whole repository is judged, whatever the invocation named. The files describe the graph, not the
-/// command line, so a run aimed at one package can end with a warning about another.</para>
+/// <para>A package is vulnerable when the NuGet audit of a project reports it. The lifecycle checks every
+/// project of the solution, whatever packages the run selected.</para>
+/// <para>Each run writes the override files whole. When no audit finding calls for an override any more, the
+/// run leaves it out.</para>
 /// </remarks>
 internal sealed partial class OverrideLifecycle(
     Lazy<SolutionContext> solution,
@@ -42,24 +37,35 @@ internal sealed partial class OverrideLifecycle(
     SidecarWriter writer,
     IReporter reporter)
 {
-    // Promotion changes the graph, so the graph is read again after every write until two consecutive reads
-    // agree. Ten passes is far past what a real repository needs, and a bound is what turns a mistake in this
-    // reasoning into a failed step instead of a command that never returns.
+    // A write changes the graph, so the lifecycle restores and reads the graph again until a pass writes nothing.
+    // No real repository needs ten passes. The bound makes a graph that never settles fail the step, so that the command returns.
     private const int MaxPasses = 10;
 
     /// <summary>
-    /// Runs the lifecycle over the solution's projects.
+    /// Asynchronously writes the transitive override files for the projects of the solution.
     /// </summary>
-    /// <param name="evaluations">The evaluations the package item dump answered with.</param>
-    /// <param name="packages">What the run made of the package pins, so that a pin the run moved is judged at
-    /// the version it moved to and not at the one the evaluations, taken before the run wrote, state.</param>
-    /// <param name="removed">The pins the run removed, which the evaluations still state. A package whose
-    /// pin is gone is one the repository does not pin, and may be given an override version of its own.</param>
+    /// <param name="evaluations">The package item dumps of the solution, one per evaluation of a project.</param>
+    /// <param name="packages">The resolutions of the version declarations of the packages. A pin that moves
+    /// counts at its target version.</param>
+    /// <param name="removed">The version declarations removed by the run. The package item dumps still hold
+    /// them, because they predate the run.</param>
     /// <param name="cancellationToken">A token that, when signalled, abandons the run.</param>
     /// <returns>A task representing the ongoing operation.</returns>
-    /// <exception cref="BuildFailedException">A restore failed for a reason other than its audit findings or
-    /// could not read a package source in full, an audit source could not answer, or the graph never
-    /// settled.</exception>
+    /// <exception cref="BuildFailedException">
+    /// <para>A restore wrote no project assets file for a project.</para>
+    /// <para>- or -</para>
+    /// <para>A project assets file could not be read.</para>
+    /// <para>- or -</para>
+    /// <para>A restore logged an error other than an audit finding or NU1905.</para>
+    /// <para>- or -</para>
+    /// <para>A restore could not read a package source in full, and logged NU1900.</para>
+    /// <para>- or -</para>
+    /// <para>A package source, an audit source, or the NuGet configuration could not be read.</para>
+    /// <para>- or -</para>
+    /// <para>An override file could not be read, written, or removed.</para>
+    /// <para>- or -</para>
+    /// <para>The override files still changed after ten passes.</para>
+    /// </exception>
     public async Task RunAsync(
         IReadOnlyList<PackageItemDump> evaluations,
         IReadOnlyList<VersionResolution> packages,
@@ -85,9 +91,8 @@ internal sealed partial class OverrideLifecycle(
             var verdicts = await DecideAsync(projects, assets, state, cancellationToken).ConfigureAwait(false);
             var changed = writer.Write(state.ToPlan(projects));
 
-            // Nothing written means the graph just read is the one the files on disk produce, which is the
-            // stable graph the lifecycle is after. The first pass is the exception: what it read came from a
-            // restore with the files suppressed, so a repository that has any must restore once more.
+            // A pass that writes nothing has read the graph produced by the files on disk, so the graph is settled.
+            // The first pass read a graph without the override files, so it settles only when no file exists.
             var isSettled = !changed && (pass > 1 || !state.HasAny);
             if (isSettled)
             {
@@ -103,8 +108,8 @@ internal sealed partial class OverrideLifecycle(
             $"The transitive overrides did not settle in {MaxPasses} passes, so the dependency graph was left as the last pass wrote it.");
     }
 
-    // A finding names a package and the target graphs it concerns. An override is a floor and applies to the
-    // whole project, so the version to lift from is the highest the flagged graphs resolve.
+    // An override is a lower bound for the whole project.
+    // The version it starts from is therefore the highest one resolved by the target graphs of a finding.
     private static IEnumerable<(string PackageId, NuGetVersion Resolved)> FindingsOf(ProjectAssets assets)
     {
         var findings = new Dictionary<string, NuGetVersion>(StringComparer.OrdinalIgnoreCase);
@@ -151,8 +156,8 @@ internal sealed partial class OverrideLifecycle(
                     AuditLevel = project.AuditLevel,
                     Policy = policies.ResolveTransitive(packageId),
 
-                    // A reference bv promoted is bv's own, and the graph of a later pass carries it like any
-                    // other. Only what the project states itself blocks an override.
+                    // The graph of a later pass lists the references promoted by bv as direct references.
+                    // Only a reference stated by the project itself blocks an override.
                     IsDirectReference = projectAssets.DirectReferences.Contains(packageId, StringComparer.OrdinalIgnoreCase)
                         && !state.HasPromotion(project.ProjectFullPath, packageId),
                     CentralVersion = project.CentralVersions.GetValueOrDefault(packageId),
@@ -175,8 +180,8 @@ internal sealed partial class OverrideLifecycle(
     {
         switch (decision.Outcome)
         {
-            // A project using central package management takes its version from the central file, so that one
-            // version answers for every project that needs it. One managing its own versions takes it inline.
+            // A project with central package management takes the version from the central file.
+            // The central file holds one version per package, for every project. Any other project gets the version in its own file.
             case OverrideOutcome.Override when project.ManagesVersionsCentrally:
                 Debug.Assert(decision.Version is not null, "OverrideSelector states a version for every override.");
                 state.AddCentral(packageId, decision.Version);
@@ -195,9 +200,8 @@ internal sealed partial class OverrideLifecycle(
         }
     }
 
-    // The advisory named is one the project's audit reports and that covers the version the project resolves,
-    // so that the link points at the finding rather than at whatever the package's first advisory happens to
-    // be. A finding no advisory covers gets no link, which is the whole of what the sources say about it.
+    // The link names an advisory reported by the audit of the project, and covering the resolved version.
+    // The first advisory of the package may be about another version.
     private string Verdict(OverrideProject project, string packageId, OverrideRequest request, string reason)
     {
         var advisory = request.Advisories.FirstOrDefault(
@@ -218,14 +222,14 @@ internal sealed partial class OverrideLifecycle(
 
     private async Task RestoreAsync(bool suppressOverrides, CancellationToken cancellationToken)
     {
-        // A warning leaves the graph complete, whatever the repository makes of it, and the files must follow
-        // the graph even when a warning comes from the very change that makes them stale.
+        // A warning leaves the graph complete, also where the repository makes it an error.
+        // The override files must follow the graph, even when the change that makes them stale causes a warning.
         var exitCode = await restorer
             .RestoreAsync(solution.Value, suppressOverrides, disableWarningsAsErrors: true, cancellationToken)
             .ConfigureAwait(false);
 
-        // The exit code is not the verdict: MSBuild can fail a restore that writes every graph, as it does
-        // under a configured -warnaserror. What went wrong, if anything did, is in the graphs themselves.
+        // MSBuild can fail a restore that writes every graph, as under a configured -warnaserror.
+        // The lifecycle therefore reads a failure from the log of each assets file, not from the exit code.
         reporter.Detail($"The restore exited with code {exitCode}.");
     }
 
@@ -241,7 +245,7 @@ internal sealed partial class OverrideLifecycle(
         return assets;
     }
 
-    // What the restore made of itself, read from the graphs it wrote.
+    // Reads the outcome of the restore from the log of each assets file.
     private void Judge(IEnumerable<ProjectAssets> assets)
     {
         foreach (var projectAssets in assets)
@@ -255,9 +259,8 @@ internal sealed partial class OverrideLifecycle(
 
     private void Judge(ProjectAssets assets, AssetsLogEntry entry)
     {
-        // NU1900 says a source could not be read, and says nothing about whether the audit's own data was
-        // part of what went missing. A file regenerated from a fraction of the advisories would delete an
-        // override that is still needed, so the run stops here and leaves every file as it stands.
+        // NU1900 means that a package source could not be read, maybe with the vulnerability data of the audit.
+        // Files written from part of the advisories could remove an override still needed, so the run stops.
         if (entry.Code == NuGetLogCode.NU1900)
         {
             var message = $"The restore of '{assets.ProjectFullPath}' could not read a package source in full, "
@@ -266,7 +269,8 @@ internal sealed partial class OverrideLifecycle(
             throw new BuildFailedException(ExitCodes.ExternalProgramFailed, message);
         }
 
-        // An audit source with no data at all is NuGet's own warning to make, and it makes it every restore.
+        // NU1905 means that an audit source provided no vulnerability data.
+        // The run reports it as a warning, also in a project that makes it an error.
         if (entry.Code == NuGetLogCode.NU1905)
         {
             reporter.Warning(entry.Message);

@@ -6,14 +6,13 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// One package a restore resolved, in one target graph of one project.
+/// Represents one package resolved by a restore, in one target graph of one project.
 /// </summary>
-/// <param name="TargetGraph">The target graph, named as the assets file names it: a target framework, or a
-/// target framework and a runtime identifier.</param>
+/// <param name="TargetGraph">The name of the target graph, in the form given by
+/// <see cref="ProjectAssetsReader"/>.</param>
 /// <param name="Id">The package id.</param>
-/// <param name="Version">The version the restore resolved.</param>
+/// <param name="Version">The resolved version.</param>
 /// <remarks>
-/// <para>A package appears here whether the project references it or receives it through the graph. What
-/// the project itself references is stated apart, by <see cref="ProjectAssets.DirectReferences"/>.</para>
+/// <para>The package may be a reference of the project, or a transitive dependency.</para>
 /// </remarks>
 internal sealed record ResolvedPackage(string TargetGraph, string Id, NuGetVersion Version);

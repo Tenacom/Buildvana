@@ -6,17 +6,16 @@ using System.Collections.Generic;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// What one project's transitive override file is to hold.
+/// Represents the content of the transitive override file of one project.
 /// </summary>
-/// <remarks>
-/// <para>Every project of the solution has one of these, and a project with nothing to promote has an empty
-/// one: that is what tells the writer to remove a file a previous run left behind.</para>
-/// </remarks>
 internal sealed record ProjectOverrides
 {
     /// <summary>Gets the full path of the project.</summary>
     public required string ProjectFullPath { get; init; }
 
-    /// <summary>Gets the packages to promote to references of the project.</summary>
+    /// <summary>Gets the package references to write in the transitive override file of the project.</summary>
+    /// <remarks>
+    /// <para>An empty list leaves the project without a transitive override file.</para>
+    /// </remarks>
     public required IReadOnlyList<PackageOverride> Promotions { get; init; }
 }
