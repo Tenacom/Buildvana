@@ -87,6 +87,20 @@ The report groups pins by containing file, and gives each pin a line of its own:
 
 ### Unmanaged versions
 
+<!--
+TODO: say why `bv` leaves alone a version that is not one literal version.
+The explanation may go in this section, or in another page about `bv dependencies`.
+Once it is written, `self-update.md` links it where it says `left alone`.
+The points to make:
+- A version range and an exact version match usually have a reason in the code that uses the package.
+  For example, the code still has to adapt to a new major version.
+  That reason is not `bv`'s to discuss, much less to disrupt.
+- An MSBuild property or expression, an item with `Update`, and anything that is not a normal `Include` show that the user maintains the MSBuild files by hand, as code.
+  `bv` does not reverse-engineer MSBuild logic to change them.
+- The sum: maximum freedom for advanced MSBuild users, and maximum ease of use for everybody else.
+  A user manages some dependencies in any way, and leaves the others to `bv`.
+-->
+
 An _unmanaged version_ is a version `bv dependencies` will not touch: a non-pin, in other words.
 The report lists it without the `=`, and gives the reason in place of the update policy.
 
