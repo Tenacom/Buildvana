@@ -33,6 +33,7 @@ A change of this file starts no sweep. A text written after the change follows i
 | The check that `global.json` has Buildvana SDK at the version of the running `bv`                  | SDK version check   | version check, SDK check                           |
 | A single version of a dependency, written out literally, that `bv dependencies` manages            | pin                 | managed pin                                        |
 | A version that `bv dependencies` does not manage, such as a version range                          | unmanaged version   | unmanaged pin                                      |
+| A pin or an unmanaged version, as one file states it                                               | version declaration | dependency version, pin                            |
 | `bv`, `Buildvana.Sdk`, or `Buildvana.Runtime`                                                      | Buildvana package   | family package, family member                      |
 | The three Buildvana packages together                                                              | Buildvana family    | Buildvana package family                           |
 | A version of a Buildvana package that a file of a repository states                                | Buildvana version   | family pin, Buildvana pin                          |
