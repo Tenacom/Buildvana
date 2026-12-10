@@ -98,8 +98,8 @@ internal sealed class DependencyResolver(
         }
 
         var resolutions = resolution.Sdks.Concat(resolution.Tools).Concat(resolution.Packages);
-        var hasPin = resolutions.Any(resolution => resolution.Declaration.Management == VersionManagement.Managed
-            && string.Equals(resolution.Declaration.Id, id, StringComparison.OrdinalIgnoreCase));
+        var hasPin = resolutions.Any(versionResolution => versionResolution.Declaration.Management == VersionManagement.Managed
+            && string.Equals(versionResolution.Declaration.Id, id, StringComparison.OrdinalIgnoreCase));
         if (hasPin)
         {
             return;
