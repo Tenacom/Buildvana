@@ -93,8 +93,8 @@ internal sealed class EffectivePolicyResolverTests
         await Assert.That(Resolve(resolver, declaration)).IsEqualTo("disable");
     }
 
-    // Nothing validates item metadata when it is read, so the one policy string that can be nonsense is the
-    // one a pin states for itself. The message names the file and the pin, which is what a reader needs.
+    // Nothing validates UpdatePolicy metadata before EffectivePolicyResolver.
+    // The message names the policy string, the package id, and the declaring file.
     [Test]
     public async Task Resolve_OfAPinStatingNonsense_Fails()
     {

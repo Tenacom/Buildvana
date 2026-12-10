@@ -17,26 +17,17 @@ namespace Buildvana.Tool.Services.Dependencies;
 /// <summary>
 /// Reads the .NET SDK releases from the official .NET release index.
 /// </summary>
-/// <remarks>
-/// <para>The index states one entry per channel, naming the channel's release type and the address of the
-/// file that lists the channel's releases. The SDK versions themselves live in those per-channel files, so
-/// reading a channel costs a request of its own, and only the channels a pinned version could move to are
-/// read.</para>
-/// <para>The index is the oracle for existence as well: a pinned version the channels do not state is a
-/// version Microsoft never shipped, which the caller reports as the user error it is.</para>
-/// </remarks>
 internal sealed class DotNetReleaseIndex : INetSdkReleaseSource, IDisposable
 {
     /// <summary>
-    /// The address of the official .NET release index.
+    /// The URL of the official .NET release index.
     /// </summary>
     public const string IndexUrl = "https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json";
 
     private readonly HttpClient _http;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="DotNetReleaseIndex"/> class, reading the index over the
-    /// network.
+    /// Initializes a new instance of the <see cref="DotNetReleaseIndex"/> class.
     /// </summary>
     public DotNetReleaseIndex()
         : this(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All })
@@ -44,11 +35,9 @@ internal sealed class DotNetReleaseIndex : INetSdkReleaseSource, IDisposable
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="DotNetReleaseIndex"/> class, reading the index through
-    /// the given handler.
+    /// Initializes a new instance of the <see cref="DotNetReleaseIndex"/> class with the specified handler.
     /// </summary>
-    /// <param name="handler">The handler answering the requests. It is disposed together with this
-    /// instance.</param>
+    /// <param name="handler">The handler for the HTTP requests. The instance disposes it.</param>
     public DotNetReleaseIndex(HttpMessageHandler handler)
     {
         Guard.IsNotNull(handler);
@@ -57,11 +46,11 @@ internal sealed class DotNetReleaseIndex : INetSdkReleaseSource, IDisposable
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<NetSdkRelease>> GetReleasesAsync(
-        NuGetVersion pinnedVersion,
+        NuGetVersion version,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(pinnedVersion);
-        var channels = await ReadChannelsAsync(pinnedVersion, cancellationToken).ConfigureAwait(false);
+        Guard.IsNotNull(version);
+        var channels = await ReadChannelsAsync(version, cancellationToken).ConfigureAwait(false);
         var releases = new List<NetSdkRelease>();
         foreach (var (releasesUrl, isLts) in channels)
         {
@@ -75,8 +64,8 @@ internal sealed class DotNetReleaseIndex : INetSdkReleaseSource, IDisposable
     /// <inheritdoc cref="IDisposable.Dispose"/>
     public void Dispose() => _http.Dispose();
 
-    // A channel states its SDK versions twice over: once as the SDK a release shipped with, and once in the
-    // list of every SDK of that release. Both are read, and a version stated twice is added once.
+    // A release states its SDK versions in sdk.version and in sdks. The method reads both, and adds each
+    // version once.
     private static void AddSdkVersions(JsonElement channel, bool isLts, List<NetSdkRelease> releases)
     {
         if (!TryGetArray(channel, "releases", out var channelReleases))
@@ -144,20 +133,19 @@ internal sealed class DotNetReleaseIndex : INetSdkReleaseSource, IDisposable
             ? ReadString(child, name)
             : null;
 
-    // A channel is worth reading when it is the pinned version's own or a newer one. Its version reads as
-    // major.minor, which is what a .NET channel is.
-    private static bool IsAtOrAbove(string channelVersion, NuGetVersion pinnedVersion)
+    // The version of a channel has the form major.minor.
+    private static bool IsAtOrAbove(string channelVersion, NuGetVersion version)
     {
         if (!NuGetVersion.TryParse(channelVersion, out var channel))
         {
             return false;
         }
 
-        return channel.Major != pinnedVersion.Major ? channel.Major > pinnedVersion.Major : channel.Minor >= pinnedVersion.Minor;
+        return channel.Major != version.Major ? channel.Major > version.Major : channel.Minor >= version.Minor;
     }
 
     private async Task<IReadOnlyList<(Uri ReleasesUrl, bool IsLts)>> ReadChannelsAsync(
-        NuGetVersion pinnedVersion,
+        NuGetVersion version,
         CancellationToken cancellationToken)
     {
         using var document = await ReadJsonAsync(new Uri(IndexUrl), cancellationToken).ConfigureAwait(false);
@@ -171,7 +159,7 @@ internal sealed class DotNetReleaseIndex : INetSdkReleaseSource, IDisposable
         {
             var channelVersion = ReadString(entry, "channel-version") ?? string.Empty;
             var releasesUrl = ReadString(entry, "releases.json") ?? string.Empty;
-            if (IsAtOrAbove(channelVersion, pinnedVersion) && Uri.TryCreate(releasesUrl, UriKind.Absolute, out var url))
+            if (IsAtOrAbove(channelVersion, version) && Uri.TryCreate(releasesUrl, UriKind.Absolute, out var url))
             {
                 channels.Add((url, string.Equals(ReadString(entry, "release-type"), "lts", StringComparison.OrdinalIgnoreCase)));
             }

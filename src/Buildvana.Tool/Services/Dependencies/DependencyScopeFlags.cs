@@ -6,23 +6,18 @@ using System.Collections.Generic;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Turns the scope flags of a command line into scopes.
+/// Converts the scope options of a command line to scopes.
 /// </summary>
-/// <remarks>
-/// <para>Every subcommand of <c>bv dependencies</c> declares the same eight flags, because the help renderer
-/// and the argument validator read the flags a settings type declares itself. What the flags mean is stated
-/// once, here.</para>
-/// </remarks>
 internal static class DependencyScopeFlags
 {
     /// <summary>
-    /// Names the scopes whose flags are set, in scope order.
+    /// Returns the scopes whose options are set.
     /// </summary>
-    /// <param name="netSdk">Whether the .NET SDK flag is set.</param>
-    /// <param name="sdks">Whether the project SDK flag is set.</param>
-    /// <param name="tools">Whether the tools flag is set.</param>
-    /// <param name="packages">Whether the packages flag is set.</param>
-    /// <returns>The named scopes.</returns>
+    /// <param name="netSdk"><see langword="true"/> to include the <c>netsdk</c> scope; otherwise, <see langword="false"/>.</param>
+    /// <param name="sdks"><see langword="true"/> to include the <c>sdks</c> scope; otherwise, <see langword="false"/>.</param>
+    /// <param name="tools"><see langword="true"/> to include the <c>tools</c> scope; otherwise, <see langword="false"/>.</param>
+    /// <param name="packages"><see langword="true"/> to include the <c>packages</c> scope; otherwise, <see langword="false"/>.</param>
+    /// <returns>The scopes, in the order of <see cref="DependencyScope"/>.</returns>
     public static IReadOnlyList<DependencyScope> Of(bool netSdk, bool sdks, bool tools, bool packages)
     {
         var scopes = new List<DependencyScope>();

@@ -9,28 +9,23 @@ using Buildvana.Core;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Answers what the repository's package sources know about a package id.
+/// Provides the versions of packages from the package sources of the repository.
 /// </summary>
-/// <remarks>
-/// <para>This is the one boundary between <c>bv dependencies</c> and the network. Everything a run decides
-/// about an id-shaped pin — whether it exists, whether it is listed, where its policy may take it — is
-/// decided from what this returns.</para>
-/// </remarks>
 internal interface IPackageVersionSource
 {
     /// <summary>
-    /// Gets the names of the enabled package sources, in configuration order. A repository with no enabled
-    /// source has none, and nothing can be resolved against them.
+    /// Gets the names of the enabled package sources, in the order of the NuGet configuration.
     /// </summary>
     IReadOnlyList<string> Sources { get; }
 
     /// <summary>
-    /// Reads what the sources know about a package id.
+    /// Asynchronously reads the versions of a package from the package sources.
     /// </summary>
-    /// <param name="packageId">The package id to look up.</param>
+    /// <param name="packageId">The package id.</param>
     /// <param name="cancellationToken">A token that, when signalled, abandons the lookup.</param>
-    /// <returns>What the sources know; <see cref="PackageVersionCatalog.Empty"/> when none of them knows the
-    /// id at all.</returns>
-    /// <exception cref="BuildFailedException">A source could not be reached.</exception>
+    /// <returns>The listed and the delisted versions of the package. Both lists are empty when no package source
+    /// has the package.</returns>
+    /// <exception cref="BuildFailedException">A package source, or the NuGet configuration, could not be
+    /// read.</exception>
     Task<PackageVersionCatalog> GetVersionsAsync(string packageId, CancellationToken cancellationToken = default);
 }

@@ -214,7 +214,7 @@ internal sealed class DependencyResolverTests
         await Assert.That(resolution.HasPendingWork).IsFalse();
     }
 
-    // A stated version is the user's own edit: it overrules the policy, and it may lower a pin.
+    // A stated version overrules the policy, and may lower a pin.
     [Test]
     public async Task ResolveAsync_WithAStatedVersion_TakesItWhateverThePolicySays()
     {
@@ -227,8 +227,7 @@ internal sealed class DependencyResolverTests
         await Assert.That(resolved.Target?.ToNormalizedString()).IsEqualTo("2.0.0");
     }
 
-    // The stated version overrules the policy, and the policy still governs every run after this one: a pin
-    // left on a prerelease under a stable-only policy is one nothing will move again.
+    // The policy still governs the later runs, so the note says that it does not allow the prerelease.
     [Test]
     public async Task ResolveAsync_WithAStatedPrereleaseUnderAStableOnlyPolicy_SaysSo()
     {
@@ -238,7 +237,7 @@ internal sealed class DependencyResolverTests
         await Assert.That(resolution.Packages.Single().Note).IsEqualTo(VersionNotes.PrereleaseNotAllowed);
     }
 
-    // The version the file ends up holding is the one the note is about, not the one it held.
+    // The note is about the version in the file after the run.
     [Test]
     public async Task ResolveAsync_WithAStatedStableVersionForAPrereleasePin_SaysNothing()
     {
@@ -273,7 +272,7 @@ internal sealed class DependencyResolverTests
         await Assert.That(exception.Diagnostics.Single().Code).IsEqualTo("BV1203");
     }
 
-    // A family id with no pin gets the message that says where to go instead.
+    // A Buildvana package with no pin gets a message that names bv self-update.
     [Test]
     public async Task ResolveAsync_WithAStatedVersionForAFamilyId_PointsAtSelfUpdate()
     {
@@ -286,8 +285,8 @@ internal sealed class DependencyResolverTests
         await Assert.That(exception.Diagnostics.Single().Message).Contains("bv self-update");
     }
 
-    // A request for the latest version moves past the kind of the policy, a disabled one included. The pin is
-    // reported under its own policy.
+    // A request for the latest version ignores the kind of the policy, disable included.
+    // The resolution still carries the policy of the pin.
     [Test]
     public async Task ResolveAsync_AskedForTheLatest_MovesAPinItsPolicyDisables()
     {
@@ -301,7 +300,7 @@ internal sealed class DependencyResolverTests
         await Assert.That(resolved.Policy.ToString()).IsEqualTo("disable");
     }
 
-    // The prerelease flag of the policy holds: it says what the repository accepts, not how far a run moves.
+    // A request for the latest version keeps the prerelease flag of the policy.
     [Test]
     public async Task ResolveAsync_AskedForTheLatest_KeepsThePrereleaseFlagOfThePolicy()
     {
@@ -328,7 +327,8 @@ internal sealed class DependencyResolverTests
         await Assert.That(resolution.Packages[2].State).IsEqualTo(VersionResolutionState.Skipped);
     }
 
-    // The baseline moves past its policy too, and under lts the latest release is the latest of all.
+    // A request for the latest version ignores the kind of the .NET SDK policy too.
+    // Under lts, the target may then be a short-term support release.
     [Test]
     public async Task ResolveAsync_AskedForTheLatest_MovesTheNetSdkPastItsPolicy()
     {

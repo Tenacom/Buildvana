@@ -4,27 +4,17 @@
 namespace Buildvana.Core.Configuration;
 
 /// <summary>
-/// Specifies how far an automatic update may move the .NET SDK baseline version pinned in
-/// <c>global.json</c>.
+/// Specifies how far an automatic update may move the .NET SDK version stated in <c>global.json</c>.
 /// </summary>
 /// <remarks>
-/// <para>.NET SDK versions are not SemVer: their patch field encodes <c>featureBand * 100 + patch</c>, so
-/// that the feature band of <c>10.0.402</c> is 4 and its patch is 2. "Patch" therefore means something
-/// different here, which is why this enum exists alongside <see cref="PackageUpdatePolicyKind"/>. The
-/// vocabulary is borrowed from the <c>rollForward</c> setting of <c>global.json</c> and honored on its
-/// owner's terms.</para>
-/// <para>An <c>Exact</c> kind is deliberately absent. The only move it could name is an RC to the GA of the
-/// same version, and <see cref="Patch"/> already expresses it: the GA release sits in the same feature band
-/// as its RC, outranks it by SemVer ordering, and passes a stable-only filter. Setting
-/// <see cref="NetSdkUpdatePolicy.AllowPrerelease"/> is what buys the move from one RC to the next.</para>
-/// <para>Members are ordered by how far the kind may move the pin, except for <see cref="Lts"/>, which
-/// filters the candidate set instead of narrowing the window and therefore comes last.</para>
-/// <para><see cref="Disable"/> is the zero value on purpose: a default-constructed
-/// <see cref="NetSdkUpdatePolicy"/> then moves nothing, which is the safe failure.</para>
+/// <para>The patch field of a .NET SDK version is <c>featureBand * 100 + patch</c>. For example, <c>10.0.402</c>
+/// has feature band 4 and patch 2.</para>
+/// <para>The members are in order of how far they let the version move. <see cref="Lts"/> comes last, because it
+/// limits the candidates and not the distance.</para>
 /// </remarks>
 public enum NetSdkUpdatePolicyKind
 {
-    /// <summary>Do not update; do not list.</summary>
+    /// <summary>Do not update, and do not manage the <c>netsdk</c> scope.</summary>
     Disable,
 
     /// <summary>Update to the latest patch within the same feature band.</summary>

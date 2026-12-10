@@ -5,8 +5,7 @@ using Buildvana.Core;
 using Buildvana.Tool.Services.Dependencies;
 using NuGet.Versioning;
 
-// The index and its per-channel files are canned here: what the reader is judged on is what it makes of the
-// shape Microsoft publishes, not whether the network is up.
+// The tests serve the index and its channel files from memory, so they need no network.
 internal sealed class DotNetReleaseIndexTests
 {
     private const string ChannelUrl11 = "https://example.test/11.0/releases.json";

@@ -6,13 +6,12 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Matches a package id against the patterns of the <c>dependencies.policies</c> configuration table.
+/// Matches package ids against package id patterns, such as the ones of <c>dependencies.policies</c>.
 /// </summary>
 /// <remarks>
-/// <para>The syntax is one wildcard and nothing else: <c>*</c> stands for any run of characters, including
-/// none, and every other character stands for itself. The whole id must match, and matching ignores case,
-/// package ids being case-insensitive. An id with no wildcard in it is therefore a pattern matching that id
-/// alone.</para>
+/// <para>A <c>*</c> matches any run of characters, an empty one included. Any other character matches itself,
+/// in any case.</para>
+/// <para>A pattern must match the whole id. A pattern without <c>*</c> therefore matches one id alone.</para>
 /// </remarks>
 internal static class PackageIdPattern
 {
@@ -27,9 +26,7 @@ internal static class PackageIdPattern
         Guard.IsNotNull(pattern);
         Guard.IsNotNull(id);
 
-        // The classic two-index walk with one backtracking point: on a mismatch after a wildcard, the
-        // wildcard eats one more character of the id and matching resumes from there. Recursion is the other
-        // way to write this, and a pattern of many wildcards would nest it as deep as the id is long.
+        // On a mismatch after a wildcard, the wildcard takes one more character of the id, and matching resumes.
         var patternIndex = 0;
         var idIndex = 0;
         var starIndex = -1;
@@ -67,8 +64,7 @@ internal static class PackageIdPattern
         return patternIndex == pattern.Length;
     }
 
-    // Folded both ways and invariantly: a pattern must match the same ids on every machine, whatever the
-    // culture the run happens to have.
+    // The invariant culture makes a pattern match the same ids on every machine.
     private static bool IsSameCharacter(char a, char b)
         => a == b || char.ToUpperInvariant(a) == char.ToUpperInvariant(b);
 }

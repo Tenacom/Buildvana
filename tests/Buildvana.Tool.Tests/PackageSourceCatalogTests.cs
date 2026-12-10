@@ -4,8 +4,7 @@
 using Buildvana.Core.Testing;
 using Buildvana.Tool.Services.Dependencies;
 
-// Every configuration here starts with a <clear />, which is what makes these tests say something: without
-// it the machine's own user-level sources would be in the answer too, as they are in a real repository.
+// Every configuration starts with <clear />, so the user-level sources of the machine stay out of the answer.
 internal sealed class PackageSourceCatalogTests
 {
     private const string ConfigFileName = "nuget.config";

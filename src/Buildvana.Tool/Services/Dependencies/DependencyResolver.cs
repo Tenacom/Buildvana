@@ -14,33 +14,43 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Answers every pin of an inventory against the package sources and the .NET release index.
+/// Resolves version declarations against the package sources and the .NET release index.
 /// </summary>
-/// <remarks>
-/// <para>A run resolves every pin before it writes any file. The run then either has a target for every
-/// pin, or changes nothing.</para>
-/// <para>A pin may name a package, or a version, that no source has. The resolver collects one error per
-/// such pin, and reports all of them together, so that one run shows every pin to fix.</para>
-/// <para>The resolver asks the sources nothing about a version that <c>bv</c> does not manage, or about a
-/// pin whose policy is <c>disable</c>.</para>
-/// <para>A request that states a version, or asks for the latest one, overrules the policy of a pin,
-/// <c>disable</c> included.</para>
-/// </remarks>
 internal sealed class DependencyResolver(
     IPackageVersionSource packageVersions,
     INetSdkReleaseSource netSdkReleases,
     EffectivePolicyResolver policies)
 {
     /// <summary>
-    /// Resolves every pin of an inventory.
+    /// Asynchronously resolves the version declarations of an inventory.
     /// </summary>
-    /// <param name="inventory">What the repository pins.</param>
-    /// <param name="request">What the invocation asks of resolution.</param>
+    /// <param name="inventory">The version declarations to resolve.</param>
+    /// <param name="request">The filters and the version requested by the invocation.</param>
     /// <param name="cancellationToken">A token that, when signalled, abandons the resolution.</param>
-    /// <returns>What the run made of every pin.</returns>
-    /// <exception cref="BuildFailedException">A source could not be reached, no package source is
-    /// configured, or the repository states pins the sources do not know. The last carries one diagnostic
-    /// per pin.</exception>
+    /// <returns>The resolution of every version declaration in <paramref name="inventory"/>. A version declaration
+    /// that no filter of <paramref name="request"/> names is <see cref="VersionResolutionState.Skipped"/>.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para>No package source is configured, and a pin or the version stated in <paramref name="request"/>
+    /// needs one.</para>
+    /// <para>- or -</para>
+    /// <para>A package source, the NuGet configuration, or the .NET release index could not be read.</para>
+    /// <para>- or -</para>
+    /// <para>The <c>UpdatePolicy</c> metadata of a version declaration is not a policy string.</para>
+    /// <para>- or -</para>
+    /// <para>The package sources do not have the package or the version of a pin.</para>
+    /// <para>- or -</para>
+    /// <para>The .NET release index does not have the version of the .NET SDK baseline.</para>
+    /// <para>- or -</para>
+    /// <para>The package sources or the .NET release index do not have the version stated in
+    /// <paramref name="request"/>.</para>
+    /// <para>- or -</para>
+    /// <para><paramref name="request"/> states a version for a package id with no pin in
+    /// <paramref name="inventory"/>.</para>
+    /// </exception>
+    /// <remarks>
+    /// <para>The last four cases do not stop the resolution. One exception then holds a diagnostic for
+    /// each of them.</para>
+    /// </remarks>
     public async Task<DependencyResolution> ResolveAsync(
         DependencyInventory inventory,
         DependencyResolutionRequest request,
@@ -75,8 +85,8 @@ internal sealed class DependencyResolver(
     private static BuildDiagnostic Error(string code, string message, string? file = null)
         => new(BuildDiagnosticSeverity.Error, code, message, file);
 
-    // The id a stated version is for must have a pin the run can write. A family id has one only in a tool
-    // manifest below the home directory: bv self-update moves the family everywhere else.
+    // A Buildvana package has a pin only in a tool manifest of a subdirectory.
+    // bv self-update moves every other Buildvana version.
     private static void EnsureStatedVersionHasAPin(
         DependencyResolutionRequest request,
         DependencyResolution resolution,
@@ -136,8 +146,8 @@ internal sealed class DependencyResolver(
             Note = note,
         };
 
-    // Every pin of a scope the invocation selected is answered for, whether or not a filter names it: a hook
-    // deriving state from a particular pin must see that pin in every run, if only as skipped.
+    // A version declaration that no filter names is still in the resolution, as skipped.
+    // A hook that reads one version declaration then finds it in every run.
     private async Task<IReadOnlyList<VersionResolution>> ResolveAllAsync(
         IReadOnlyList<VersionDeclaration> declarations,
         DependencyResolutionRequest request,
@@ -167,22 +177,19 @@ internal sealed class DependencyResolver(
             return NewResolution(declaration, policy, VersionResolutionState.Unmanaged, VersionNotes.For(declaration, policy));
         }
 
-        // A stated version is the user's own edit: it overrules the policy, a disabled one included, and it
-        // is the one move that may lower a pin. It reaches a pin of an id-shaped scope only when an argument
-        // names the id it is for; with no argument the version is the .NET SDK baseline's.
+        // A stated version overrules the policy, disable included, and may lower the pin.
+        // With no argument, the stated version is for the .NET SDK baseline, and TargetId is null.
         if (request.TargetId is not null && request.To is { } stated)
         {
-            // The note is about the version the file ends up holding: a stated prerelease is one no later
-            // policy-driven run will move, and that is worth a word whichever run put it there.
+            // The note is about the version in the file after the run.
             var statedNote = VersionNotes.ForVersion(stated, policy);
             return VersionComparer.VersionRelease.Equals(stated, current)
                 ? NewResolution(declaration, policy, VersionResolutionState.UpToDate, statedNote)
                 : NewResolution(declaration, policy, VersionResolutionState.Updated, statedNote) with { Target = stated };
         }
 
-        // A run that asks for the latest version moves past the kind of the policy and within its prerelease
-        // flag: the flag says what the repository accepts, and the kind says how far a run moves on its own.
-        // The pin is reported under its own policy, which is what a reader recognizes it by.
+        // A request for the latest version ignores the kind of the policy, and keeps its prerelease flag.
+        // The resolution still carries the policy of the pin.
         var window = request.Latest ? policy with { Kind = PackageUpdatePolicyKind.Major } : policy;
         if (window.Kind == PackageUpdatePolicyKind.Disable)
         {
@@ -206,10 +213,8 @@ internal sealed class DependencyResolver(
             return NewResolution(declaration, policy, VersionResolutionState.Skipped, string.Empty);
         }
 
-        // A delisted pin is resolved like any other. Delisting often means the version is vulnerable, so
-        // moving away from it is the remedy, and refusing to would be perverse.
-        // The note is about the version the file holds after the run, as for a stated version: a pin that
-        // leaves a delisted version or a prerelease behind leaves its note behind too.
+        // A pin at a delisted version resolves like any other, because a move is the remedy for a delisting.
+        // The note is about the version in the file after the run, as for a stated version.
         var selection = UpdatePolicyEngine.Select(current, catalog.Listed, window);
         var state = StateOf(selection.Outcome);
         return new VersionResolution {
@@ -234,27 +239,26 @@ internal sealed class DependencyResolver(
         var policy = policies.ResolveNetSdk();
         if (baseline.Management != VersionManagement.Managed || baseline.Version is not { } current)
         {
-            // allowPrerelease is derived from a policy, and no policy acts on a version bv does not manage.
+            // No policy acts on an unmanaged version, so the run writes no allowPrerelease.
             return NewNetSdkResolution(baseline, policy, VersionResolutionState.Unmanaged, writesAllowPrerelease: false, string.Empty);
         }
 
-        // The report states a write of allowPrerelease from WritesAllowPrerelease, in the words of a check run
-        // or of an apply run, so a run that writes it has no note of its own.
+        // The report states a write of allowPrerelease from WritesAllowPrerelease, so the write needs no note.
         var writes = baseline.AllowPrerelease != policy.AllowPrerelease;
 
-        // A stated version is the user's own edit, and the baseline takes it whatever the policy says.
+        // A stated version overrules the policy.
         if (request is { To: { } stated, TargetId: null })
         {
             return await ResolveStatedNetSdkAsync(baseline, policy, stated, current, writes, errors, cancellationToken)
                 .ConfigureAwait(false);
         }
 
-        // The latest version is asked for past the kind of the policy, as for a package pin: under lts, the
-        // latest release is the latest of all, whether or not it is a long-term support one.
+        // A request for the latest version ignores the kind of the policy, as in ResolveDeclarationAsync.
+        // Under lts, the target may then be a short-term support release.
         var window = request.Latest ? policy with { Kind = NetSdkUpdatePolicyKind.Major } : policy;
         if (window.Kind == NetSdkUpdatePolicyKind.Disable)
         {
-            // A disabled scope is skipped whole: bv states what global.json says and writes nothing at all.
+            // Under disable, the run writes nothing to global.json, allowPrerelease included.
             var mismatch = VersionNotes.ForNetSdk(baseline, policy);
             return NewNetSdkResolution(baseline, policy, VersionResolutionState.Disabled, writesAllowPrerelease: false, mismatch);
         }
@@ -308,8 +312,7 @@ internal sealed class DependencyResolver(
         return NewNetSdkResolution(baseline, policy, VersionResolutionState.Updated, writes, string.Empty) with { Target = stated };
     }
 
-    // The version a run states must exist, whether or not any pin is at it already: it is about to be
-    // written into the repository's own files.
+    // A stated version must exist, whether or not a pin is already at it.
     private async Task EnsureStatedVersionExistsAsync(
         DependencyResolutionRequest request,
         List<BuildDiagnostic> errors,

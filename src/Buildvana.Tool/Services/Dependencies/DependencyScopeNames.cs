@@ -6,8 +6,7 @@ using System;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// The names of the dependency scopes, as the configuration file states them and the command line names
-/// them.
+/// Provides the names of the dependency scopes, as used in <c>buildvana.jsonc</c> and on the command line.
 /// </summary>
 internal static class DependencyScopeNames
 {
@@ -27,8 +26,9 @@ internal static class DependencyScopeNames
     /// Gets the name of a scope.
     /// </summary>
     /// <param name="scope">The scope.</param>
-    /// <returns>The scope's name.</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="scope"/> is not a scope.</exception>
+    /// <returns>The name of <paramref name="scope"/>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="scope"/> is not a defined
+    /// <see cref="DependencyScope"/> value.</exception>
     public static string Of(DependencyScope scope)
         => scope switch {
             DependencyScope.NetSdk => NetSdk,

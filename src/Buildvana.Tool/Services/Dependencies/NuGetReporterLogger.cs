@@ -9,12 +9,11 @@ using NuGet.Common;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Says through <c>bv</c>'s reporter what the NuGet client libraries have to say.
+/// Writes the messages of the NuGet client libraries through an <see cref="IReporter"/>.
 /// </summary>
 /// <remarks>
-/// <para>NuGet's levels are mapped onto <c>bv</c>'s ladder rather than onto their namesakes. What a library
-/// calls minimal is still narration of somebody else's work, so it lands at detail verbosity, leaving the
-/// default output to the command's own report.</para>
+/// <para>Errors and warnings keep their level. A debug message becomes <see cref="MessageLevel.Trace"/>, and any
+/// other message becomes <see cref="MessageLevel.Detail"/>.</para>
 /// </remarks>
 internal sealed class NuGetReporterLogger(IReporter reporter) : ILogger
 {

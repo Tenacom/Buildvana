@@ -8,51 +8,44 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// What a run made of everything the repository pins in the selected scopes: the offline inventory, answered
-/// against the package sources and the .NET release index.
+/// Represents the resolutions of the version declarations of a repository in the selected scopes.
 /// </summary>
 /// <remarks>
-/// <para>A scope that was not selected contributes nothing here, which is not the same as a scope that has
-/// no pin.</para>
+/// <para>A scope that was not selected is empty. An empty scope therefore does not show that the repository
+/// has no version declarations in it.</para>
 /// </remarks>
 internal sealed record DependencyResolution
 {
     /// <summary>
-    /// Gets what the run made of the .NET SDK baseline, or <see langword="null"/> when the scope was not
-    /// selected or the repository pins none.
+    /// Gets the resolution of the .NET SDK baseline, or <see langword="null"/> for none.
     /// </summary>
     public NetSdkResolution? NetSdk { get; init; }
 
-    /// <summary>Gets what the run made of the MSBuild project SDK pins.</summary>
+    /// <summary>Gets the resolutions of the version declarations of the MSBuild project SDKs.</summary>
     public IReadOnlyList<VersionResolution> Sdks { get; init; } = [];
 
-    /// <summary>Gets what the run made of the .NET local tool pins.</summary>
+    /// <summary>Gets the resolutions of the version declarations of the .NET local tools.</summary>
     public IReadOnlyList<VersionResolution> Tools { get; init; } = [];
 
-    /// <summary>Gets what the run made of the package pins, additional groups included.</summary>
+    /// <summary>Gets the resolutions of the version declarations of the packages.</summary>
     public IReadOnlyList<VersionResolution> Packages { get; init; } = [];
 
     /// <summary>
-    /// Gets whether anything in the selected scopes is not where its policy would put it: a pin with a
-    /// target, or a <c>global.json</c> whose <c>allowPrerelease</c> disagrees with the policy. This is the
-    /// verdict of a check run.
+    /// Gets a value indicating whether an apply run would write a target version, or <c>sdk.allowPrerelease</c>.
     /// </summary>
     public bool HasPendingWork
         => NetSdk is { State: VersionResolutionState.Updated } or { WritesAllowPrerelease: true }
             || Sdks.Concat(Tools).Concat(Packages).Any(static resolution => resolution.State == VersionResolutionState.Updated);
 
     /// <summary>
-    /// States every pin of an inventory as skipped, which is what a run that resolves none of them made of
-    /// them.
+    /// Creates a resolution in which every version declaration of an inventory is skipped.
     /// </summary>
-    /// <param name="inventory">What the repository pins.</param>
-    /// <param name="policies">What composes the policy governing each pin.</param>
-    /// <param name="removed">The pins the run removed, which the repository no longer states.</param>
-    /// <returns>The resolution.</returns>
-    /// <remarks>
-    /// <para><c>bv dependencies prune</c> resolves nothing and still answers for every pin, so that a hook
-    /// deriving state from a particular pin is told about that pin in every run.</para>
-    /// </remarks>
+    /// <param name="inventory">The version declarations.</param>
+    /// <param name="policies">The resolver of the effective policy of each version declaration.</param>
+    /// <param name="removed">The version declarations of packages to leave out.</param>
+    /// <returns>The resolution, without the version declarations in <paramref name="removed"/>.</returns>
+    /// <exception cref="Buildvana.Core.BuildFailedException">The <c>UpdatePolicy</c> metadata of a version
+    /// declaration is not a policy string.</exception>
     public static DependencyResolution Skipping(
         DependencyInventory inventory,
         EffectivePolicyResolver policies,

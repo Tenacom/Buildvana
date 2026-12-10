@@ -34,8 +34,7 @@ internal sealed class PackageIdPatternTests
         await Assert.That(PackageIdPattern.Matches(pattern, id)).IsFalse();
     }
 
-    // Nothing but `*` is a wildcard: a pattern meant for a shell matches nothing here, and says so instead
-    // of matching something unexpected.
+    // Only `*` is a wildcard, so `?` and `[` match themselves.
     [Test]
     [Arguments("Seril?g", "Serilog")]
     [Arguments("Serilog.[Ss]inks", "Serilog.Sinks")]

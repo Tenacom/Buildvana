@@ -6,14 +6,12 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Buildvana.Core.Configuration;
 
-// The policy string syntax, shared by the two policy types: a lowercase kind name, optionally followed by a
-// '-' meaning "prerelease versions are allowed". Kind names match case-insensitively, like the enum values
-// elsewhere in the configuration file.
+// A policy string is a kind name, optionally followed by '-' to allow prerelease versions.
+// Kind names match case-insensitively, like the other enum values of buildvana.jsonc.
 internal static class UpdatePolicySyntax
 {
-    // Every policy string of a kind enum, in enum order, each kind followed by its prerelease form. The
-    // schema needs the set as a constant, so it is spelled out rather than derived; the schema tests derive
-    // the same lists from the enums and compare, which is what keeps the two from drifting apart.
+    // The schema needs each set of policy strings as a constant.
+    // The schema tests derive the same sets from the enums, and compare.
     public const string PackagePolicyValues =
         "disable, disable-, exact, exact-, revision, revision-, patch, patch-, minor, minor-, major, major-";
 

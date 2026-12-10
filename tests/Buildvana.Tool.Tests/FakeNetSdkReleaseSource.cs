@@ -5,18 +5,22 @@ using Buildvana.Tool.Services.Dependencies;
 using NuGet.Versioning;
 
 /// <summary>
-/// A .NET SDK release source scripted with the releases it knows.
+/// Provides scripted .NET SDK releases.
 /// </summary>
+/// <remarks>
+/// <para><see cref="GetReleasesAsync"/> returns every scripted release, whatever the version passed to it.</para>
+/// </remarks>
 internal sealed class FakeNetSdkReleaseSource : INetSdkReleaseSource
 {
     private readonly List<NetSdkRelease> _releases = [];
 
     /// <summary>
-    /// Scripts releases of a channel.
+    /// Adds the releases of a channel.
     /// </summary>
-    /// <param name="isLts">Whether the channel is long-term support.</param>
-    /// <param name="versions">The SDK versions of the channel.</param>
-    /// <returns>This instance, for chaining.</returns>
+    /// <param name="isLts"><see langword="true"/> to add releases of a long-term support channel; otherwise,
+    /// <see langword="false"/>.</param>
+    /// <param name="versions">The .NET SDK versions of the releases.</param>
+    /// <returns>This instance.</returns>
     public FakeNetSdkReleaseSource Knows(bool isLts, params string[] versions)
     {
         _releases.AddRange(versions.Select(version => new NetSdkRelease(NuGetVersion.Parse(version), isLts)));
@@ -25,7 +29,7 @@ internal sealed class FakeNetSdkReleaseSource : INetSdkReleaseSource
 
     /// <inheritdoc/>
     public Task<IReadOnlyList<NetSdkRelease>> GetReleasesAsync(
-        NuGetVersion pinnedVersion,
+        NuGetVersion version,
         CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<NetSdkRelease>>(_releases);
 }

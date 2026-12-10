@@ -13,15 +13,11 @@ using NuGet.Configuration;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Reads the package sources a restore of the repository would use, and says which of them answer for a
-/// given package id.
+/// Reads the package sources of the repository, and their package source mapping, from the NuGet configuration.
 /// </summary>
 /// <remarks>
-/// <para>The sources come from NuGet's own hierarchical configuration chain, read from the home directory
-/// upwards through the user and machine levels. Restore reads the same chain through the same library, so
-/// what <c>bv dependencies</c> sees is what a restore sees, source mapping included.</para>
-/// <para>Reading is deferred to the first question asked: a command that resolves nothing, such as
-/// <c>bv dependencies show</c>, never touches a <c>nuget.config</c>.</para>
+/// <para>The catalog reads the NuGet configuration as a restore in the home directory does. It reads the
+/// configuration on the first use of a property or method, and not in the constructor.</para>
 /// </remarks>
 internal sealed class PackageSourceCatalog
 {
@@ -32,8 +28,7 @@ internal sealed class PackageSourceCatalog
     /// <summary>
     /// Initializes a new instance of the <see cref="PackageSourceCatalog"/> class.
     /// </summary>
-    /// <param name="home">The home directory provider, naming the directory the configuration chain starts
-    /// at.</param>
+    /// <param name="home">The provider of the home directory.</param>
     public PackageSourceCatalog(IHomeDirectoryProvider home)
     {
         Guard.IsNotNull(home);
@@ -45,30 +40,26 @@ internal sealed class PackageSourceCatalog
     }
 
     /// <summary>
-    /// Gets the enabled package sources, in configuration order.
+    /// Gets the enabled package sources, in the order of the NuGet configuration.
     /// </summary>
-    /// <exception cref="BuildFailedException">The configuration chain could not be read.</exception>
+    /// <exception cref="BuildFailedException">The NuGet configuration could not be read.</exception>
     public IReadOnlyList<PackageSource> Sources => _sources.Value;
 
     /// <summary>
-    /// Gets the sources whose vulnerability data says what is vulnerable: the enabled audit sources when the
-    /// configuration states any, and the package sources otherwise.
+    /// Gets the enabled audit sources, or the enabled package sources when the NuGet configuration enables no audit
+    /// source.
     /// </summary>
-    /// <remarks>
-    /// <para>The either/or is NuGet's own. A repository that names audit sources audits against those alone,
-    /// and one that names none audits against the sources it restores from.</para>
-    /// </remarks>
-    /// <exception cref="BuildFailedException">The configuration chain could not be read.</exception>
+    /// <exception cref="BuildFailedException">The NuGet configuration could not be read.</exception>
     public IReadOnlyList<PackageSource> AuditSources => _auditSources.Value;
 
     /// <summary>
-    /// Gets the sources that answer for a package id.
+    /// Gets the package sources to ask about a package id.
     /// </summary>
     /// <param name="packageId">The package id.</param>
-    /// <returns>The sources to ask about the id: every enabled source, or the ones package source mapping
-    /// maps the id to. The result is empty when mapping maps the id to no enabled source, which is also what
-    /// a restore would make of it.</returns>
-    /// <exception cref="BuildFailedException">The configuration chain could not be read.</exception>
+    /// <returns>The enabled package sources mapped to <paramref name="packageId"/> by package source mapping, or
+    /// every enabled package source when mapping is off. The list is empty when mapping maps the id to no enabled
+    /// source.</returns>
+    /// <exception cref="BuildFailedException">The NuGet configuration could not be read.</exception>
     public IReadOnlyList<PackageSource> SourcesFor(string packageId)
     {
         Guard.IsNotNullOrWhiteSpace(packageId);
@@ -109,8 +100,7 @@ internal sealed class PackageSourceCatalog
         }
         catch (Exception exception) when (exception is NuGetConfigurationException || exception.IsIORelatedException)
         {
-            // A configuration that cannot be read fails the same way whether NuGet names the failure or the
-            // environment raises it: a nuget.config the process cannot open is code 1, not a stack trace.
+            // An I/O failure, such as an unreadable nuget.config, fails the run like a configuration error.
             throw new BuildFailedException($"The NuGet configuration could not be read: {exception.Message}", exception);
         }
     }

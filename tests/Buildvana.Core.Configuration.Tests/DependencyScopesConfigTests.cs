@@ -4,8 +4,8 @@
 using Buildvana.Core.Configuration;
 using Buildvana.Runtime;
 
-// Buildvana.Runtime cannot see the policy types — it is BCL-only — so its scope defaults are plain strings.
-// These tests are what keeps them policy strings of the kind their position accepts.
+// Buildvana.Runtime does not reference the policy types, so its scope defaults are plain strings.
+// These tests check that each default is a policy string of the kind its position accepts.
 internal sealed class DependencyScopesConfigTests
 {
     [Test]
@@ -29,8 +29,7 @@ internal sealed class DependencyScopesConfigTests
         await Assert.That(ParsePackagePolicy(defaults.Packages)).IsEqualTo(stableMinor);
     }
 
-    // Null for text that is no policy string at all, rather than the default policy TryParse yields, which
-    // updates nothing and would fail the comparison on a value that hides the reason.
+    // Null for text that is no policy string, so that a failed comparison does not show a default policy.
     private static PackageUpdatePolicy? ParsePackagePolicy(string text)
         => PackageUpdatePolicy.TryParse(text, out var policy) ? policy : null;
 }
