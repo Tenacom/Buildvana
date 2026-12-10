@@ -33,7 +33,7 @@ public sealed partial class GitHeightCalculator
     /// <summary>
     /// Initializes a new instance of the <see cref="GitHeightCalculator"/> class.
     /// </summary>
-    /// <param name="versionFileName">The name of the version file, relative to the repository root.</param>
+    /// <param name="versionFileName">The path of the version file, relative to the root of the Git repository.</param>
     public GitHeightCalculator(string versionFileName)
     {
         Guard.IsNotNullOrEmpty(versionFileName);

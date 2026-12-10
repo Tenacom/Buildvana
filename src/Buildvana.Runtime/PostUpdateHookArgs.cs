@@ -16,9 +16,6 @@ namespace Buildvana.Runtime;
 /// <para>In an apply run, the files hold every change of the run when the hook runs, except the <c>sdk</c>
 /// section of <c>global.json</c>. That section still states the old .NET SDK version, and <see cref="NetSdk"/>
 /// holds the target version.</para>
-/// <para>A later version of <c>bv</c> may add a property, but does not remove a property or change its meaning.
-/// An added property may be required. An args file written by an earlier version then fails to load, until the
-/// command runs again and rewrites the file.</para>
 /// </remarks>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record PostUpdateHookArgs : HookArgs, IHookEvent

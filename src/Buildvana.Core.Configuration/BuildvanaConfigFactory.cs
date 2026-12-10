@@ -45,7 +45,7 @@ public static class BuildvanaConfigFactory
     }
 
     // Per-command invocations come out fully resolved: the common tier (dotnet.all) folds in first, then the
-    // command's own configuration, then — for the pipeline commands — the arguments forwarded after `--`,
+    // command's own configuration, then — for the build pipeline — the arguments forwarded after `--`,
     // which must win over configured ones and therefore cannot simply be part of dotnet.all, which composes
     // first. `dotnet nuget push` gets no forwarded arguments: `bv release` rejects the `--` separator, and
     // the push's argument surface is not the pipeline's. The All member itself stays as written, for

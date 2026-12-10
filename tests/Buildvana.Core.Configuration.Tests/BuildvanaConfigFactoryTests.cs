@@ -231,10 +231,10 @@ internal sealed class BuildvanaConfigFactoryTests
     }
 
     // Forwarded arguments are a last tier: they must win over configured ones, so they cannot simply be
-    // part of dotnet.all, which composes first. They reach the pipeline commands only, and arrive with the
+    // part of dotnet.all, which composes first. They reach the build pipeline only, and arrive with the
     // tokens bv owns (`-c`/`--configuration`) already promoted and stripped by the parser.
     [Test]
-    public async Task Create_ForwardedArgs_AppendToPipelineCommandsOnly()
+    public async Task Create_ForwardedArgs_AppendToBuildPipelineOnly()
     {
         var json = new BuildvanaJsonConfig {
             DotNet = new() {

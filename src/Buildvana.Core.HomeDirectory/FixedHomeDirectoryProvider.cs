@@ -10,8 +10,9 @@ namespace Buildvana.Core.HomeDirectory;
 /// An <see cref="IHomeDirectoryProvider"/> that wraps a caller-supplied home directory path.
 /// </summary>
 /// <remarks>
-/// <para>Intended for hosts that already know the home directory and do not need discovery, e.g. compiled MSBuild
-/// tasks consuming the SDK's <c>$(HomeDirectory)</c> property as a task parameter.</para>
+/// <para>Intended for hosts that already know the home directory and do not need discovery. An example is a
+/// compiled MSBuild task that receives the <c>$(HomeDirectory)</c> property of Buildvana SDK as a task
+/// parameter.</para>
 /// </remarks>
 public sealed class FixedHomeDirectoryProvider : HomeDirectoryProvider
 {

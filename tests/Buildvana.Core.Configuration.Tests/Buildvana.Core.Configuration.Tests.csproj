@@ -13,7 +13,7 @@
 
   <!-- The files under test: tests read the repository's own configuration files, and the generated example. -->
   <ItemGroup>
-    <AssemblyMetadata Include="RepositoryRoot" Value="$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..\..'))" />
+    <AssemblyMetadata Include="HomeDirectory" Value="$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..\..'))" />
   </ItemGroup>
 
   <ItemGroup>

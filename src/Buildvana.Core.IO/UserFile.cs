@@ -11,13 +11,18 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Core.IO;
 
 /// <summary>
-/// <para>Provides file operations on user files: files whose accessibility is owned by the environment
-/// (repository files, configuration files, build outputs) rather than by Buildvana itself.</para>
-/// <para>Each method mirrors the corresponding <see cref="File"/> or <see cref="StreamReader"/> API,
-/// translating environment-driven failures (<see cref="IOException"/>, <see cref="UnauthorizedAccessException"/>,
-/// <see cref="SecurityException"/>) into <see cref="BuildFailedException"/> with a message naming the operation
-/// and the path, so that hosts present a clean error line instead of an unhandled-exception stack trace.</para>
+/// Provides file operations that throw a <see cref="BuildFailedException"/> when the file system fails them.
 /// </summary>
+/// <remarks>
+/// <para>Use this class for a file that Buildvana does not control, such as a file of the repository or a build
+/// output.</para>
+/// <para>Each method works as its counterpart in <see cref="File"/> or <see cref="StreamReader"/>. When the file
+/// system fails the operation, the method throws a <see cref="BuildFailedException"/>, with a message that names
+/// the operation and the path. Such a failure is an <see cref="IOException"/>, an
+/// <see cref="UnauthorizedAccessException"/>, or a <see cref="SecurityException"/>, for example.</para>
+/// <para>A method still throws an <see cref="ArgumentNullException"/> for a <see langword="null"/> argument that
+/// it does not accept. An empty path throws an <see cref="ArgumentException"/>.</para>
+/// </remarks>
 public static partial class UserFile
 {
     private static T Read<T>(string path, Func<T> read)

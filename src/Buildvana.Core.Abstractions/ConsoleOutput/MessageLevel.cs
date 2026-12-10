@@ -28,9 +28,9 @@ public enum MessageLevel
     /// Shown at <see cref="Verbosity.Minimal"/> and above.
     /// </summary>
     /// <remarks>
-    /// <para>Use this level for what the reader would want to know afterwards — the version spec changed, N files
-    /// were rewritten, a step was skipped and why — and <see cref="Info"/> for narration of what the tool is doing
-    /// right now. The two are not a loudness ranking: this is a quieter <see cref="Warning"/>, not a louder
+    /// <para>Use this level for what the reader would want to know afterwards, such as a changed version spec, the
+    /// number of rewritten files, or a skipped step and its reason. Use <see cref="Info"/> for narration of the work
+    /// in progress. The two are not a loudness ranking: this is a quieter <see cref="Warning"/>, not a louder
     /// <see cref="Info"/>, and it should feel like it costs something. A message at this level survives the default
     /// verbosity, so promoting narration to it makes the default as noisy as <see cref="Verbosity.Normal"/> and
     /// leaves the ladder with no rung meaning what this one means.</para>
@@ -38,7 +38,7 @@ public enum MessageLevel
     Notice,
 
     /// <summary>
-    /// Narration of what the tool is doing right now. Shown at <see cref="Verbosity.Normal"/> and above.
+    /// Narration of the work in progress. Shown at <see cref="Verbosity.Normal"/> and above.
     /// </summary>
     /// <remarks>
     /// <para>See <see cref="Notice"/> for the criterion that separates the two levels.</para>

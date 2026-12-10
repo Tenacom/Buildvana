@@ -15,8 +15,8 @@ partial class UserFile
     /// <returns>A read-only <see cref="FileStream"/> on the specified file.</returns>
     /// <exception cref="BuildFailedException">The file could not be opened.</exception>
     /// <remarks>
-    /// <para>Only the opening of the file is guarded: failures raised by subsequent operations
-    /// on the returned stream surface as their original exceptions.</para>
+    /// <para>Only the opening of the file throws a <see cref="BuildFailedException"/>. A read from the returned
+    /// stream throws the exceptions of <see cref="FileStream"/>, such as an <see cref="IOException"/>.</para>
     /// </remarks>
     public static FileStream OpenRead(string path)
         => Read(path, () => File.OpenRead(path));
@@ -28,8 +28,8 @@ partial class UserFile
     /// <returns>A <see cref="StreamReader"/> on the specified file.</returns>
     /// <exception cref="BuildFailedException">The file could not be opened.</exception>
     /// <remarks>
-    /// <para>Only the opening of the file is guarded: failures raised by subsequent operations
-    /// on the returned reader surface as their original exceptions.</para>
+    /// <para>Only the opening of the file throws a <see cref="BuildFailedException"/>. A read from the returned
+    /// reader throws the exceptions of <see cref="StreamReader"/>, such as an <see cref="IOException"/>.</para>
     /// </remarks>
     public static StreamReader OpenText(string path)
         => Read(path, () => new StreamReader(path));
@@ -39,13 +39,13 @@ partial class UserFile
     /// </summary>
     /// <param name="path">The file to open for reading.</param>
     /// <param name="encoding">The encoding applied to the contents of the file.</param>
-    /// <param name="detectEncodingFromByteOrderMarks">Whether to look for a byte order mark at the beginning
-    /// of the file and let it override <paramref name="encoding"/>.</param>
+    /// <param name="detectEncodingFromByteOrderMarks"><see langword="true"/> to let a byte order mark at the
+    /// beginning of the file override <paramref name="encoding"/>; otherwise, <see langword="false"/>.</param>
     /// <returns>A <see cref="StreamReader"/> on the specified file.</returns>
     /// <exception cref="BuildFailedException">The file could not be opened.</exception>
     /// <remarks>
-    /// <para>Only the opening of the file is guarded: failures raised by subsequent operations
-    /// on the returned reader surface as their original exceptions.</para>
+    /// <para>Only the opening of the file throws a <see cref="BuildFailedException"/>. A read from the returned
+    /// reader throws the exceptions of <see cref="StreamReader"/>, such as an <see cref="IOException"/>.</para>
     /// </remarks>
     public static StreamReader OpenText(string path, Encoding encoding, bool detectEncodingFromByteOrderMarks = true)
         => Read(path, () => new StreamReader(path, encoding, detectEncodingFromByteOrderMarks));

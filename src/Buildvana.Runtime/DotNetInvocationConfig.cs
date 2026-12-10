@@ -8,13 +8,13 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// The resolved extra arguments and environment variables for one kind of <c>dotnet</c> invocation.
+/// The resolved arguments and environment variables for one kind of <c>dotnet</c> invocation.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record DotNetInvocationConfig
 {
     /// <summary>
-    /// Gets extra arguments passed to <c>dotnet</c>.
+    /// Gets the arguments passed to <c>dotnet</c>.
     /// </summary>
     public IReadOnlyList<string> Args { get; init; } = [];
 

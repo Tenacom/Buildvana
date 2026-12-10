@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 using Buildvana.Core.Configuration;
 using Buildvana.Core.Testing;
 
-// The repository's own configuration files, checked against the model in this branch. The repository root
+// The repository's own configuration files, checked against the model in this branch. The home directory
 // reaches the test through an assembly metadata item the test project supplies, as Buildvana.Sdk.Tests does
 // for the real Sdk.props.
 internal sealed class RepositoryConfigFilesTests
@@ -17,7 +17,7 @@ internal sealed class RepositoryConfigFilesTests
     private const string ToolManifestFileName = "dotnet-tools.json";
     private const string ToolPackageId = "bv";
 
-    // The one member the two configuration files are meant to disagree on: the current file pins a released
+    // The one member the two configuration files are meant to disagree on: the current file names a released
     // version, the next one points at main.
     private const string SchemaMemberName = "$schema";
 
@@ -28,7 +28,7 @@ internal sealed class RepositoryConfigFilesTests
         AllowTrailingCommas = true,
     };
 
-    private static readonly string RepositoryRoot = typeof(RepositoryConfigFilesTests).Assembly.GetMetadata("RepositoryRoot");
+    private static readonly string HomeDirectory = typeof(RepositoryConfigFilesTests).Assembly.GetMetadata("HomeDirectory");
 
     // The schema built from the model in this branch, which is what LoadFile validates against too. No
     // committed schema file is read here: a rebase moves the model, and every check below moves with it.
@@ -60,7 +60,7 @@ internal sealed class RepositoryConfigFilesTests
 
     // The line the guard above excludes, and the line the whole split rests on. The next file states settings
     // no released bv accepts, so the schema it names is the one in main. The current file is read by the
-    // local bv, so the schema it names is the one that version shipped. Pin either at the other's value and
+    // local bv, so the schema it names is the one that version shipped. Set either to the other's value and
     // every other test here still passes, while an editor validates the file against the wrong model.
     [Test]
     public async Task ConfigurationFiles_NameTheSchemaTheyAreReadBy()
@@ -107,7 +107,7 @@ internal sealed class RepositoryConfigFilesTests
         await Assert.That(string.Join("; ", problems)).IsEqualTo(string.Empty);
     }
 
-    private static string PathOf(string fileName) => Path.Combine(RepositoryRoot, fileName);
+    private static string PathOf(string fileName) => Path.Combine(HomeDirectory, fileName);
 
     private static async Task<List<string>> LinesOfAsync(string fileName)
     {

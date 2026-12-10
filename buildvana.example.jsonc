@@ -61,55 +61,55 @@
 
     // Invocation configuration common to all `dotnet` commands.
     "all": {
-      // Extra arguments forwarded to `dotnet`. Not every command takes the same ones.
+      // Arguments for `dotnet`. Not every command takes the same ones.
       "args": ["--nologo"],
 
-      // Environment variables forwarded to `dotnet`, keyed by variable name.
+      // Environment variables set for `dotnet`, keyed by variable name.
       "env": {"NUGET_XMLDOC_MODE": "skip"},
     },
 
     // Invocation configuration for the `dotnet restore` command.
     "restore": {
-      // Extra arguments forwarded to `dotnet`. Not every command takes the same ones.
+      // Arguments for `dotnet`. Not every command takes the same ones.
       "args": ["--nologo"],
 
-      // Environment variables forwarded to `dotnet`, keyed by variable name.
+      // Environment variables set for `dotnet`, keyed by variable name.
       "env": {"NUGET_XMLDOC_MODE": "skip"},
     },
 
     // Invocation configuration for the `dotnet build` command.
     "build": {
-      // Extra arguments forwarded to `dotnet`. Not every command takes the same ones.
+      // Arguments for `dotnet`. Not every command takes the same ones.
       "args": ["--nologo"],
 
-      // Environment variables forwarded to `dotnet`, keyed by variable name.
+      // Environment variables set for `dotnet`, keyed by variable name.
       "env": {"NUGET_XMLDOC_MODE": "skip"},
     },
 
     // Invocation configuration for the `dotnet test` command.
     "test": {
-      // Extra arguments forwarded to `dotnet`. Not every command takes the same ones.
+      // Arguments for `dotnet`. Not every command takes the same ones.
       "args": ["--nologo"],
 
-      // Environment variables forwarded to `dotnet`, keyed by variable name.
+      // Environment variables set for `dotnet`, keyed by variable name.
       "env": {"NUGET_XMLDOC_MODE": "skip"},
     },
 
     // Invocation configuration for the `dotnet pack` command.
     "pack": {
-      // Extra arguments forwarded to `dotnet`. Not every command takes the same ones.
+      // Arguments for `dotnet`. Not every command takes the same ones.
       "args": ["--nologo"],
 
-      // Environment variables forwarded to `dotnet`, keyed by variable name.
+      // Environment variables set for `dotnet`, keyed by variable name.
       "env": {"NUGET_XMLDOC_MODE": "skip"},
     },
 
     // Invocation configuration for the `dotnet nuget push` command.
     "nugetPush": {
-      // Extra arguments forwarded to `dotnet`. Not every command takes the same ones.
+      // Arguments for `dotnet`. Not every command takes the same ones.
       "args": ["--nologo"],
 
-      // Environment variables forwarded to `dotnet`, keyed by variable name.
+      // Environment variables set for `dotnet`, keyed by variable name.
       "env": {"NUGET_XMLDOC_MODE": "skip"},
     },
   },

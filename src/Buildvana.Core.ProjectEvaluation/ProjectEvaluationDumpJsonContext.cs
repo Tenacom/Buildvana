@@ -13,8 +13,10 @@ namespace Buildvana.Core.ProjectEvaluation;
 /// <remarks>
 /// <para>Both ends of the exchange use this context, so a dump is written and read by one description of its
 /// shape. Absent values are omitted rather than written as <see langword="null"/>.</para>
-/// <para>Reading is strict about unknown members: a dump is written by the very SDK the tool checked before
-/// running, so a member the tool does not know means the two disagree about the contract.</para>
+/// <para>Reading is strict about unknown members. <c>bv</c> runs the SDK version check before it reads a dump.
+/// The global option <c>--skip-sdk-check</c> skips the check. After the check, the dump comes from Buildvana SDK
+/// at the version of <c>bv</c>. A member unknown to <c>bv</c> means that the two disagree about the shape of a
+/// dump.</para>
 /// </remarks>
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,

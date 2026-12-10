@@ -4,8 +4,7 @@
 namespace Buildvana.Core.HomeDirectory;
 
 /// <summary>
-/// Provides the absolute path of the directory considered "home" by the current build —
-/// the discovered repository root for tools, or a value supplied by an MSBuild task.
+/// Provides the absolute path of the home directory, either discovered or received from an MSBuild task.
 /// </summary>
 /// <remarks>
 /// <para>Implementations are required to defer any work that may fail (such as filesystem discovery)

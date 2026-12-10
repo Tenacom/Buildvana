@@ -9,23 +9,23 @@ using JetBrains.Annotations;
 namespace Buildvana.Core.Configuration;
 
 /// <summary>
-/// Models the extra arguments and environment variables for one kind of <c>dotnet</c> invocation,
+/// Models the arguments and environment variables for one kind of <c>dotnet</c> invocation,
 /// as stated in a Buildvana configuration file.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record DotNetInvocationJsonConfig
 {
     /// <summary>
-    /// Gets extra arguments forwarded to <c>dotnet</c>.
+    /// Gets the arguments for <c>dotnet</c>.
     /// </summary>
     [JsonSchemaExample("""["--nologo"]""")]
-    [Description("Extra arguments forwarded to `dotnet`. Not every command takes the same ones.")]
+    [Description("Arguments for `dotnet`. Not every command takes the same ones.")]
     public IReadOnlyList<string>? Args { get; init; }
 
     /// <summary>
-    /// Gets environment variables forwarded to <c>dotnet</c>, keyed by variable name.
+    /// Gets the environment variables set for <c>dotnet</c>, keyed by variable name.
     /// </summary>
     [JsonSchemaExample("""{"NUGET_XMLDOC_MODE": "skip"}""")]
-    [Description("Environment variables forwarded to `dotnet`, keyed by variable name.")]
+    [Description("Environment variables set for `dotnet`, keyed by variable name.")]
     public IReadOnlyDictionary<string, string?>? Env { get; init; }
 }
