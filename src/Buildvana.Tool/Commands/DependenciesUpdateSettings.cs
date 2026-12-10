@@ -10,7 +10,7 @@ using Buildvana.Tool.Services.Dependencies;
 using CommunityToolkit.Diagnostics;
 using NuGet.Versioning;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
 /// <summary>
 /// Options for the <c>dependencies update</c> command, parsed from the command's option tokens by

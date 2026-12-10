@@ -5,10 +5,10 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using Buildvana.Tool.CommandLine;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
 /// <summary>
-/// The bv-global options, parsed from the command line by <see cref="CliArgSplitter"/> before the subcommand is
+/// The bv-global options, parsed from the command line by <see cref="CliArgSplitter"/> before the command is
 /// dispatched. Carries both the parsed values (consumed by services such as <c>GitService</c> and
 /// <c>DotNetService</c>) and the <see cref="BvOptionAttribute"/>/<see cref="DescriptionAttribute"/> help metadata
 /// reflected by the help renderer.

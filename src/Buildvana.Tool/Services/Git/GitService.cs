@@ -174,7 +174,7 @@ internal sealed class GitService : IGitService, IDisposable
         }).ToArray();
 
         _reporter.Detail(string.Create(CultureInfo.InvariantCulture, $"Staging {pathsInRepo.Length} file(s)..."));
-        Commands.Stage(
+        LibGit2Sharp.Commands.Stage(
             _repository,
             pathsInRepo,
             new StageOptions {
@@ -291,7 +291,7 @@ internal sealed class GitService : IGitService, IDisposable
         var options = new FetchOptions { CredentialsProvider = CreateCredentialsProvider() };
         try
         {
-            Commands.Fetch(_repository, gitRemote.Name, ["refs/tags/*:refs/tags/*"], options, logMessage: null);
+            LibGit2Sharp.Commands.Fetch(_repository, gitRemote.Name, ["refs/tags/*:refs/tags/*"], options, logMessage: null);
         }
         catch (LibGit2SharpException ex)
         {

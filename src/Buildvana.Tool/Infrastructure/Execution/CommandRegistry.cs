@@ -59,26 +59,26 @@ internal static class CommandRegistry
     }
 
     /// <summary>
-    /// Resolves a subcommand and its positional parameters against the command tree, walking down the tree as
+    /// Resolves a command and its positional parameters against the command tree, walking down the tree as
     /// long as positionals match child nodes.
     /// </summary>
-    /// <param name="subcommand">The subcommand: the first non-option token on the command line.</param>
-    /// <param name="positionals">The positional tokens following the subcommand.</param>
+    /// <param name="command">The command: the first non-option token on the command line.</param>
+    /// <param name="positionals">The positional tokens following the command.</param>
     /// <returns>The deepest matched node, and the positionals left over after the walk.</returns>
     /// <exception cref="BuildFailedException">
-    /// <paramref name="subcommand"/> matches no top-level node, or a leftover positional follows a node that
+    /// <paramref name="command"/> matches no top-level node, or a leftover positional follows a node that
     /// has subcommands but none matching it.
     /// </exception>
     public static (CommandNode Node, IReadOnlyList<string> RemainingPositionals) Resolve(
-        string subcommand,
+        string command,
         IReadOnlyList<string> positionals)
     {
-        Guard.IsNotNullOrEmpty(subcommand);
+        Guard.IsNotNullOrEmpty(command);
         Guard.IsNotNull(positionals);
-        var node = FindTopLevel(subcommand)
+        var node = FindTopLevel(command)
             ?? throw new BuildFailedException(
                 ExitCodes.Usage,
-                $"Unknown command '{subcommand}'. Run 'bv --help' for the list of commands.");
+                $"Unknown command '{command}'. Run 'bv --help' for the list of commands.");
 
         var index = 0;
         while (index < positionals.Count)

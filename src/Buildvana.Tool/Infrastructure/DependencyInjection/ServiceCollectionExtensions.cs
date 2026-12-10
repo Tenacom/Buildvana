@@ -11,6 +11,7 @@ using Buildvana.Core.Versioning;
 using Buildvana.Runtime;
 using Buildvana.Tool.Build;
 using Buildvana.Tool.CommandLine;
+using Buildvana.Tool.Commands;
 using Buildvana.Tool.Infrastructure.Execution;
 using Buildvana.Tool.Services;
 using Buildvana.Tool.Services.DeclaredApiFiles;
@@ -22,7 +23,6 @@ using Buildvana.Tool.Services.Platforms;
 using Buildvana.Tool.Services.SelfUpdate;
 using Buildvana.Tool.Services.Solution;
 using Buildvana.Tool.Services.Versioning;
-using Buildvana.Tool.Subcommands;
 using Buildvana.Tool.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 

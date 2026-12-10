@@ -8,7 +8,7 @@ using Buildvana.Tool.Infrastructure.Execution;
 using Buildvana.Tool.Services.SelfUpdate;
 using Spectre.Console;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
 [ImplementsCommand("self-update", settingsType: typeof(SelfUpdateSettings))]
 [Description("Update the repository's Buildvana versions (tool manifest, global.json, MSBuild files, file-based apps, "

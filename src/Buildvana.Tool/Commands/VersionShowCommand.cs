@@ -9,7 +9,7 @@ using Buildvana.Tool.Services.Git;
 using Buildvana.Tool.Services.Versioning;
 using Spectre.Console;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
 [ImplementsCommand("version show | version")]
 [Description("Show current and published version information.")]

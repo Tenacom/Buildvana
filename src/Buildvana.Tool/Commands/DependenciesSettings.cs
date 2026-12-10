@@ -7,7 +7,7 @@ using Buildvana.Tool.CommandLine;
 using Buildvana.Tool.Services.Dependencies;
 using CommunityToolkit.Diagnostics;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
 /// <summary>
 /// Options for the <c>dependencies</c> command, parsed from the command's option tokens by

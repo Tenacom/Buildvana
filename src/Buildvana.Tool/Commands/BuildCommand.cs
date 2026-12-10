@@ -7,15 +7,15 @@ using System.Threading.Tasks;
 using Buildvana.Tool.Build;
 using Buildvana.Tool.Infrastructure.Execution;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
-[ImplementsCommand("restore", consumesAllArguments: true, usesSdk: true)]
-[Description("Clean and restore dependencies.")]
-internal sealed class RestoreCommand(BuildPipeline pipeline) : IBvCommand
+[ImplementsCommand("build", consumesAllArguments: true, usesSdk: true)]
+[Description("Clean, restore, and build all projects.")]
+internal sealed class BuildCommand(BuildPipeline pipeline) : IBvCommand
 {
     public async Task<int> ExecuteAsync(CancellationToken cancellationToken)
     {
-        await pipeline.RunThroughAsync(BuildStep.Restore, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await pipeline.RunThroughAsync(BuildStep.Build, cancellationToken: cancellationToken).ConfigureAwait(false);
         return 0;
     }
 }

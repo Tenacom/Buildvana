@@ -29,7 +29,7 @@ using Buildvana.Tool.Services.Versioning;
 using Buildvana.Tool.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
 [ImplementsCommand("release", settingsType: typeof(ReleaseSettings), usesSdk: true)]
 [Description("Publish a new public release.")]

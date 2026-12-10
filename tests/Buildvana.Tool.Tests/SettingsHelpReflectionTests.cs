@@ -3,7 +3,7 @@
 
 using System.Reflection;
 using Buildvana.Tool.CommandLine;
-using Buildvana.Tool.Subcommands;
+using Buildvana.Tool.Commands;
 
 internal sealed class SettingsHelpReflectionTests
 {

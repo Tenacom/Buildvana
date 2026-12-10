@@ -9,7 +9,7 @@ using Buildvana.Core.Versioning;
 using Buildvana.Tool.CommandLine;
 using CommunityToolkit.Diagnostics;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
 /// <summary>
 /// Options for the <c>version advance</c> command, parsed from the command's positional and option tokens by

@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Buildvana.Tool.Build;
 using Buildvana.Tool.Infrastructure.Execution;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
 [ImplementsCommand("test", consumesAllArguments: true, usesSdk: true)]
 [Description("Clean, restore, build all projects, and run tests.")]

@@ -2,7 +2,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using Buildvana.Core;
-using Buildvana.Tool.Subcommands;
+using Buildvana.Tool.Commands;
 using NuGet.Versioning;
 
 internal sealed class SelfUpdateSettingsTests

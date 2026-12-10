@@ -7,15 +7,15 @@ using System.Threading.Tasks;
 using Buildvana.Tool.Build;
 using Buildvana.Tool.Infrastructure.Execution;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
-[ImplementsCommand("clean")]
-[Description("Remove all build artifacts, intermediate output, and temporary files. Like 'dotnet clean', but more aggressive.")]
-internal sealed class CleanCommand(BuildPipeline pipeline) : IBvCommand
+[ImplementsCommand("pack", consumesAllArguments: true, usesSdk: true)]
+[Description("Clean, restore, build all projects, run tests, and prepare build artifacts.")]
+internal sealed class PackCommand(BuildPipeline pipeline) : IBvCommand
 {
     public async Task<int> ExecuteAsync(CancellationToken cancellationToken)
     {
-        await pipeline.RunThroughAsync(BuildStep.Clean, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await pipeline.RunThroughAsync(BuildStep.Pack, cancellationToken: cancellationToken).ConfigureAwait(false);
         return 0;
     }
 }

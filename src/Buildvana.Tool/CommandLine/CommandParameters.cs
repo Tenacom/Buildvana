@@ -13,7 +13,7 @@ namespace Buildvana.Tool.CommandLine;
 /// </summary>
 /// <param name="Options">The non-global, non-positional tokens before <c>--</c>, for the command to parse.
 /// Empty when none were given.</param>
-/// <param name="Positionals">The positional tokens for the command to bind: those left over after subcommand
+/// <param name="Positionals">The positional tokens for the command to bind: those left over after command
 /// resolution, plus every operand written after an option. Empty when none were given.</param>
 /// <param name="Forwarded">The tokens after the first <c>--</c>, as typed; the overrides parser consumes the
 /// ones bv owns and forwards the rest to the invoked external command. Empty when none.</param>

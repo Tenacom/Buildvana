@@ -7,10 +7,10 @@ using Buildvana.Tool.CommandLine;
 internal sealed class CliArgSplitterTests
 {
     [Test]
-    public async Task Split_RecognizesBareSubcommand()
+    public async Task Split_RecognizesBareCommand()
     {
         var result = CliArgSplitter.Split(["build"]);
-        await Assert.That(result.Subcommand).IsEqualTo("build");
+        await Assert.That(result.Command).IsEqualTo("build");
         await Assert.That(result.HelpRequested).IsFalse();
         await Assert.That(result.Positionals.Count).IsEqualTo(0);
         await Assert.That(result.OptionTokens.Count).IsEqualTo(0);
@@ -21,53 +21,53 @@ internal sealed class CliArgSplitterTests
     public async Task Split_ForwardsTokensAfterSeparatorVerbatim()
     {
         var result = CliArgSplitter.Split(["build", "--", "-p:Foo=Bar", "-m:8"]);
-        await Assert.That(result.Subcommand).IsEqualTo("build");
+        await Assert.That(result.Command).IsEqualTo("build");
         await Assert.That(result.OptionTokens.Count).IsEqualTo(0);
         await Assert.That(Join(result.Forwarded)).IsEqualTo("-p:Foo=Bar|-m:8");
     }
 
     [Test]
-    public async Task Split_StripsValueGlobalBeforeSubcommandDetection()
+    public async Task Split_StripsValueGlobalBeforeCommandDetection()
     {
-        // The loophole case: `detailed` is the value of --verbosity, not the subcommand.
+        // The loophole case: `detailed` is the value of --verbosity, not the command.
         var result = CliArgSplitter.Split(["--verbosity", "detailed", "build"]);
         await Assert.That(result.Globals.Verbosity).IsEqualTo("detailed");
-        await Assert.That(result.Subcommand).IsEqualTo("build");
+        await Assert.That(result.Command).IsEqualTo("build");
         await Assert.That(result.Positionals.Count).IsEqualTo(0);
         await Assert.That(result.OptionTokens.Count).IsEqualTo(0);
     }
 
     [Test]
-    public async Task Split_StripsFlagGlobalsOnEitherSideOfSubcommand()
+    public async Task Split_StripsFlagGlobalsOnEitherSideOfCommand()
     {
         var result = CliArgSplitter.Split(["--nologo", "build", "--color"]);
-        await Assert.That(result.Subcommand).IsEqualTo("build");
+        await Assert.That(result.Command).IsEqualTo("build");
         await Assert.That(result.Globals.Nologo).IsTrue();
         await Assert.That(result.Globals.Color).IsTrue();
         await Assert.That(result.OptionTokens.Count).IsEqualTo(0);
     }
 
     [Test]
-    public async Task Split_InlineGlobalDoesNotConsumeSubcommand()
+    public async Task Split_InlineGlobalDoesNotConsumeCommand()
     {
         var result = CliArgSplitter.Split(["--verbosity=detailed", "build"]);
         await Assert.That(result.Globals.Verbosity).IsEqualTo("detailed");
-        await Assert.That(result.Subcommand).IsEqualTo("build");
+        await Assert.That(result.Command).IsEqualTo("build");
     }
 
     [Test]
-    public async Task Split_RecognizesHelpWithoutSubcommand()
+    public async Task Split_RecognizesHelpWithoutCommand()
     {
         var result = CliArgSplitter.Split(["--help"]);
         await Assert.That(result.HelpRequested).IsTrue();
-        await Assert.That(result.Subcommand).IsNull();
+        await Assert.That(result.Command).IsNull();
     }
 
     [Test]
-    public async Task Split_RecognizesShortHelpAfterSubcommand()
+    public async Task Split_RecognizesShortHelpAfterCommand()
     {
         var result = CliArgSplitter.Split(["build", "-h"]);
-        await Assert.That(result.Subcommand).IsEqualTo("build");
+        await Assert.That(result.Command).IsEqualTo("build");
         await Assert.That(result.HelpRequested).IsTrue();
     }
 
@@ -76,7 +76,7 @@ internal sealed class CliArgSplitterTests
     {
         var result = CliArgSplitter.Split(["--version"]);
         await Assert.That(result.Globals.Version).IsTrue();
-        await Assert.That(result.Subcommand).IsNull();
+        await Assert.That(result.Command).IsNull();
     }
 
     [Test]
@@ -84,7 +84,7 @@ internal sealed class CliArgSplitterTests
     {
         var result = CliArgSplitter.Split(["--skip-sdk-check", "build"]);
         await Assert.That(result.Globals.SkipSdkCheck).IsTrue();
-        await Assert.That(result.Subcommand).IsEqualTo("build");
+        await Assert.That(result.Command).IsEqualTo("build");
         await Assert.That(result.OptionTokens.Count).IsEqualTo(0);
     }
 
@@ -93,15 +93,15 @@ internal sealed class CliArgSplitterTests
     {
         var result = CliArgSplitter.Split(["--skip-delegation", "build"]);
         await Assert.That(result.Globals.SkipDelegation).IsTrue();
-        await Assert.That(result.Subcommand).IsEqualTo("build");
+        await Assert.That(result.Command).IsEqualTo("build");
         await Assert.That(result.OptionTokens.Count).IsEqualTo(0);
     }
 
     [Test]
-    public async Task Split_LeavesCommandOptionsAfterSubcommandInOptionTokens()
+    public async Task Split_LeavesCommandOptionsAfterCommandInOptionTokens()
     {
         var result = CliArgSplitter.Split(["release", "-c", "Debug", "--bump", "minor"]);
-        await Assert.That(result.Subcommand).IsEqualTo("release");
+        await Assert.That(result.Command).IsEqualTo("release");
         await Assert.That(result.Positionals.Count).IsEqualTo(0);
         await Assert.That(Join(result.OptionTokens)).IsEqualTo("-c|Debug|--bump|minor");
     }
@@ -110,16 +110,16 @@ internal sealed class CliArgSplitterTests
     public async Task Split_CollectsPositionalsUntilFirstOption()
     {
         var result = CliArgSplitter.Split(["just", "build", "-c", "Debug"]);
-        await Assert.That(result.Subcommand).IsEqualTo("just");
+        await Assert.That(result.Command).IsEqualTo("just");
         await Assert.That(Join(result.Positionals)).IsEqualTo("build");
         await Assert.That(Join(result.OptionTokens)).IsEqualTo("-c|Debug");
     }
 
     [Test]
-    public async Task Split_ReturnsNullSubcommand_WhenOnlyGlobalsGiven()
+    public async Task Split_ReturnsNullCommand_WhenOnlyGlobalsGiven()
     {
         var result = CliArgSplitter.Split(["--nologo"]);
-        await Assert.That(result.Subcommand).IsNull();
+        await Assert.That(result.Command).IsNull();
         await Assert.That(result.Globals.Nologo).IsTrue();
         await Assert.That(result.OptionTokens.Count).IsEqualTo(0);
     }

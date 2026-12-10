@@ -9,7 +9,7 @@ using Buildvana.Core.Versioning;
 using Buildvana.Tool.CommandLine;
 using CommunityToolkit.Diagnostics;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
 /// <summary>
 /// Options for the <c>release</c> command, parsed from the command-line option tokens by <see cref="Parse"/>.

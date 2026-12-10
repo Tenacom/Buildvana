@@ -15,7 +15,7 @@ using Buildvana.Tool.Services.Release;
 using Microsoft.Extensions.DependencyInjection;
 using Spectre.Console;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
 [ImplementsCommand("info")]
 [Description("Show the CI platform, the Git host, and what a release would use.")]

@@ -11,7 +11,7 @@ using Buildvana.Tool.Infrastructure.Execution;
 using Buildvana.Tool.Services.Dependencies;
 using Buildvana.Tool.Services.Hooks;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
 /// <summary>
 /// Moves the repository's dependency pins as far as their policies allow.
