@@ -1,7 +1,7 @@
 <Project>
 
   <!--
-    Writes this project's evaluated package items to the directory named by BV_PinDumpDirectory,
+    Writes this project's evaluated package items to the directory named by BV_PackageItemDumpDirectory,
     one file per evaluation. `bv dependencies` sets the property, runs this target over the solution's
     projects, and reads every file it finds in the directory.
 
@@ -16,58 +16,58 @@
     conditioned on the framework, so the outer build dispatches the target to one inner build per framework
     instead of dumping its own view, which has no framework and therefore no such item.
   -->
-  <Target Name="BV_DumpPackagePins">
+  <Target Name="BV_DumpPackageItems">
 
     <PropertyGroup>
-      <_BV_IsPinDumpOuterBuild>false</_BV_IsPinDumpOuterBuild>
-      <_BV_IsPinDumpOuterBuild Condition="'$(TargetFramework)' == '' And '$(TargetFrameworks)' != ''">true</_BV_IsPinDumpOuterBuild>
+      <_BV_IsPackageItemDumpOuterBuild>false</_BV_IsPackageItemDumpOuterBuild>
+      <_BV_IsPackageItemDumpOuterBuild Condition="'$(TargetFramework)' == '' And '$(TargetFrameworks)' != ''">true</_BV_IsPackageItemDumpOuterBuild>
     </PropertyGroup>
 
-    <ItemGroup Condition="$(_BV_IsPinDumpOuterBuild)">
-      <_BV_PinDumpTargetFramework Include="$(TargetFrameworks)" />
+    <ItemGroup Condition="$(_BV_IsPackageItemDumpOuterBuild)">
+      <_BV_PackageItemDumpTargetFramework Include="$(TargetFrameworks)" />
     </ItemGroup>
 
-    <MSBuild Condition="$(_BV_IsPinDumpOuterBuild)"
+    <MSBuild Condition="$(_BV_IsPackageItemDumpOuterBuild)"
              Projects="$(MSBuildProjectFullPath)"
-             Targets="BV_DumpPackagePins"
-             Properties="TargetFramework=%(_BV_PinDumpTargetFramework.Identity)" />
+             Targets="BV_DumpPackageItems"
+             Properties="TargetFramework=%(_BV_PackageItemDumpTargetFramework.Identity)" />
 
     <!--
       DefiningProjectFullPath is a modifier MSBuild computes, not metadata an item carries, so it is copied
       into metadata of its own: the pin's declaring file is what bv edits, and it must survive the trip to
       the task host as an ordinary value.
     -->
-    <ItemGroup Condition="!$(_BV_IsPinDumpOuterBuild)">
-      <_BV_PinDumpPackageVersion Include="@(PackageVersion)">
+    <ItemGroup Condition="!$(_BV_IsPackageItemDumpOuterBuild)">
+      <_BV_PackageItemDumpPackageVersion Include="@(PackageVersion)">
         <BV_DefiningProjectFullPath>%(DefiningProjectFullPath)</BV_DefiningProjectFullPath>
-      </_BV_PinDumpPackageVersion>
-      <_BV_PinDumpGlobalPackageReference Include="@(GlobalPackageReference)">
+      </_BV_PackageItemDumpPackageVersion>
+      <_BV_PackageItemDumpGlobalPackageReference Include="@(GlobalPackageReference)">
         <BV_DefiningProjectFullPath>%(DefiningProjectFullPath)</BV_DefiningProjectFullPath>
-      </_BV_PinDumpGlobalPackageReference>
-      <_BV_PinDumpPackageReference Include="@(PackageReference)">
+      </_BV_PackageItemDumpGlobalPackageReference>
+      <_BV_PackageItemDumpPackageReference Include="@(PackageReference)">
         <BV_DefiningProjectFullPath>%(DefiningProjectFullPath)</BV_DefiningProjectFullPath>
-      </_BV_PinDumpPackageReference>
+      </_BV_PackageItemDumpPackageReference>
     </ItemGroup>
 
     <!--
       ManagePackageVersionsCentrally is unset in a project that says nothing about central package
       management, and the task takes a boolean, which an empty string is not.
     -->
-    <PropertyGroup Condition="!$(_BV_IsPinDumpOuterBuild)">
-      <_BV_PinDumpManagesVersionsCentrally>false</_BV_PinDumpManagesVersionsCentrally>
-      <_BV_PinDumpManagesVersionsCentrally Condition="'$(ManagePackageVersionsCentrally)' == 'true'">true</_BV_PinDumpManagesVersionsCentrally>
+    <PropertyGroup Condition="!$(_BV_IsPackageItemDumpOuterBuild)">
+      <_BV_PackageItemDumpManagesVersionsCentrally>false</_BV_PackageItemDumpManagesVersionsCentrally>
+      <_BV_PackageItemDumpManagesVersionsCentrally Condition="'$(ManagePackageVersionsCentrally)' == 'true'">true</_BV_PackageItemDumpManagesVersionsCentrally>
     </PropertyGroup>
 
-    <WritePackagePinDump Condition="!$(_BV_IsPinDumpOuterBuild)"
-                         OutputDirectory="$(BV_PinDumpDirectory)"
+    <WritePackageItemDump Condition="!$(_BV_IsPackageItemDumpOuterBuild)"
+                         OutputDirectory="$(BV_PackageItemDumpDirectory)"
                          ProjectFullPath="$(MSBuildProjectFullPath)"
                          TargetFramework="$(TargetFramework)"
-                         ManagePackageVersionsCentrally="$(_BV_PinDumpManagesVersionsCentrally)"
+                         ManagePackageVersionsCentrally="$(_BV_PackageItemDumpManagesVersionsCentrally)"
                          ProjectAssetsFile="$(ProjectAssetsFile)"
                          NuGetAuditLevel="$(NuGetAuditLevel)"
-                         PackageVersions="@(_BV_PinDumpPackageVersion)"
-                         GlobalPackageReferences="@(_BV_PinDumpGlobalPackageReference)"
-                         PackageReferences="@(_BV_PinDumpPackageReference)" />
+                         PackageVersions="@(_BV_PackageItemDumpPackageVersion)"
+                         GlobalPackageReferences="@(_BV_PackageItemDumpGlobalPackageReference)"
+                         PackageReferences="@(_BV_PackageItemDumpPackageReference)" />
 
   </Target>
 

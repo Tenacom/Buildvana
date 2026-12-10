@@ -35,12 +35,12 @@ internal sealed class PackageDeclarationReader(IHomeDirectoryProvider home, IRep
     private readonly VersionDeclarationIndex _declarations = new(home, PackageItemTypes.BuiltIn);
 
     /// <summary>
-    /// Reads the pins of the <c>packages</c> scope out of what the pin dump target wrote.
+    /// Reads the pins of the <c>packages</c> scope out of what the package item dump target wrote.
     /// </summary>
     /// <param name="dumps">The dumps, one per evaluation.</param>
     /// <returns>The pins, ordered by declaring file and then by id.</returns>
     /// <exception cref="BuildFailedException">A declaring file could not be read.</exception>
-    public IReadOnlyList<VersionDeclaration> Read(IReadOnlyList<PackagePinDump> dumps)
+    public IReadOnlyList<VersionDeclaration> Read(IReadOnlyList<PackageItemDump> dumps)
     {
         Guard.IsNotNull(dumps);
 
@@ -75,7 +75,7 @@ internal sealed class PackageDeclarationReader(IHomeDirectoryProvider home, IRep
     private void AddDeclaration(
         Dictionary<(string DeclaringFile, string ItemType, string Id, string VersionText), VersionDeclaration> pins,
         HashSet<string> outsideHome,
-        PackagePinDumpItem item)
+        DumpedPackageItem item)
     {
         if (item.IsImplicitlyDefined || BuildvanaFamily.Contains(item.Id))
         {

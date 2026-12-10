@@ -44,7 +44,7 @@ internal sealed record OverrideProject
     /// Folds the evaluations of the solution's projects into one view per project.
     /// </summary>
     /// <param name="home">The home directory, against which a declaring file is named.</param>
-    /// <param name="evaluations">The evaluations the pin dump answered with.</param>
+    /// <param name="evaluations">The evaluations the package item dump answered with.</param>
     /// <param name="packages">What the run made of the package pins. The evaluations were taken before the
     /// run wrote anything, so a pin it moved is stated there at the version it left behind, and this is what
     /// says where that pin now stands.</param>
@@ -53,7 +53,7 @@ internal sealed record OverrideProject
     /// that states none is left out: the Buildvana SDK never reached it, and neither does the lifecycle.</returns>
     public static IReadOnlyList<OverrideProject> Create(
         IHomeDirectoryProvider home,
-        IReadOnlyList<PackagePinDump> evaluations,
+        IReadOnlyList<PackageItemDump> evaluations,
         IReadOnlyList<VersionResolution> packages,
         IReadOnlyList<VersionDeclaration> removed)
     {
@@ -64,7 +64,7 @@ internal sealed record OverrideProject
         var moved = MovedCentralPins(packages);
         var gone = RemovedCentralDeclarations(removed);
         return [
-            .. PackagePinDumps.WithAssetsFile(evaluations)
+            .. PackageItemDumps.WithAssetsFile(evaluations)
                 .GroupBy(static dump => dump.Evaluation.ProjectFullPath, StringComparer.OrdinalIgnoreCase)
                 .Select(grouped => Fold(home, grouped, moved, gone))
                 .OrderBy(static project => project.ProjectFullPath, StringComparer.Ordinal),
@@ -114,7 +114,7 @@ internal sealed record OverrideProject
     // reports more findings and blocks more promotions, and no automatic step should be the bolder reading.
     private static OverrideProject Fold(
         IHomeDirectoryProvider home,
-        IGrouping<string, (PackagePinDump Evaluation, string AssetsFilePath)> evaluations,
+        IGrouping<string, (PackageItemDump Evaluation, string AssetsFilePath)> evaluations,
         Dictionary<string, Dictionary<DeclarationKey, NuGetVersion>> moved,
         Dictionary<string, HashSet<DeclarationKey>> gone)
     {
@@ -139,7 +139,7 @@ internal sealed record OverrideProject
 
     // NuGet audits from low severity where a project states no level, and it names the levels as its own
     // severity enumeration does. A value that is neither is read as the default, exactly as NuGet reads it.
-    private static PackageVulnerabilitySeverity AuditLevelOf(PackagePinDump evaluation)
+    private static PackageVulnerabilitySeverity AuditLevelOf(PackageItemDump evaluation)
     {
         var stated = evaluation.NuGetAuditLevel?.Trim() ?? string.Empty;
         var isName = stated.Length > 0 && stated.All(char.IsAsciiLetter);
@@ -153,7 +153,7 @@ internal sealed record OverrideProject
     private static void AddCentralVersions(
         IHomeDirectoryProvider home,
         Dictionary<string, NuGetVersion> pins,
-        PackagePinDump evaluation,
+        PackageItemDump evaluation,
         Dictionary<string, Dictionary<DeclarationKey, NuGetVersion>> moved,
         Dictionary<string, HashSet<DeclarationKey>> gone)
     {
@@ -192,7 +192,7 @@ internal sealed record OverrideProject
     private static bool WasRemoved(
         IHomeDirectoryProvider home,
         Dictionary<string, HashSet<DeclarationKey>> gone,
-        PackagePinDumpItem item,
+        DumpedPackageItem item,
         string versionText)
     {
         if (!home.TryGetRelativePath(item.DefiningProjectFullPath, out var declaringFile))
@@ -208,7 +208,7 @@ internal sealed record OverrideProject
     private static NuGetVersion? MovedTo(
         IHomeDirectoryProvider home,
         Dictionary<string, Dictionary<DeclarationKey, NuGetVersion>> moved,
-        PackagePinDumpItem item,
+        DumpedPackageItem item,
         string versionText)
     {
         if (!home.TryGetRelativePath(item.DefiningProjectFullPath, out var declaringFile))

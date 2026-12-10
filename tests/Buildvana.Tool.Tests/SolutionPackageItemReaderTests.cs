@@ -13,9 +13,9 @@ using Buildvana.Tool.Services.Solution;
 
 // The reader spawns MSBuild, so the process runner is a fake here, scripted to write what the SDK's dump
 // target would have written into the directory the command line names.
-internal sealed class SolutionPinReaderTests
+internal sealed class SolutionPackageItemReaderTests
 {
-    private const string DumpDirectoryArgumentPrefix = "-property:BV_PinDumpDirectory=";
+    private const string DumpDirectoryArgumentPrefix = "-property:BV_PackageItemDumpDirectory=";
 
     private const string Solution = """
                                     <Solution>
@@ -66,7 +66,7 @@ internal sealed class SolutionPinReaderTests
     {
         using var home = new TempHome();
         var reporter = new CaptureReporter();
-        var reader = new SolutionPinReader(new SolutionTargetRunner(home.Provider, new FakeProcessRunner(), reporter), reporter);
+        var reader = new SolutionPackageItemReader(new SolutionTargetRunner(home.Provider, new FakeProcessRunner(), reporter), reporter);
         var dumps = await reader.ReadAsync(CreateSolution(home)).ConfigureAwait(false);
         await Assert.That(dumps).IsEmpty();
         await Assert.That(reporter.Messages.Any(static message => message.Level == MessageLevel.Warning)).IsTrue();
@@ -112,7 +112,7 @@ internal sealed class SolutionPinReaderTests
         await Assert.That(exception.ExitCode).IsEqualTo(3);
     }
 
-    private static SolutionPinReader CreateReader(TempHome home, IProcessRunner runner)
+    private static SolutionPackageItemReader CreateReader(TempHome home, IProcessRunner runner)
         => new(new SolutionTargetRunner(home.Provider, runner, NullReporter.Instance), NullReporter.Instance);
 
     private static SolutionContext CreateSolution(TempHome home, string content = Solution)
@@ -128,7 +128,7 @@ internal sealed class SolutionPinReaderTests
             var directory = DumpDirectoryOf(args);
             foreach (var targetFramework in targetFrameworks)
             {
-                var dump = new PackagePinDump {
+                var dump = new PackageItemDump {
                     ProjectFullPath = $@"C:\repo\src\{projectName}\{projectName}.csproj",
                     TargetFramework = targetFramework,
                 };
@@ -147,12 +147,12 @@ internal sealed class SolutionPinReaderTests
 
     private static void WriteStaleDump(TempHome home)
     {
-        var dump = new PackagePinDump { ProjectFullPath = @"C:\repo\src\Gone\Gone.csproj" };
-        Write(home.GetFullPath(".buildvana-temp/pin-dump"), "gone.json", Serialize(dump));
+        var dump = new PackageItemDump { ProjectFullPath = @"C:\repo\src\Gone\Gone.csproj" };
+        Write(home.GetFullPath(".buildvana-temp/package-item-dump"), "gone.json", Serialize(dump));
     }
 
-    private static string Serialize(PackagePinDump dump)
-        => JsonSerializer.Serialize(dump, PackagePinDumpJsonContext.Default.PackagePinDump);
+    private static string Serialize(PackageItemDump dump)
+        => JsonSerializer.Serialize(dump, PackageItemDumpJsonContext.Default.PackageItemDump);
 
     private static void Write(string directory, string fileName, string content)
     {

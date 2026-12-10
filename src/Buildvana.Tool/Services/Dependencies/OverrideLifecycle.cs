@@ -50,7 +50,7 @@ internal sealed partial class OverrideLifecycle(
     /// <summary>
     /// Runs the lifecycle over the solution's projects.
     /// </summary>
-    /// <param name="evaluations">The evaluations the pin dump answered with.</param>
+    /// <param name="evaluations">The evaluations the package item dump answered with.</param>
     /// <param name="packages">What the run made of the package pins, so that a pin the run moved is judged at
     /// the version it moved to and not at the one the evaluations, taken before the run wrote, state.</param>
     /// <param name="removed">The pins the run removed, which the evaluations still state. A package whose
@@ -61,7 +61,7 @@ internal sealed partial class OverrideLifecycle(
     /// could not read a package source in full, an audit source could not answer, or the graph never
     /// settled.</exception>
     public async Task RunAsync(
-        IReadOnlyList<PackagePinDump> evaluations,
+        IReadOnlyList<PackageItemDump> evaluations,
         IReadOnlyList<VersionResolution> packages,
         IReadOnlyList<VersionDeclaration> removed,
         CancellationToken cancellationToken = default)

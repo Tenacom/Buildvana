@@ -367,16 +367,16 @@ internal sealed class OverrideLifecycleTests
         return [resolution];
     }
 
-    private static PackagePinDump Evaluation(TempHome home, bool managesCentrally, string? centralPin)
+    private static PackageItemDump Evaluation(TempHome home, bool managesCentrally, string? centralPin)
     {
-        var pin = new PackagePinDumpItem {
+        var pin = new DumpedPackageItem {
             ItemType = "PackageVersion",
             Id = Vulnerable,
             Version = centralPin,
             DefiningProjectFullPath = home.GetFullPath(CentralPinFileName),
         };
 
-        return new PackagePinDump {
+        return new PackageItemDump {
             ProjectFullPath = home.GetFullPath(ProjectPath),
             ProjectAssetsFile = home.GetFullPath(AssetsPath),
             TargetFramework = "net10.0",

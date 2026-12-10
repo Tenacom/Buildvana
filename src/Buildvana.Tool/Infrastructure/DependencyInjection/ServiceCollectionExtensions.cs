@@ -100,7 +100,7 @@ internal static class ServiceCollectionExtensions
                 .AddSingleton<GlobalJsonDeclarationReader>()
                 .AddSingleton<ToolDeclarationReader>()
                 .AddSingleton<DirectiveDeclarationReader>()
-                .AddSingleton<SolutionPinReader>()
+                .AddSingleton<SolutionPackageItemReader>()
                 .AddSingleton<PackageDeclarationReader>()
                 .AddSingleton<AdditionalGroupDeclarationReader>()
                 .AddSingleton<PackageSourceCatalog>()

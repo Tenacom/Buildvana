@@ -5,7 +5,7 @@ using Buildvana.Tool.Services.Solution;
 
 internal sealed class SolutionDriverProjectTests
 {
-    private const string ProjectTargetName = "BV_DumpPackagePins";
+    private const string ProjectTargetName = "BV_DumpPackageItems";
 
     [Test]
     public async Task Create_StatesOneItemPerProject()
@@ -20,7 +20,7 @@ internal sealed class SolutionDriverProjectTests
     {
         var project = SolutionDriverProject.Create([@"C:\repo\src\A\A.csproj"], ProjectTargetName);
         await Assert.That(project).Contains($"""<Target Name="{SolutionDriverProject.TargetName}">""");
-        await Assert.That(project).Contains(""""Targets="BV_DumpPackagePins"""");
+        await Assert.That(project).Contains(""""Targets="BV_DumpPackageItems"""");
     }
 
     // A project the SDK never reaches has no such target, and must not end the run.

@@ -4,7 +4,7 @@
 namespace Buildvana.Core.Dependencies;
 
 /// <summary>
-/// One package item of a <see cref="PackagePinDump"/>: its type, its identity, and the metadata that decides
+/// One package item of a <see cref="PackageItemDump"/>: its type, its identity, and the metadata that decides
 /// whether <c>bv</c> manages it and how far it may move.
 /// </summary>
 /// <remarks>
@@ -14,7 +14,7 @@ namespace Buildvana.Core.Dependencies;
 /// <para>The dump states what the evaluation found, and judges none of it: an item the tool drops on sight,
 /// an implicitly defined one for instance, is dumped like any other.</para>
 /// </remarks>
-public sealed record PackagePinDumpItem
+public sealed record DumpedPackageItem
 {
     /// <summary>
     /// Gets the item type the item was declared as: <c>PackageVersion</c>, <c>GlobalPackageReference</c>, or

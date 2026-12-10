@@ -28,7 +28,7 @@ namespace Buildvana.Sdk.Tasks;
 /// <para>The task judges nothing: it writes the items it is given, metadata and all, and leaves to
 /// <c>bv</c> the decisions about which of them are the repository's to manage.</para>
 /// </remarks>
-public sealed class WritePackagePinDump : BuildvanaSdkTask
+public sealed class WritePackageItemDump : BuildvanaSdkTask
 {
     [Required]
     public string OutputDirectory { get; set; } = string.Empty;
@@ -57,11 +57,11 @@ public sealed class WritePackagePinDump : BuildvanaSdkTask
         ThrowIfMissing(OutputDirectory, nameof(OutputDirectory));
         ThrowIfMissing(ProjectFullPath, nameof(ProjectFullPath));
 
-        var items = new List<PackagePinDumpItem>();
+        var items = new List<DumpedPackageItem>();
         AddItems(items, "PackageVersion", PackageVersions);
         AddItems(items, "GlobalPackageReference", GlobalPackageReferences);
         AddItems(items, "PackageReference", PackageReferences);
-        var dump = new PackagePinDump {
+        var dump = new PackageItemDump {
             ProjectFullPath = ProjectFullPath,
             TargetFramework = NullIfEmpty(TargetFramework),
             ManagePackageVersionsCentrally = ManagePackageVersionsCentrally,
@@ -71,7 +71,7 @@ public sealed class WritePackagePinDump : BuildvanaSdkTask
         };
 
         var path = Path.Combine(OutputDirectory, GetFileName(ProjectFullPath, TargetFramework));
-        Write(path, JsonSerializer.Serialize(dump, PackagePinDumpJsonContext.Default.PackagePinDump));
+        Write(path, JsonSerializer.Serialize(dump, PackageItemDumpJsonContext.Default.PackageItemDump));
         Reporter.Detail($"Package pins of {ProjectFullPath} written to {path}.");
         return Undefined.Value;
     }
@@ -81,11 +81,11 @@ public sealed class WritePackagePinDump : BuildvanaSdkTask
             string.IsNullOrEmpty(value),
             string.Format(CultureInfo.InvariantCulture, Strings.MissingParameterFmt, parameterName));
 
-    private static void AddItems(List<PackagePinDumpItem> items, string itemType, ITaskItem[] taskItems)
+    private static void AddItems(List<DumpedPackageItem> items, string itemType, ITaskItem[] taskItems)
     {
         foreach (var taskItem in taskItems)
         {
-            items.Add(new PackagePinDumpItem {
+            items.Add(new DumpedPackageItem {
                 ItemType = itemType,
                 Id = taskItem.ItemSpec,
                 Version = NullIfEmpty(taskItem.GetMetadata("Version")),

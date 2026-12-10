@@ -28,7 +28,7 @@ internal sealed class DependencyDiscovery(
     GlobalJsonDeclarationReader globalJson,
     ToolDeclarationReader tools,
     DirectiveDeclarationReader directives,
-    SolutionPinReader solutionPins,
+    SolutionPackageItemReader solutionPins,
     PackageDeclarationReader packages,
     AdditionalGroupDeclarationReader groups)
 {
@@ -87,7 +87,7 @@ internal sealed class DependencyDiscovery(
         return groupPins.Where(pin => !known.Contains((pin.DeclaringFile, pin.Id.ToUpperInvariant())));
     }
 
-    private async Task<(IReadOnlyList<VersionDeclaration> Declarations, IReadOnlyList<PackagePinDump> Evaluations)> ReadPackagesAsync(
+    private async Task<(IReadOnlyList<VersionDeclaration> Declarations, IReadOnlyList<PackageItemDump> Evaluations)> ReadPackagesAsync(
         IReadOnlyList<VersionDeclaration> directivePins,
         CancellationToken cancellationToken)
     {

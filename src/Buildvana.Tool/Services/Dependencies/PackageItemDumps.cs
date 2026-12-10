@@ -7,18 +7,18 @@ using Buildvana.Core.Dependencies;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Reads the evaluations a pin dump answered with.
+/// Reads the evaluations a package item dump answered with.
 /// </summary>
-internal static class PackagePinDumps
+internal static class PackageItemDumps
 {
     /// <summary>
     /// Pairs each evaluation that states an assets file with the path of that file.
     /// </summary>
-    /// <param name="evaluations">The evaluations the pin dump answered with.</param>
+    /// <param name="evaluations">The evaluations the package item dump answered with.</param>
     /// <returns>The evaluations that state an assets file, each with its path, in the order given. An
     /// evaluation that states none is left out: Buildvana SDK never reached its project.</returns>
-    public static IEnumerable<(PackagePinDump Evaluation, string AssetsFilePath)> WithAssetsFile(
-        IEnumerable<PackagePinDump> evaluations)
+    public static IEnumerable<(PackageItemDump Evaluation, string AssetsFilePath)> WithAssetsFile(
+        IEnumerable<PackageItemDump> evaluations)
     {
         foreach (var evaluation in evaluations)
         {

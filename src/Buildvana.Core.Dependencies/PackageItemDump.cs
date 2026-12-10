@@ -6,7 +6,7 @@ using System.Collections.Generic;
 namespace Buildvana.Core.Dependencies;
 
 /// <summary>
-/// The package items one evaluation of one project declares: what Buildvana SDK's pin dump target writes,
+/// The package items one evaluation of one project declares: what Buildvana SDK's package item dump target writes,
 /// and what <c>bv</c> reads to see a solution's package pins.
 /// </summary>
 /// <remarks>
@@ -16,7 +16,7 @@ namespace Buildvana.Core.Dependencies;
 /// <para>The dump carries no format version. The SDK that writes it and the <c>bv</c> that reads it are
 /// released in lockstep, and <c>bv</c> refuses to run against a repository pinning another version.</para>
 /// </remarks>
-public sealed record PackagePinDump
+public sealed record PackageItemDump
 {
     /// <summary>Gets the full path of the evaluated project.</summary>
     public required string ProjectFullPath { get; init; }
@@ -55,5 +55,5 @@ public sealed record PackagePinDump
     public string? NuGetAuditLevel { get; init; }
 
     /// <summary>Gets the package items the evaluation declares, in evaluation order.</summary>
-    public IReadOnlyList<PackagePinDumpItem> Items { get; init; } = [];
+    public IReadOnlyList<DumpedPackageItem> Items { get; init; } = [];
 }

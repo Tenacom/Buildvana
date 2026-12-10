@@ -53,14 +53,14 @@ The [`StandardAnalyzers`](05-modules/standard-analyzers.md) and [`XmlDocumentati
 
 `bv dependencies` passes two properties on the command line, and the [`Dependencies` module](05-modules/dependencies.md) reads them.
 
-### `BV_PinDumpDirectory`
+### `BV_PackageItemDumpDirectory`
 
-The directory the `BV_DumpPackagePins` target writes to.
+The directory the `BV_DumpPackageItems` target writes to.
 The target writes the evaluated `PackageVersion`, `GlobalPackageReference`, and `PackageReference` items of the project, one file per project and target framework.
 `bv dependencies` sets the property, runs the target over the projects of the solution, and reads the files back to see the package pins.
 
-No other target depends on `BV_DumpPackagePins`, so a build never runs it.
-The `WritePackagePinDump` task requires the directory, and raises error [BVSDK1050](04-diagnostics.md#buildvana-sdk-tasks-1050-1099) when the property is empty.
+No other target depends on `BV_DumpPackageItems`, so a build never runs it.
+The `WritePackageItemDump` task requires the directory, and raises error [BVSDK1050](04-diagnostics.md#buildvana-sdk-tasks-1050-1099) when the property is empty.
 
 ### `BV_SuppressTransitiveOverrides`
 
