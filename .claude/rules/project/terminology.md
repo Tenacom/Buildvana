@@ -17,7 +17,6 @@ A change of this file starts no sweep. A text written after the change follows i
 | Where `bv` runs, as `CIPlatform` detects it, listed below the table                                | CI platform         | build platform, cloud build, CI provider           |
 | The service that hosts the repository `repository.url` names, such as GitHub                       | Git host            | server, Git server                                 |
 | The remote of the clone whose URL names the repository `repository.url` names                      | release remote      | upstream remote, `origin`                          |
-| The configuration file                                                                             | `buildvana.jsonc`   | the configuration file                             |
 | A `.buildvana/hooks/<context>/<event>.cs` file                                                     | hook                |                                                    |
 | A program the .NET CLI runs from a single `.cs` file, a hook included                              | file-based app      | file-based program, single-file app                |
 | A `bv` verb, such as `build`                                                                       | command             | subcommand                                         |
