@@ -13,7 +13,7 @@
 
   <!--
     Unless explicitly told not to, look for the version file (VERSION) in the home directory.
-    Unlike the version.json of Nerdbank.GitVersioning, the version file lives at the repository root only.
+    Unlike the version.json of Nerdbank.GitVersioning, the version file lives in the home directory only.
   -->
   <PropertyGroup Condition="'$(UseVersioning)' != 'false'">
     <BV_VersionFilePath Condition="Exists('$(HomeDirectory)VERSION')">$(HomeDirectory)VERSION</BV_VersionFilePath>

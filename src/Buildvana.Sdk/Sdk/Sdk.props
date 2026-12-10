@@ -7,7 +7,7 @@
 
   <!--
     Minimum supported version of MSBuild.
-    Used by the SDK to determine whether the MSBuild version in use is supported.
+    Used by Buildvana SDK to determine whether the MSBuild version in use is supported.
     The deps/post-update hook derives it from the Visual Studio version paired with the Roslyn floor,
     so an edit made here alone does not survive the next `dotnet bv deps update` run.
   -->
@@ -15,14 +15,14 @@
     <BV_MinMSBuildVersion>18.9</BV_MinMSBuildVersion>
   </PropertyGroup>
 
-  <!-- Import the project file containing the SDK version. -->
+  <!-- Import the project file containing the version of Buildvana SDK. -->
   <Import Project="$(MSBuildThisFileDirectory)SdkVersion.props" />
 
   <!--
     Rules for HomeDirectory:
       Walking upward from the project's directory (the project's directory included), find the NEAREST directory
       containing any of these home markers, and use it as the home directory:
-        * a Buildvana configuration file (buildvana.jsonc);
+        * buildvana.jsonc;
         * a Git worktree or submodule (a file named .git);
         * a regular Git repository (a file named HEAD in a .git subdirectory).
       "Nearest" means the deepest candidate: since every candidate is the project's directory or an ancestor of it,
@@ -31,8 +31,8 @@
       included — takes part in discovery. That directory holds hooks, which are projects themselves: were a marker
       to be recognized inside it, every hook would discover .buildvana as its own home directory.
 
-      The configuration file is only a marker for the purpose of locating the home directory; the SDK does not parse
-      it here. Whether a configuration file is actually present at the home directory is the loader's concern.
+      buildvana.jsonc is only a marker for the purpose of locating the home directory. Buildvana SDK does not parse
+      it here. Whether the home directory actually holds buildvana.jsonc is the concern of the loader.
 
     The canonical implementation of this algorithm lives in class `Buildvana.Core.HomeDirectory.HomeDirectoryDiscovery`.
     Any change to the discovery rules MUST be applied to both places.

@@ -50,7 +50,7 @@ internal sealed class ComputeVersionTests
     }
 
     [Test]
-    public async Task Execute_WithConfigurationFile_HonorsVersioningSettings()
+    public async Task Execute_WithBuildvanaJsonc_HonorsVersioningSettings()
     {
         const string config = """
             {
@@ -121,10 +121,10 @@ internal sealed class ComputeVersionTests
         await Assert.That(second.Height).IsEqualTo(0);
     }
 
-    // The configuration edit stays uncommitted on purpose: the repository state is unchanged, so only the
-    // configuration file's own contents can be what invalidates the cached version.
+    // The edit of buildvana.jsonc stays uncommitted on purpose: the repository state is unchanged, so only the
+    // contents of buildvana.jsonc can be what invalidates the cached version.
     [Test]
-    public async Task Execute_AfterConfigurationFileChange_RecomputesVersion()
+    public async Task Execute_AfterBuildvanaJsoncChange_RecomputesVersion()
     {
         using var repo = new TempGitRepo();
         repo.WriteFile("VERSION", "1.2-x\n");

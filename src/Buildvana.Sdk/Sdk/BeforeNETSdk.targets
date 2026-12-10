@@ -14,7 +14,7 @@
   <!--
     Determine the kind of project.
     Everything the conditions read is set by now: the .NET CLI sets FileBasedProgram in the project it generates
-    for a file-based app, before the SDK import; Microsoft.NET.Sdk.props defaults OutputType; a test framework
+    for a file-based app, before the import of Microsoft.NET.Sdk; Microsoft.NET.Sdk.props defaults OutputType; a test framework
     sets IsTestingPlatformApplication in its props; and Microsoft.Build.NoTargets sets UsingMicrosoftNoTargetsSdk
     in its Sdk.props.
   -->

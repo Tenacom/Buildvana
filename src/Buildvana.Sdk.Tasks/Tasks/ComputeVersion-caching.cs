@@ -55,7 +55,7 @@ partial class ComputeVersion
     }
 
     // The fingerprint captures everything the computed version depends on: the working-tree VERSION file,
-    // the configuration file, and the repository state (the height walk only sees commits reachable from HEAD).
+    // buildvana.jsonc, and the repository state (the height walk only sees commits reachable from HEAD).
     // A null fingerprint disables caching, letting VersionCalculator surface the proper error.
     private static string? ComputeFingerprint(string homeDirectory)
     {

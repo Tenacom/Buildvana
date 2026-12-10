@@ -6,7 +6,7 @@ using Buildvana.Core.Testing;
 using Microsoft.Build.Definition;
 using Microsoft.Build.Evaluation;
 
-// Evaluates the real Dependencies module props against a temporary repository, to see which transitive
+// Evaluates the real Dependencies module props against a temporary home directory, to see which transitive
 // override files it imports. Evaluation only: importing a file is an evaluation-time decision, and what the
 // imported files declare are items, which a project carries without building anything.
 internal sealed class TransitiveOverridesFixture : IDisposable
