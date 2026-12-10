@@ -24,7 +24,7 @@ Keep `--skip-delegation` in the command. Without it, the `bv` of the working tre
 
 ### The commands
 
-A class under `src/Buildvana.Tool/Subcommands` declares a command with an `ImplementsCommand` attribute. A search of that directory for `[ImplementsCommand(` finds every command.
+A class under `src/Buildvana.Tool/Commands` declares a command with an `ImplementsCommand` attribute. A search of that directory for `[ImplementsCommand(` finds every command.
 
 Each attribute is one row of the "Commands" table. A command group has no attribute, and no row. Each of its subcommands has one.
 

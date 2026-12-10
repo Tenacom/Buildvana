@@ -11,13 +11,13 @@ using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.Json;
 using Buildvana.Core.Process;
 using Buildvana.Tool.CommandLine;
+using Buildvana.Tool.Commands;
 using Buildvana.Tool.Infrastructure;
 using Buildvana.Tool.Infrastructure.Delegation;
 using Buildvana.Tool.Infrastructure.DependencyInjection;
 using Buildvana.Tool.Infrastructure.Execution;
 using Buildvana.Tool.Services;
 using Buildvana.Tool.Services.SelfUpdate;
-using Buildvana.Tool.Subcommands;
 using Buildvana.Tool.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 using Spectre.Console;
@@ -82,13 +82,13 @@ internal static class Program
             }
 
             var help = new BvHelpRenderer(console);
-            if (parsed.Subcommand is null)
+            if (parsed.Command is null)
             {
                 help.WriteRootHelp();
                 return 0;
             }
 
-            var (node, positionals) = CommandRegistry.Resolve(parsed.Subcommand, parsed.Positionals);
+            var (node, positionals) = CommandRegistry.Resolve(parsed.Command, parsed.Positionals);
 
             if (parsed.HelpRequested)
             {
@@ -211,7 +211,7 @@ internal static class Program
             Console.Error);
         var context = new DelegationContext(
             args,
-            parsed.Subcommand,
+            parsed.Command,
             globals.SkipDelegation,
             Environment.GetEnvironmentVariable(DelegationService.DelegatedEnvVar) is not null,
             layout,

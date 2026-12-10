@@ -35,7 +35,7 @@ internal static class CommandArgumentValidator
     /// </summary>
     /// <param name="command">The command being dispatched.</param>
     /// <param name="parsed">The parsed command line.</param>
-    /// <param name="positionals">The positional tokens left over after subcommand resolution.</param>
+    /// <param name="positionals">The positional tokens left over after command resolution.</param>
     /// <returns>The tokens the command receives: its options, its positionals, and the forwarded tokens.</returns>
     /// <exception cref="BuildFailedException">An argument is not valid for the command.</exception>
     public static CommandParameters Validate(
@@ -132,7 +132,7 @@ internal static class CommandArgumentValidator
 
     // A stray is a token no declared option consumed: either an operand written after an option, or an option
     // the command does not declare. Strays are examined in command-line order, and so is the positional the
-    // subcommand walk left, which precedes every stray. A botched command line therefore names its first
+    // command walk left, which precedes every stray. A botched command line therefore names its first
     // offending token, whichever of the two kinds it is: `bv clean junk --bogus` names `junk`, and
     // `bv clean --bogus junk` names `--bogus`.
     private static List<string> BindPositionals(

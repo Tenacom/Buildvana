@@ -4,7 +4,7 @@
 using System;
 using System.Collections.Generic;
 using Buildvana.Core;
-using Buildvana.Tool.Subcommands;
+using Buildvana.Tool.Commands;
 using CommunityToolkit.Diagnostics;
 
 namespace Buildvana.Tool.CommandLine;
@@ -12,7 +12,7 @@ namespace Buildvana.Tool.CommandLine;
 /// <summary>
 /// Splits a raw <c>bv</c> command line into its parts (see <see cref="ParsedCommandLine"/>). The pipeline is:
 /// find the first <c>--</c> (everything after it is forwarded verbatim); strip globals and <c>--help</c>/<c>-h</c>
-/// from the tokens before it; then classify the residue — the first non-option token is the subcommand, the
+/// from the tokens before it; then classify the residue — the first non-option token is the command, the
 /// non-option tokens immediately following it are positionals, and everything else is left for the command to parse.
 /// </summary>
 /// <remarks>
@@ -46,8 +46,8 @@ internal static class CliArgSplitter
         var helpRequested = reader.ReadFlag("--help", "-h");
         var globals = new GlobalSettings(verbosity, color, noColor, nologo, skipSdkCheck, skipDelegation, version);
 
-        var (subcommand, positionals, optionTokens) = Classify(reader.Remaining);
-        return new ParsedCommandLine(globals, helpRequested, subcommand, positionals, optionTokens, forwarded);
+        var (command, positionals, optionTokens) = Classify(reader.Remaining);
+        return new ParsedCommandLine(globals, helpRequested, command, positionals, optionTokens, forwarded);
     }
 
     /// <summary>
@@ -93,37 +93,37 @@ internal static class CliArgSplitter
         return (working, forwarded);
     }
 
-    private static (string? Subcommand, IReadOnlyList<string> Positionals, IReadOnlyList<string> OptionTokens) Classify(IReadOnlyList<string> residue)
+    private static (string? Command, IReadOnlyList<string> Positionals, IReadOnlyList<string> OptionTokens) Classify(IReadOnlyList<string> residue)
     {
-        var subcommandIndex = -1;
+        var commandIndex = -1;
         for (var i = 0; i < residue.Count; i++)
         {
             if (!IsOption(residue[i]))
             {
-                subcommandIndex = i;
+                commandIndex = i;
                 break;
             }
         }
 
-        if (subcommandIndex < 0)
+        if (commandIndex < 0)
         {
             return (null, [], [..residue]);
         }
 
-        var positionalEnd = subcommandIndex + 1;
+        var positionalEnd = commandIndex + 1;
         while (positionalEnd < residue.Count && !IsOption(residue[positionalEnd]))
         {
             positionalEnd++;
         }
 
-        var positionals = new List<string>(positionalEnd - subcommandIndex - 1);
-        for (var i = subcommandIndex + 1; i < positionalEnd; i++)
+        var positionals = new List<string>(positionalEnd - commandIndex - 1);
+        for (var i = commandIndex + 1; i < positionalEnd; i++)
         {
             positionals.Add(residue[i]);
         }
 
         var optionTokens = new List<string>();
-        for (var i = 0; i < subcommandIndex; i++)
+        for (var i = 0; i < commandIndex; i++)
         {
             optionTokens.Add(residue[i]);
         }
@@ -133,6 +133,6 @@ internal static class CliArgSplitter
             optionTokens.Add(residue[i]);
         }
 
-        return (residue[subcommandIndex], positionals, optionTokens);
+        return (residue[commandIndex], positionals, optionTokens);
     }
 }

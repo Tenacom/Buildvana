@@ -9,7 +9,7 @@ using Buildvana.Runtime;
 using Buildvana.Tool.Infrastructure.Execution;
 using Buildvana.Tool.Services.Dependencies;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
 /// <summary>
 /// Shows what the repository pins and the policy governing each pin.

@@ -2,7 +2,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using Buildvana.Tool.CommandLine;
-using Buildvana.Tool.Subcommands;
+using Buildvana.Tool.Commands;
 using TUnit.Assertions.Enums;
 
 internal sealed class GlobalSettingsTests

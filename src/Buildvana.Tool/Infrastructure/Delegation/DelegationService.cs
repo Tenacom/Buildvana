@@ -73,7 +73,7 @@ internal sealed class DelegationService(
     {
         var runInPlace = context.DelegationMarkerPresent
             || context.SkipDelegation
-            || string.Equals(context.Subcommand, SelfUpdateCommandName, StringComparison.OrdinalIgnoreCase);
+            || string.Equals(context.Command, SelfUpdateCommandName, StringComparison.OrdinalIgnoreCase);
         if (runInPlace)
         {
             return null;

@@ -8,7 +8,7 @@ using Buildvana.Tool.CommandLine;
 using CommunityToolkit.Diagnostics;
 using NuGet.Versioning;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
 /// <summary>
 /// Options for the <c>self-update</c> command, parsed from the command's option tokens by <see cref="Parse"/>.

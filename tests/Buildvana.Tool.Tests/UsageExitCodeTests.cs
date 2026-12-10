@@ -3,8 +3,8 @@
 
 using Buildvana.Core;
 using Buildvana.Tool.CommandLine;
+using Buildvana.Tool.Commands;
 using Buildvana.Tool.Infrastructure.Execution;
-using Buildvana.Tool.Subcommands;
 
 // bv refuses an invocation whose shape it cannot accept, and exits with ExitCodes.Usage when it does.
 // Each test here triggers one of the sites that raise that refusal; the messages themselves are pinned by
@@ -62,12 +62,12 @@ internal sealed class UsageExitCodeTests
     private static void ParseCommandLine(string commandLine)
     {
         var parsed = CliArgSplitter.Split(commandLine.Split(' '));
-        if (parsed.Subcommand is null)
+        if (parsed.Command is null)
         {
             return;
         }
 
-        var (node, positionals) = CommandRegistry.Resolve(parsed.Subcommand, parsed.Positionals);
+        var (node, positionals) = CommandRegistry.Resolve(parsed.Command, parsed.Positionals);
         if (node.Command is { } command)
         {
             CommandArgumentValidator.Validate(command, parsed, positionals);

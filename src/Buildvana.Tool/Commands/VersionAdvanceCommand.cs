@@ -11,7 +11,7 @@ using Buildvana.Runtime;
 using Buildvana.Tool.Infrastructure.Execution;
 using Buildvana.Tool.Services.Versioning;
 
-namespace Buildvana.Tool.Subcommands;
+namespace Buildvana.Tool.Commands;
 
 [ImplementsCommand("version advance", settingsType: typeof(VersionAdvanceSettings))]
 [Description("Advance the version spec in the VERSION file, leaving the change uncommitted for review.")]

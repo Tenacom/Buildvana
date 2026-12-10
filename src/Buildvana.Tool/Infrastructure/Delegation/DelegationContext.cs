@@ -13,8 +13,8 @@ namespace Buildvana.Tool.Infrastructure.Delegation;
 /// <param name="RawArgs">The raw command-line arguments, exactly as received by <c>Main</c>. Forwarded verbatim
 /// to the delegated bv, which parses and validates them itself (they may be valid for its version and not for
 /// this one, or vice versa).</param>
-/// <param name="Subcommand">The subcommand token, as split from the command line, or <see langword="null"/> if
-/// there is none. Used only to exempt delegation-exempt subcommands; never validated.</param>
+/// <param name="Command">The command token, as split from the command line, or <see langword="null"/> if
+/// there is none. Used only to exempt delegation-exempt commands; never validated.</param>
 /// <param name="SkipDelegation">Whether <c>--skip-delegation</c> was passed: the user wants this exact binary
 /// to run.</param>
 /// <param name="DelegationMarkerPresent">Whether the <see cref="DelegationService.DelegatedEnvVar"/> environment
@@ -24,7 +24,7 @@ namespace Buildvana.Tool.Infrastructure.Delegation;
 /// working directory.</param>
 internal sealed record DelegationContext(
     IReadOnlyList<string> RawArgs,
-    string? Subcommand,
+    string? Command,
     bool SkipDelegation,
     bool DelegationMarkerPresent,
     InstallLayout InstallLayout,

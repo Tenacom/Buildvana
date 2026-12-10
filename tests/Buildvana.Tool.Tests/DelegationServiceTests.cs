@@ -45,13 +45,13 @@ internal sealed class DelegationServiceTests
     [Test]
     [Arguments("self-update")]
     [Arguments("SELF-UPDATE")]
-    public async Task TryDelegate_WithSelfUpdateSubcommand_RunsInPlace(string subcommand)
+    public async Task TryDelegate_WithSelfUpdateCommand_RunsInPlace(string command)
     {
         using var home = CreateDelegatableHome("2.1.40-preview");
         var runner = new FakeProcessRunner();
         var service = CreateService(runner);
 
-        var result = await service.TryDelegateAsync(Context(home, subcommand: subcommand)).ConfigureAwait(false);
+        var result = await service.TryDelegateAsync(Context(home, command: command)).ConfigureAwait(false);
 
         await Assert.That(result).IsNull();
         await Assert.That(runner.InheritedStdioRuns.Count).IsEqualTo(0);
@@ -392,13 +392,13 @@ internal sealed class DelegationServiceTests
     private static DelegationContext Context(
         TempHome home,
         string[]? rawArgs = null,
-        string? subcommand = "build",
+        string? command = "build",
         bool skipDelegation = false,
         bool markerPresent = false,
         InstallLayout layout = InstallLayout.ToolStore)
         => new(
             rawArgs ?? ["build"],
-            subcommand,
+            command,
             skipDelegation,
             markerPresent,
             layout,

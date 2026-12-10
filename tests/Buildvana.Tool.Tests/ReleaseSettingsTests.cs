@@ -3,7 +3,7 @@
 
 using Buildvana.Core;
 using Buildvana.Core.Versioning;
-using Buildvana.Tool.Subcommands;
+using Buildvana.Tool.Commands;
 
 internal sealed class ReleaseSettingsTests
 {
