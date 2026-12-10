@@ -6,7 +6,7 @@ using Buildvana.Core.Testing;
 using Microsoft.Build.Definition;
 using Microsoft.Build.Evaluation;
 
-// Evaluates the real Sdk.props, BeforeNETSdk.targets, and Sdk.targets against a temporary repository fixture.
+// Evaluates the real Sdk.props, BeforeNETSdk.targets, and Sdk.targets against a temporary home directory.
 // The three files are copied verbatim into a stub SDK layout where the build-time generated files
 // (SdkVersion.props, Import.*.proj, PackageVersions.props) and ImportConfiguration.props (which would import
 // machine- and user-level configuration, breaking hermeticity) are replaced by empty stubs, and the modules
@@ -40,16 +40,16 @@ internal sealed class SdkPropsFixture : IDisposable
     public SdkPropsFixture()
     {
         _root = Path.Combine(Path.GetTempPath(), "bvtest_" + Guid.NewGuid().ToString("N"));
-        RepoDirectory = Path.Combine(_root, "repo");
-        _ = Directory.CreateDirectory(RepoDirectory);
+        HomeDirectory = Path.Combine(_root, "home");
+        _ = Directory.CreateDirectory(HomeDirectory);
         (_sdkPropsPath, _sdkTargetsPath) = BuildSdkLayout(Path.Combine(_root, "sdk"));
     }
 
-    public string RepoDirectory { get; }
+    public string HomeDirectory { get; }
 
     public void WriteFile(string relativePath, string content = "")
     {
-        var path = Path.Combine(RepoDirectory, relativePath);
+        var path = Path.Combine(HomeDirectory, relativePath);
         var directory = Path.GetDirectoryName(path);
         Debug.Assert(directory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
         _ = Directory.CreateDirectory(directory);
@@ -59,14 +59,14 @@ internal sealed class SdkPropsFixture : IDisposable
     // A project with no SDK that imports Sdk.props alone, for the props file on its own.
     public SdkEvaluationResult Evaluate(string relativeProjectDirectory = "src/Test")
     {
-        var projectDirectory = Path.Combine(RepoDirectory, relativeProjectDirectory);
+        var projectDirectory = Path.Combine(HomeDirectory, relativeProjectDirectory);
         _ = Directory.CreateDirectory(projectDirectory);
         var projectPath = Path.Combine(projectDirectory, "Test.proj");
         File.WriteAllText(projectPath, $"""<Project><Import Project="{_sdkPropsPath}" /></Project>""");
         return EvaluateProject(projectPath);
     }
 
-    // A Microsoft.NET.Sdk project under the scaffold of a repository, Directory.Build.props importing Sdk.props
+    // A Microsoft.NET.Sdk project under the scaffold of a home directory, Directory.Build.props importing Sdk.props
     // and Directory.Build.targets importing Sdk.targets, with the given properties and items in its body.
     public SdkEvaluationResult EvaluateNetSdkProject(string properties, string items = "")
     {
@@ -84,7 +84,7 @@ internal sealed class SdkPropsFixture : IDisposable
             </Project>
             """;
         WriteFile("src/Test/Test.csproj", projectText);
-        return EvaluateProject(Path.Combine(RepoDirectory, "src", "Test", "Test.csproj"));
+        return EvaluateProject(Path.Combine(HomeDirectory, "src", "Test", "Test.csproj"));
     }
 
     // A project with no SDK that imports Sdk.props and Sdk.targets itself, with the given properties between them.
@@ -102,7 +102,7 @@ internal sealed class SdkPropsFixture : IDisposable
             </Project>
             """;
         WriteFile("src/Test/Test.proj", projectText);
-        return EvaluateProject(Path.Combine(RepoDirectory, "src", "Test", "Test.proj"));
+        return EvaluateProject(Path.Combine(HomeDirectory, "src", "Test", "Test.proj"));
     }
 
     public void Dispose() => TestDirectory.Delete(_root);

@@ -22,11 +22,10 @@ namespace Buildvana.Sdk.Tasks;
 /// Writes the package items of one evaluation to a JSON file, for <c>bv dependencies</c> to read.
 /// </summary>
 /// <remarks>
-/// <para>One file is written per evaluation, named after the project and the target framework, so that
-/// projects built in parallel never write the same file. <c>bv</c> reads every file of the directory it
-/// named, so the file name is an implementation detail of the pair.</para>
-/// <para>The task judges nothing: it writes the items it is given, metadata and all, and leaves to
-/// <c>bv</c> the decisions about which of them are the repository's to manage.</para>
+/// <para>The task writes one file for each pair of a project and a target framework, in <see cref="OutputDirectory"/>.
+/// Projects built in parallel therefore never write the same file. The name of the file is no contract, because
+/// <c>bv dependencies</c> reads every JSON file of the directory.</para>
+/// <para>The task writes every item it is given, and filters none of them.</para>
 /// </remarks>
 public sealed class WritePackageItemDump : BuildvanaSdkTask
 {
@@ -106,8 +105,8 @@ public sealed class WritePackageItemDump : BuildvanaSdkTask
     // MSBuild has no absent metadatum: one that was never stated reads as an empty string.
     private static string? NullIfEmpty(string value) => value.Length == 0 ? null : value;
 
-    // The project name and the target framework make the file recognizable at a glance; the hash of the two
-    // makes it unique, since a solution may well build two projects of the same name from two directories.
+    // The project name and the target framework make the file recognizable at a glance. The hash of the two
+    // makes it unique, because a solution may build two projects of the same name from two directories.
     private static string GetFileName(string projectFullPath, string targetFramework)
     {
         var key = projectFullPath.ToUpperInvariant() + "|" + targetFramework;
@@ -121,8 +120,8 @@ public sealed class WritePackageItemDump : BuildvanaSdkTask
 
     private static void Write(string path, string content)
     {
-        // I/O failures are wrapped inline, not via UserFile, because SDK diagnostics are a documented
-        // contract (see docs/04-sdk/04-diagnostics.md): every message a task issues must carry a BVSDK code.
+        // An I/O failure is wrapped here, not through UserFile, because every message of a task carries a BVSDK
+        // code. docs/04-sdk/04-diagnostics.md lists the codes.
         try
         {
             var directory = Path.GetDirectoryName(path);

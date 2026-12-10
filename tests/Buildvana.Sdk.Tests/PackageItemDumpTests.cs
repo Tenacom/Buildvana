@@ -70,8 +70,8 @@ internal sealed class PackageItemDumpTests
         await Assert.That(dumps[1].Items.Single().Id).IsEqualTo("Serilog");
     }
 
-    // The fact bv's readers trim for: MSBuild does not trim a metadatum a file states as a child element, so
-    // the evaluated value carries the element's own layout.
+    // MSBuild does not trim a metadatum stated as a child element, so the evaluated value keeps the white space
+    // of the element. The readers of bv trim the value for this reason.
     [Test]
     public async Task Dump_OfAMetadatumStatedAsAChildElement_KeepsItsWhitespace()
     {
@@ -92,8 +92,9 @@ internal sealed class PackageItemDumpTests
         await Assert.That(version?.Trim()).IsEqualTo("4.0.0");
     }
 
-    // The two values the transitive override lifecycle reads the graph and judges its findings by. Both come
-    // from the evaluation, so a project that redirects its intermediate output is followed rather than guessed.
+    // OverrideLifecycle reads the dependency graph from the project assets file, and filters advisories by the
+    // audit level. Both values come from the evaluation, so bv also follows a project that redirects its
+    // intermediate output.
     [Test]
     public async Task Dump_StatesTheAssetsFileAndTheAuditLevelOfTheEvaluation()
     {

@@ -8,11 +8,11 @@ using Buildvana.Core.Testing;
 using Microsoft.Build.Evaluation;
 using Microsoft.Build.Execution;
 
-// Runs the real package item dump target against a temporary project, and reads back what it wrote.
-// The project imports the module file under test and declares the task itself, so the test exercises the
-// target's own logic - which items it dumps, and how it treats a multi-targeting project - without a stub
-// of the whole SDK layout around it. The task is loaded in process: the task host the SDK asks for is
-// MSBuild's business, not this target's.
+// Runs the real package item dump target on a temporary project, and reads back the files it wrote.
+// The project imports the module file under test and declares the task itself. A test then runs the logic of
+// the target alone, without the rest of Buildvana SDK around it.
+// The task is loaded in process. The task host requested by Buildvana SDK is a concern of MSBuild, not of the
+// target.
 internal sealed class PackageItemDumpFixture : IDisposable
 {
     private readonly string _root;
@@ -40,8 +40,8 @@ internal sealed class PackageItemDumpFixture : IDisposable
         return path;
     }
 
-    // Writes a project made of the given body, runs the package item dump target on it, and returns the dumps it
-    // wrote, ordered by target framework so that a multi-targeting project reads back predictably.
+    // Writes a project with the given body, and runs the package item dump target on it. The dumps come back
+    // ordered by target framework, so that the dumps of a multi-targeting project have a known order.
     public IReadOnlyList<PackageItemDump> DumpPackageItems(string projectBody)
     {
         var tasksAssembly = Path.Combine(AppContext.BaseDirectory, "Buildvana.Sdk.Tasks.dll");
