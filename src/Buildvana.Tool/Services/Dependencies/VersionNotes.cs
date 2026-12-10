@@ -8,66 +8,54 @@ using NuGet.Versioning;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Says in words what a reader must know about a pin beyond its version and its policy.
+/// Provides the notes written beside a version declaration in the reports of <c>bv dependencies</c>.
 /// </summary>
-/// <remarks>
-/// <para>Every command says these things the same way. <c>show</c> states them offline and <c>update</c>
-/// states them beside a target, so the words live here rather than in either report.</para>
-/// </remarks>
 internal static class VersionNotes
 {
     /// <summary>
-    /// The note of a pin whose version the sources know and have delisted.
+    /// The note for a pin at a delisted version.
     /// </summary>
     public const string Delisted = "Delisted version.";
 
     /// <summary>
-    /// The note of a pin whose version is a prerelease under a policy that takes only stable versions.
+    /// The note for a prerelease version under a policy that allows stable versions alone.
     /// </summary>
     public const string PrereleaseNotAllowed = "Prerelease version, not allowed by update policy.";
 
     /// <summary>
-    /// The note of the .NET SDK baseline whose <c>allowPrerelease</c> setting disagrees with the policy.
+    /// The note for a .NET SDK baseline whose <c>allowPrerelease</c> setting disagrees with the policy.
     /// </summary>
     public const string AllowPrereleaseMismatch = "allowPrerelease does not match update policy.";
 
     /// <summary>
-    /// Says what a reader must know about a pin of an id-shaped scope.
+    /// Returns the note for a version declaration.
     /// </summary>
-    /// <param name="declaration">The pin.</param>
-    /// <param name="policy">The pin's effective policy.</param>
-    /// <returns>The note, or an empty string when the pin calls for none.</returns>
+    /// <param name="declaration">The version declaration.</param>
+    /// <param name="policy">The effective policy of the version declaration.</param>
+    /// <returns>The note, or an empty string when the version declaration needs none.</returns>
     /// <remarks>
-    /// <para>A pin <c>bv</c> does not manage calls for none: its line states the reason, from
-    /// <see cref="Unmanaged"/>.</para>
+    /// <para>An unmanaged version needs no note. Call <see cref="Unmanaged"/> for its reason.</para>
     /// </remarks>
     public static string For(VersionDeclaration declaration, PackageUpdatePolicy policy)
         => declaration.Management == VersionManagement.Managed ? ForVersion(declaration.Version, policy) : string.Empty;
 
     /// <summary>
-    /// Says what a reader must know about a version a run states for a pin <c>bv</c> manages.
+    /// Returns the note for a version of a pin.
     /// </summary>
     /// <param name="version">The version, or <see langword="null"/> when there is none.</param>
-    /// <param name="policy">The pin's effective policy.</param>
-    /// <returns>The note, or an empty string when the version calls for none.</returns>
-    /// <remarks>
-    /// <para>A run that states a version of its own overrules the policy, and the note is then about the
-    /// version the file ends up holding, rather than the one it held.</para>
-    /// </remarks>
+    /// <param name="policy">The effective policy of the pin.</param>
+    /// <returns>The note, or an empty string when the version needs none.</returns>
     public static string ForVersion(NuGetVersion? version, PackageUpdatePolicy policy)
         => version is { IsPrerelease: true } && !policy.AllowPrerelease ? PrereleaseNotAllowed : string.Empty;
 
     /// <summary>
-    /// Says what a reader must know about the .NET SDK baseline.
+    /// Returns the note for the .NET SDK baseline.
     /// </summary>
-    /// <param name="baseline">The pin.</param>
-    /// <param name="policy">The scope's policy.</param>
-    /// <returns>The note, or an empty string when the pin calls for none.</returns>
+    /// <param name="baseline">The .NET SDK baseline.</param>
+    /// <param name="policy">The policy of the <c>netsdk</c> scope.</param>
+    /// <returns>The note, or an empty string when the .NET SDK baseline needs none.</returns>
     /// <remarks>
-    /// <para>The <c>allowPrerelease</c> setting is derived state: it must say what the policy says, and an
-    /// apply run writes it. A disagreement is worth a word of its own, since nothing else shows it.</para>
-    /// <para>A pin <c>bv</c> does not manage calls for none: its line states the reason, from
-    /// <see cref="Unmanaged"/>.</para>
+    /// <para>An unmanaged version needs no note. Call <see cref="Unmanaged"/> for its reason.</para>
     /// </remarks>
     public static string ForNetSdk(NetSdkBaseline baseline, NetSdkUpdatePolicy policy)
     {
@@ -76,10 +64,11 @@ internal static class VersionNotes
     }
 
     /// <summary>
-    /// Says what a run writes to the <c>allowPrerelease</c> setting of the .NET SDK baseline.
+    /// Returns the note for a change of the <c>allowPrerelease</c> setting of the .NET SDK baseline.
     /// </summary>
-    /// <param name="policy">The scope's policy.</param>
-    /// <param name="applied"><see langword="true"/> to state the write as done; otherwise, <see langword="false"/>.</param>
+    /// <param name="policy">The policy of the <c>netsdk</c> scope.</param>
+    /// <param name="applied"><see langword="true"/> to describe the change as done; otherwise,
+    /// <see langword="false"/>.</param>
     /// <returns>The note.</returns>
     public static string AllowPrereleaseSet(NetSdkUpdatePolicy policy, bool applied)
     {
@@ -90,11 +79,11 @@ internal static class VersionNotes
     }
 
     /// <summary>
-    /// Names the state of a version that <c>bv</c> does not manage.
+    /// Returns the reason for an unmanaged version.
     /// </summary>
-    /// <param name="management">What the pin's version text makes of it.</param>
-    /// <returns>The reason, or an empty string for a pin <c>bv</c> manages.</returns>
-    /// <exception cref="System.ArgumentOutOfRangeException"><paramref name="management"/> is not a valid
+    /// <param name="management">The management of the version declaration.</param>
+    /// <returns>The reason, or an empty string for <see cref="VersionManagement.Managed"/>.</returns>
+    /// <exception cref="System.ArgumentOutOfRangeException"><paramref name="management"/> is not a defined
     /// <see cref="VersionManagement"/> value.</exception>
     public static string Unmanaged(VersionManagement management)
         => management switch {
@@ -106,6 +95,6 @@ internal static class VersionNotes
             VersionManagement.VersionOverride => "VersionOverride",
             VersionManagement.IndirectVersion => "not a literal",
             VersionManagement.UnknownOrigin => "unknown origin",
-            _ => ThrowHelper.ThrowArgumentOutOfRangeException<string>(nameof(management), management, "Unknown pin management."),
+            _ => ThrowHelper.ThrowArgumentOutOfRangeException<string>(nameof(management), management, "Unknown version management."),
         };
 }

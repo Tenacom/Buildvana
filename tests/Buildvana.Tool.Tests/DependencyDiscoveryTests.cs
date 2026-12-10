@@ -11,9 +11,8 @@ using Buildvana.Runtime;
 using Buildvana.Tool.Services.Dependencies;
 using Buildvana.Tool.Services.Solution;
 
-// Discovery is where the readers meet, so these tests build a small repository on disk and let the real
-// readers loose on it. Only MSBuild is faked: the process runner writes the package item dump its target would have
-// written.
+// These tests run the real readers on a small repository on disk.
+// A fake process runner stands in for MSBuild, and writes the package item dumps.
 internal sealed class DependencyDiscoveryTests
 {
     private const string GlobalJson = """

@@ -28,7 +28,7 @@ internal sealed class DirectiveDeclarationReaderTests
         await Assert.That(declarations[0].DeclaringFile).IsEqualTo("tools/report.cs");
     }
 
-    // A .cs file outside the declared scope is a source file, and its leading comments are nobody's pins.
+    // A .cs file that no fileBasedApps pattern matches is a source file, and declares no version.
     [Test]
     public async Task Read_IgnoresAFileOutsideTheScope()
     {
@@ -46,7 +46,7 @@ internal sealed class DirectiveDeclarationReaderTests
         await Assert.That(declarations.Select(static declaration => declaration.Id)).Contains("Serilog");
     }
 
-    // The family moves in lockstep, and bv self-update is the command that moves it.
+    // bv self-update moves the Buildvana packages, all at once.
     [Test]
     public async Task Read_LeavesAFamilyDirectiveOut()
     {
@@ -55,8 +55,7 @@ internal sealed class DirectiveDeclarationReaderTests
         await Assert.That(Read(home)).IsEmpty();
     }
 
-    // A directive whose '@' has nothing after it states a version of no version at all: it is a pin, and an
-    // unmanaged one, so that the report says the file needs a hand rather than passing over it.
+    // A directive with nothing after its '@' declares an unmanaged version, so the report names the file.
     [Test]
     public async Task Read_StatesADirectiveWithAnEmptyVersionAsUnmanaged()
     {
@@ -65,8 +64,8 @@ internal sealed class DirectiveDeclarationReaderTests
         await Assert.That(Read(home).Single().Management).IsEqualTo(VersionManagement.UnreadableVersion);
     }
 
-    // A versionless #:package resolves through central package management, so the id it names is a reference
-    // to the central pin. A versionless #:sdk names no package and is no reference to one.
+    // A #:package directive without a version resolves through central package management.
+    // Its id is therefore a reference to a central version. A #:sdk directive references no package.
     [Test]
     public async Task Read_StatesAVersionlessPackageDirectiveAsAReference()
     {
@@ -76,7 +75,7 @@ internal sealed class DirectiveDeclarationReaderTests
         await Assert.That(read.References).IsEquivalentTo(["Spectre.Console"]);
     }
 
-    // Two apps may reference one package, and what the answer names is the package, not the mentions of it.
+    // Two apps may reference one package, and the reader names the package once.
     [Test]
     public async Task Read_NamesAReferencedPackageOnce()
     {

@@ -14,38 +14,34 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Turns the package items MSBuild evaluated into the pins of the <c>packages</c> scope.
+/// Reads the version declarations of the <c>packages</c> scope from package item dumps.
 /// </summary>
 /// <remarks>
-/// <para>A pin is what one file says about one id: the same item evaluated by ten projects, as a
-/// <c>Directory.Build.props</c> reference is, is one pin, and one file stating one id twice — once per
-/// target framework, at two versions — is two pins, told apart by their version text.</para>
-/// <para>Two kinds of item never become pins. An implicitly defined reference belongs to the SDK that
-/// injected it, not to the repository. A family pin belongs to <c>bv self-update</c>.</para>
-/// <para>A pin is managed only when its own declaring file states its version as a literal. The evaluated
-/// version of <c>Version="$(SerilogVersion)"</c> is exact, and rewriting the file would replace an
-/// indirection its author wanted with a literal.</para>
-/// <para>In the declaring file, <c>bv</c> may also find no text that sets the version, and it then has no
-/// text to rewrite. The usual cause is an item with an <c>Update</c> attribute that sets the version.</para>
-/// <para>Comparing the evaluated version with what the file says tells the three cases apart, and needs no
-/// property evaluation of bv's own.</para>
+/// <para>The reader gives one version declaration for each declaring file, item type, id, and version text.
+/// An item evaluated in ten projects thus gives one version declaration.</para>
+/// <para>An item gives no version declaration in these cases:</para>
+/// <list type="bullet">
+/// <item><description>it has <c>IsImplicitlyDefined</c> metadata set to <c>true</c>;</description></item>
+/// <item><description>it has neither <c>Version</c> nor <c>VersionOverride</c> metadata;</description></item>
+/// <item><description>it has the id of a Buildvana package;</description></item>
+/// <item><description>its declaring file is outside the home directory.</description></item>
+/// </list>
 /// </remarks>
 internal sealed class PackageDeclarationReader(IHomeDirectoryProvider home, IReporter reporter)
 {
     private readonly VersionDeclarationIndex _declarations = new(home, PackageItemTypes.BuiltIn);
 
     /// <summary>
-    /// Reads the pins of the <c>packages</c> scope out of what the package item dump target wrote.
+    /// Reads the version declarations of the <c>packages</c> scope from package item dumps.
     /// </summary>
-    /// <param name="dumps">The dumps, one per evaluation.</param>
-    /// <returns>The pins, ordered by declaring file and then by id.</returns>
+    /// <param name="dumps">The package item dumps, one per evaluation.</param>
+    /// <returns>The version declarations, ordered by declaring file and then by id.</returns>
     /// <exception cref="BuildFailedException">A declaring file could not be read.</exception>
     public IReadOnlyList<VersionDeclaration> Read(IReadOnlyList<PackageItemDump> dumps)
     {
         Guard.IsNotNull(dumps);
 
-        // What makes two evaluated items one pin: the file that declares them, the item type, the id, and
-        // the version text, which is what tells two target-framework-conditioned declarations apart.
+        // The version text tells apart two declarations of one id with different target framework conditions.
         var declarations = new Dictionary<(string DeclaringFile, string ItemType, string Id, string VersionText), VersionDeclaration>();
         var outsideHome = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in dumps.SelectMany(static dump => dump.Items))
@@ -60,10 +56,9 @@ internal sealed class PackageDeclarationReader(IHomeDirectoryProvider home, IRep
         ];
     }
 
-    // A pin lives where it is declared, so an item declared outside the repository is nobody's to edit: a
-    // Directory.Packages.props above the home directory, or one a package brought in. It is reported once
-    // per file, and only where a reader asked for detail: the default report is about what the repository
-    // can act on.
+    // A file outside the home directory is not the repository's to edit.
+    // Examples are a Directory.Packages.props above the home directory, and a file that a package brings.
+    // The message is a detail, because the default report is about what the repository can act on.
     private void ReportItemsOutsideHome(HashSet<string> files)
     {
         foreach (var file in files.Order(StringComparer.Ordinal))
@@ -82,9 +77,8 @@ internal sealed class PackageDeclarationReader(IHomeDirectoryProvider home, IRep
             return;
         }
 
-        // A reference under central package management carries no version of its own, and is a reference to
-        // a pin declared elsewhere rather than a pin. One carrying VersionOverride is a pin, and an
-        // unmanaged one: the override is a decision about one project, where a policy is about one id.
+        // A reference under central package management has no version of its own, so it declares nothing.
+        // A reference with VersionOverride declares an unmanaged version.
         var versionOverride = EvaluatedMetadata.Stated(item.VersionOverride);
         var versionText = EvaluatedMetadata.Stated(item.Version) ?? versionOverride;
         if (versionText is null)

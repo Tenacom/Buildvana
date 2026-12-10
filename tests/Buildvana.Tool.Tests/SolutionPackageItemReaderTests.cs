@@ -11,8 +11,8 @@ using Buildvana.Core.Testing;
 using Buildvana.Tool.Services.Dependencies;
 using Buildvana.Tool.Services.Solution;
 
-// The reader spawns MSBuild, so the process runner is a fake here, scripted to write what the SDK's dump
-// target would have written into the directory the command line names.
+// The reader runs MSBuild.
+// A fake process runner writes the package item dumps into the directory named on the command line.
 internal sealed class SolutionPackageItemReaderTests
 {
     private const string DumpDirectoryArgumentPrefix = "-property:BV_PackageItemDumpDirectory=";
@@ -59,8 +59,8 @@ internal sealed class SolutionPackageItemReaderTests
         await Assert.That(dumps.Single().ProjectFullPath).Contains("A.csproj");
     }
 
-    // A project whose SDK has no dump target is skipped, so a solution of nothing but such projects reads
-    // as a repository with no package pins. It is not one, and the report must not say it is.
+    // A project without Buildvana SDK writes no package item dump.
+    // A solution of such projects would then read as a repository with no package versions.
     [Test]
     public async Task ReadAsync_WhenNoProjectAnswers_SaysSo()
     {

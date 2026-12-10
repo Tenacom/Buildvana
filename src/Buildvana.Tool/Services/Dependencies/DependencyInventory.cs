@@ -7,51 +7,38 @@ using Buildvana.Core.Dependencies;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Everything a repository pins, as its own files state it: the offline half of what
-/// <c>bv dependencies</c> works on.
+/// Represents the version declarations of a repository in the selected scopes.
 /// </summary>
 /// <remarks>
-/// <para>Only the selected scopes contribute. A scope that was not selected has no pins here, which is not
-/// the same as a scope that has none.</para>
+/// <para>A scope that was not selected is empty. An empty scope therefore does not show that the repository
+/// has no version declarations in it.</para>
 /// </remarks>
 internal sealed record DependencyInventory
 {
     /// <summary>
-    /// Gets the .NET SDK baseline, or <see langword="null"/> when the scope was not selected or the
-    /// repository pins none.
+    /// Gets the .NET SDK baseline, or <see langword="null"/> for none.
     /// </summary>
     public NetSdkBaseline? NetSdk { get; init; }
 
-    /// <summary>Gets the MSBuild project SDK pins.</summary>
+    /// <summary>Gets the version declarations of the MSBuild project SDKs.</summary>
     public IReadOnlyList<VersionDeclaration> Sdks { get; init; } = [];
 
-    /// <summary>Gets the .NET local tool pins.</summary>
+    /// <summary>Gets the version declarations of the .NET local tools.</summary>
     public IReadOnlyList<VersionDeclaration> Tools { get; init; } = [];
 
     /// <summary>
-    /// Gets the package pins: the ones MSBuild evaluated, the ones an additional group declares, and the
-    /// ones a file-based app states in a directive. A pin of an additional group carries its caption.
+    /// Gets the version declarations of the packages, from the solution, the additional package groups, and the
+    /// <c>#:package</c> directives.
     /// </summary>
     public IReadOnlyList<VersionDeclaration> Packages { get; init; } = [];
 
     /// <summary>
-    /// Gets the package ids a file-based app references without stating a version, empty where the
-    /// <c>packages</c> scope was not selected.
+    /// Gets the package ids of the <c>#:package</c> directives without a version.
     /// </summary>
-    /// <remarks>
-    /// <para>Such a reference resolves through central package management, so it is no pin of its own. It is
-    /// what keeps the central pin it resolves through from being an orphan.</para>
-    /// </remarks>
     public IReadOnlyList<string> DirectiveReferences { get; init; } = [];
 
     /// <summary>
-    /// Gets the evaluations the solution's projects answered the package item dump with, one per project and target
-    /// framework, empty where the <c>packages</c> scope was not selected.
+    /// Gets the package item dumps of the solution, one per evaluation of a project.
     /// </summary>
-    /// <remarks>
-    /// <para>The pins above are what a run edits. These are what the transitive override lifecycle needs
-    /// besides them: where a restore writes each project's dependency graph, the severity that project audits
-    /// from, and whether it manages its package versions centrally.</para>
-    /// </remarks>
     public IReadOnlyList<PackageItemDump> Evaluations { get; init; } = [];
 }

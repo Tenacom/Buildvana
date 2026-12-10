@@ -37,8 +37,8 @@ internal sealed class ToolDeclarationReaderTests
         await Assert.That(declarations[0].DeclaringFile).IsEqualTo("dotnet-tools.json");
     }
 
-    // A manifest in a subdirectory is a file the repository owns, and its pins belong to it, the way the
-    // packages scope reads every project file. The repository walk yields docs/ before the root file.
+    // A tool manifest in a subdirectory belongs to the repository, as a project file does.
+    // RepositoryFiles finds docs/ before the file of the home directory.
     [Test]
     public async Task Read_StatesTheDeclarationsOfEveryManifestUnderTheHomeDirectory()
     {
@@ -50,7 +50,7 @@ internal sealed class ToolDeclarationReaderTests
             .IsEquivalentTo(["docfx docs/dotnet-tools.json", "ngbv dotnet-tools.json"]);
     }
 
-    // Build debris and ignored directories are not the repository's: a manifest there is nobody's pin.
+    // A tool manifest in build output, or in an ignored directory, is not part of the repository.
     [Test]
     public async Task Read_LeavesIgnoredDirectoriesAlone()
     {
@@ -62,7 +62,7 @@ internal sealed class ToolDeclarationReaderTests
     }
 
     // A subdirectory with a home marker is the home directory of another repository, such as a sample or a
-    // Git submodule: a run of bv there manages its manifest.
+    // Git submodule: a run of bv there manages its tool manifest.
     [Test]
     [Arguments("buildvana.jsonc")]
     [Arguments(".git")]
@@ -79,8 +79,8 @@ internal sealed class ToolDeclarationReaderTests
             .IsEquivalentTo(["ngbv dotnet-tools.json"]);
     }
 
-    // The .NET SDK before version 10 created the manifest under .config, and the dotnet CLI still reads it
-    // there. bv does not, and says so instead of managing a file the CLI would write into.
+    // The .NET SDK before version 10 created the tool manifest under .config, and the dotnet CLI still reads it
+    // there. bv reports the file, and does not read it.
     [Test]
     public async Task Read_WithAManifestUnderDotConfig_NamesEachOneAndItsMove()
     {
@@ -95,8 +95,8 @@ internal sealed class ToolDeclarationReaderTests
         await Assert.That(exception.Message).Contains("git mv docs/.config/dotnet-tools.json docs/dotnet-tools.json");
     }
 
-    // Where the destination exists, a move would fail on it, and the dotnet CLI reads the two files as one
-    // manifest: the message asks for a merge there, and names the move elsewhere.
+    // Where the destination exists, a move would fail, and the dotnet CLI reads the two files as one tool
+    // manifest. The message then asks for a merge, and in other cases names the move.
     [Test]
     public async Task Read_WithAManifestUnderDotConfigNextToOne_NamesTheMerge()
     {
@@ -113,8 +113,8 @@ internal sealed class ToolDeclarationReaderTests
         await Assert.That(exception.Message).Contains("git mv docs/.config/dotnet-tools.json docs/dotnet-tools.json");
     }
 
-    // A manifest under .config is reported before any manifest is parsed, so a repository with both problems
-    // hears about the move first.
+    // A tool manifest under .config fails the read before any tool manifest is parsed.
+    // A repository with both problems therefore sees the move first.
     [Test]
     public async Task Read_WithAManifestUnderDotConfigAndAnUnparseableOne_NamesTheMove()
     {
@@ -128,7 +128,8 @@ internal sealed class ToolDeclarationReaderTests
             .WithMessageContaining("git mv docs/.config/dotnet-tools.json docs/dotnet-tools.json", StringComparison.Ordinal);
     }
 
-    // The bv entry of the home directory's manifest moves with the family, so bv dependencies never sees it.
+    // bv self-update moves the bv entry of the tool manifest in the home directory, so bv dependencies never
+    // sees it.
     [Test]
     public async Task Read_LeavesTheFamilyToolOfTheHomeManifestOut()
     {
@@ -145,8 +146,8 @@ internal sealed class ToolDeclarationReaderTests
         await Assert.That(CreateReader(home).Read().Single().Id).IsEqualTo("ngbv");
     }
 
-    // Delegation and bv self-update read the home directory's manifest alone, so a bv entry in any other
-    // manifest is a tool pin like any other.
+    // Delegation and bv self-update read the tool manifest in the home directory alone.
+    // A bv entry in another tool manifest is a version declaration like any other.
     [Test]
     public async Task Read_StatesTheFamilyToolOfASubdirectoryManifest()
     {

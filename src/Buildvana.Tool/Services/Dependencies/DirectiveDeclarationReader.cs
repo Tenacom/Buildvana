@@ -12,25 +12,20 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Reads the pins the repository's file-based apps state in their leading directive block: a
-/// <c>#:package</c> directive carrying a version is a package pin, and a <c>#:sdk</c> directive carrying one
-/// is a project SDK pin.
+/// Reads the <c>#:package</c> and <c>#:sdk</c> directives of the file-based apps in a repository.
 /// </summary>
 /// <remarks>
-/// <para>A directive is a package reference for all intents and purposes, and the file that holds it is the
-/// file an update would edit. Discovery is textual: a file-based app is not part of the solution, so no
-/// evaluation of the solution ever sees it.</para>
-/// <para>A versionless directive names no version and is therefore no pin: <c>#:package Serilog</c> resolves
-/// through central package management, and <c>#:sdk Buildvana.Sdk</c> through <c>msbuild-sdks</c> or the
-/// built-in SDKs. A versionless <c>#:package</c> is read as a reference all the same, because it keeps the
-/// central pin it resolves through from being an orphan.</para>
+/// <para>The reader looks at the file-based apps matched by the <c>fileBasedApps</c> patterns of
+/// <c>buildvana.jsonc</c>.</para>
 /// </remarks>
 internal sealed class DirectiveDeclarationReader(IHomeDirectoryProvider home, BuildvanaConfig config)
 {
     /// <summary>
-    /// Walks the repository's file-based apps and reads what their directives state.
+    /// Reads the directives of the file-based apps.
     /// </summary>
-    /// <returns>The pins and the versionless references found, in walk order.</returns>
+    /// <returns>The version declarations, and the package ids of the <c>#:package</c> directives without a
+    /// version, in the order of <see cref="RepositoryFiles"/>. Neither list holds the id of a Buildvana
+    /// package.</returns>
     /// <exception cref="BuildFailedException">A directory or file could not be read.</exception>
     public DirectiveDeclarations Read()
     {
@@ -48,8 +43,7 @@ internal sealed class DirectiveDeclarationReader(IHomeDirectoryProvider home, Bu
 
             foreach (var directive in AppDirectiveEditor.ReadDirectives(home.GetFullPath(relativePath)))
             {
-                // A family directive is invisible here, whether or not it states a version: bv self-update
-                // is the command that moves it.
+                // bv self-update moves the directives of a Buildvana package, with or without a version.
                 if (BuildvanaFamily.Contains(directive.Id))
                 {
                     continue;

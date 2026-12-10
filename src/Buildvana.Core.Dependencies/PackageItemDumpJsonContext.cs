@@ -7,14 +7,11 @@ using System.Text.Json.Serialization;
 namespace Buildvana.Core.Dependencies;
 
 /// <summary>
-/// The source-generated serializer context for the package item dump files Buildvana SDK writes and <c>bv</c> reads.
+/// Provides the source-generated JSON serializer context for package item dumps.
 /// </summary>
 /// <remarks>
-/// <para>Both ends of the exchange use this context, so a dump is written and read by one description of its
-/// shape. Absent metadata is omitted rather than written as <see langword="null"/>, which keeps a dump of a
-/// large solution to what it actually states.</para>
-/// <para>Reading is strict about unknown members: a dump is written by the very SDK the tool checked before
-/// running, so a member the tool does not know means the two disagree about the contract.</para>
+/// <para>Serialization leaves out a property whose value is <see langword="null"/>. Deserialization fails on
+/// an unknown JSON member.</para>
 /// </remarks>
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,

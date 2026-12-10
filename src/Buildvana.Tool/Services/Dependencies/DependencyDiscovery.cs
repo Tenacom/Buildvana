@@ -14,14 +14,11 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Dependencies;
 
 /// <summary>
-/// Reads everything a repository pins, in the scopes an invocation selected.
+/// Reads the version declarations of a repository in the selected scopes.
 /// </summary>
 /// <remarks>
-/// <para>Every reader answers for one kind of file, and this is where their answers meet. A scope that was
-/// not selected costs nothing: the <c>packages</c> scope alone spawns MSBuild, and it does so only when it
-/// is selected.</para>
-/// <para>Nothing here resolves anything against a package source. What a repository states about itself is
-/// readable offline, and <c>bv dependencies show</c> asks for no more than that.</para>
+/// <para>Only the <c>packages</c> scope runs MSBuild and needs a solution file.</para>
+/// <para>The class resolves no version against a package source.</para>
 /// </remarks>
 internal sealed class DependencyDiscovery(
     Lazy<SolutionContext> solution,
@@ -33,13 +30,18 @@ internal sealed class DependencyDiscovery(
     AdditionalGroupDeclarationReader groups)
 {
     /// <summary>
-    /// Reads the pins of the selected scopes.
+    /// Asynchronously reads the version declarations in a set of scopes.
     /// </summary>
     /// <param name="scopes">The scopes to read.</param>
     /// <param name="cancellationToken">A token that, when signalled, terminates any spawned process.</param>
-    /// <returns>What the repository pins.</returns>
-    /// <exception cref="BuildFailedException">A file could not be read, or MSBuild could not evaluate the
-    /// solution.</exception>
+    /// <returns>The version declarations of the repository in <paramref name="scopes"/>.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para>A file could not be read or parsed.</para>
+    /// <para>- or -</para>
+    /// <para>MSBuild could not evaluate the solution, or a file of an additional package group.</para>
+    /// <para>- or -</para>
+    /// <para>A tool manifest is in a <c>.config</c> directory.</para>
+    /// </exception>
     public async Task<DependencyInventory> DiscoverAsync(
         IReadOnlySet<DependencyScope> scopes,
         CancellationToken cancellationToken = default)
@@ -72,8 +74,8 @@ internal sealed class DependencyDiscovery(
         DependencyScope scope)
         => declarations.Where(declaration => declaration.Scope == scope);
 
-    // An additional group may name a file the solution's own evaluation already reached, and a pin found
-    // twice is one pin: the group's policy does not apply to what the packages scope already manages.
+    // An additional package group may name a file that the evaluation of the solution already read.
+    // The version declarations read from the solution win, and the policy of the group does not apply to them.
     private static IEnumerable<VersionDeclaration> WithoutDuplicates(
         IReadOnlyList<VersionDeclaration> groupDeclarations,
         IReadOnlyList<VersionDeclaration> solutionDeclarations)
@@ -91,8 +93,7 @@ internal sealed class DependencyDiscovery(
         IReadOnlyList<VersionDeclaration> directiveDeclarations,
         CancellationToken cancellationToken)
     {
-        // The solution is read only when the packages scope is selected: a repository with no solution file
-        // still has a global.json and a tool manifest, and `bv dependencies --netsdk` must work in it.
+        // The solution is read here alone, because `bv dependencies --netsdk` must work without a solution file.
         var dumps = await solutionItems.ReadAsync(solution.Value, cancellationToken).ConfigureAwait(false);
         var solutionDeclarations = packages.Read(dumps);
         var groupDeclarations = await groups.ReadAsync(cancellationToken).ConfigureAwait(false);

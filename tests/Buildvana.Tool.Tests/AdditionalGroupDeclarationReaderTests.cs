@@ -9,8 +9,8 @@ using Buildvana.Core.Testing;
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.Dependencies;
 
-// The reader evaluates each of a group's files with `dotnet msbuild -getItem`, so the process runner is a
-// fake here, scripted to answer with the JSON MSBuild would have written.
+// The reader runs `dotnet msbuild -getItem` on each file of a group.
+// The fake process runner answers with the JSON that MSBuild would write.
 internal sealed class AdditionalGroupDeclarationReaderTests
 {
     private const string GroupFile = "src/Sdk/PackageVersions.props";
@@ -66,7 +66,7 @@ internal sealed class AdditionalGroupDeclarationReaderTests
         await Assert.That(runner.Runs).IsEmpty();
     }
 
-    // An item an import brought in from outside the group's glob belongs to whatever declares it.
+    // An item imported from a file outside the group is not part of the group.
     [Test]
     public async Task ReadAsync_LeavesOutAnItemDeclaredOutsideTheGlob()
     {
@@ -86,8 +86,7 @@ internal sealed class AdditionalGroupDeclarationReaderTests
         await Assert.That(await ReadAsync(home, runner).ConfigureAwait(false)).IsEmpty();
     }
 
-    // The file states the version through a property, so what evaluation produced is not what an update
-    // could write back.
+    // The file states the version through a property, so an update cannot write the evaluated version back.
     [Test]
     public async Task ReadAsync_OfAVersionStatedThroughAProperty_IsIndirect()
     {
@@ -128,9 +127,9 @@ internal sealed class AdditionalGroupDeclarationReaderTests
         await Assert.That(declarations.Single().Management).IsEqualTo(VersionManagement.UnknownOrigin);
     }
 
-    // MSBuild carries the layout of a Version child element into the value it evaluates, and the group's
-    // file states that same layout: the pin is as managed as one whose version is an attribute. The `\n` of
-    // the evaluated version are JSON escapes, since the value below is written into MSBuild's JSON answer.
+    // MSBuild keeps the layout of a Version child element in the evaluated value, as the file does.
+    // A literal version in a child element is therefore a pin, as it is in an attribute.
+    // The `\n` sequences below are JSON escapes, because the value goes into the JSON answer of MSBuild.
     [Test]
     public async Task ReadAsync_OfAVersionStatedAsAChildElement_IsManaged()
     {
