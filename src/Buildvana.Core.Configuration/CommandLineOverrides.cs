@@ -35,13 +35,14 @@ public sealed record CommandLineOverrides
 
     /// <summary>
     /// Gets the arguments forwarded after the <c>--</c> separator, or <see langword="null"/> when none were.
-    /// The factory appends them to the resolved arguments of the pipeline commands (<c>restore</c>,
-    /// <c>build</c>, <c>test</c>, <c>pack</c>), never to <c>dotnet nuget push</c>.
+    /// <see cref="BuildvanaConfigFactory"/> appends them to the resolved arguments of each <c>dotnet</c> invocation
+    /// of the build pipeline, and never to <c>dotnet nuget push</c>.
     /// </summary>
     /// <remarks>
-    /// <para>The list carries no <c>-c</c>/<c>--configuration</c> tokens: whoever composes the overrides
-    /// promotes them into <see cref="Configuration"/> and strips them, because the remainder reaches every
-    /// pipeline command verbatim — <c>dotnet restore</c> included, which rejects the option.</para>
+    /// <para>The list carries no <c>-c</c> or <c>--configuration</c> token. The code that composes the overrides
+    /// moves the configuration into <see cref="Configuration"/>, because the list reaches each <c>dotnet</c>
+    /// invocation of the build pipeline verbatim. One of them is <c>dotnet restore</c>, which rejects the
+    /// option.</para>
     /// </remarks>
     public IReadOnlyList<string>? ForwardedArgs { get; init; }
 }

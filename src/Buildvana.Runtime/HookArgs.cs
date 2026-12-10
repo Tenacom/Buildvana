@@ -17,6 +17,9 @@ namespace Buildvana.Runtime;
 /// <remarks>
 /// <para>Every hook's args type derives from this record and implements <see cref="IHookEvent"/>,
 /// naming the hook it belongs to.</para>
+/// <para>A later version of <c>bv</c> may add a property to an args type, but does not remove a property or
+/// change its meaning. An added property may be required. An args file written by an earlier version then fails
+/// to load, until <c>bv</c> runs the hook again and rewrites the file.</para>
 /// </remarks>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public abstract record HookArgs

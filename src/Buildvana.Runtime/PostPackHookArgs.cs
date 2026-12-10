@@ -10,11 +10,6 @@ namespace Buildvana.Runtime;
 /// The args handed to the <c>release/post-pack</c> hook: serialized by <c>bv</c> to the hook's args
 /// file before the hook runs, deserialized by the hook via <see cref="Load(string)"/>.
 /// </summary>
-/// <remarks>
-/// <para>The contract is additive-only: newer <c>bv</c> versions may add properties, never remove or repurpose
-/// existing ones. An added property may be required. An args file written before the addition then no longer
-/// loads, and running the command again rewrites it.</para>
-/// </remarks>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record PostPackHookArgs : HookArgs, IHookEvent
 {

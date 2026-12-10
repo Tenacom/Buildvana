@@ -12,11 +12,11 @@ partial class UserFile
     /// Determines whether the given path refers to an existing file.
     /// </summary>
     /// <param name="path">The path to test.</param>
-    /// <returns><see langword="true"/> if <paramref name="path"/> refers to an existing file;
-    /// <see langword="false"/> otherwise.</returns>
+    /// <returns><see langword="true"/> if <paramref name="path"/> refers to an existing file; otherwise,
+    /// <see langword="false"/>.</returns>
     /// <remarks>
-    /// <para>Like its <see cref="File"/> counterpart, this method reports <see langword="false"/>,
-    /// rather than failing, when the environment denies or fails the check.</para>
+    /// <para>When the file system cannot complete the check, the method returns <see langword="false"/>, and throws
+    /// no <see cref="BuildFailedException"/>.</para>
     /// </remarks>
     public static bool Exists(string path)
     {

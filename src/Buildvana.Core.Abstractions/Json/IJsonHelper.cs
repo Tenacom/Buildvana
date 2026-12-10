@@ -7,100 +7,137 @@ using System.Text.Json.Nodes;
 namespace Buildvana.Core.Json;
 
 /// <summary>
-/// <para>Provides JSON loading, parsing, saving, and in-place rewriting helpers.
-/// On parse, I/O, or shape errors, implementations throw a <see cref="BuildFailedException"/>.</para>
+/// Provides methods that parse, load, save, and edit JSON objects and files.
 /// </summary>
 public interface IJsonHelper
 {
     /// <summary>
-    /// Parses a JSON object from a string. Fails the build if not successful.
+    /// Parses a JSON object from a string.
     /// </summary>
-    /// <param name="str">The string to parse.</param>
-    /// <param name="description">A description of the string for failure messages.</param>
+    /// <param name="str">The string to parse. Comments and trailing commas are allowed.</param>
+    /// <param name="description">A description of <paramref name="str"/>, as a capitalized noun phrase that starts
+    /// the exception message.</param>
     /// <returns>The parsed object.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para><paramref name="str"/> is not valid JSON.</para>
+    /// <para>- or -</para>
+    /// <para><paramref name="str"/> holds a JSON value other than an object.</para>
+    /// </exception>
     JsonObject ParseObject(string str, string description = "The provided string");
 
     /// <summary>
-    /// Loads a JSON object from a file. Fails the build if not successful.
+    /// Loads a JSON object from a file.
     /// </summary>
-    /// <param name="path">The path of the file to parse.</param>
-    /// <returns>The parsed object.</returns>
+    /// <param name="path">The path of the file to load. Comments and trailing commas are allowed in the file.</param>
+    /// <returns>The loaded object.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para>The file cannot be read.</para>
+    /// <para>- or -</para>
+    /// <para>The file does not hold valid JSON.</para>
+    /// <para>- or -</para>
+    /// <para>The file holds a JSON value other than an object.</para>
+    /// </exception>
     JsonObject LoadObject(string path);
 
     /// <summary>
-    /// Saves a JSON object to a file. Fails the build if not successful.
+    /// Saves a JSON node to a file, with indentation.
     /// </summary>
-    /// <param name="json">The JSON object to save.</param>
-    /// <param name="path">The path of the file to save <paramref name="json"/> to.</param>
+    /// <param name="json">The JSON node to save.</param>
+    /// <param name="path">The path of the file to write.</param>
+    /// <exception cref="BuildFailedException">The file cannot be written.</exception>
     // ReSharper disable once UnusedMemberInSuper.Global // SaveObject is half of the load/save contract, so it stays, even if it has no current usage.
     void SaveObject(JsonNode json, string path);
 
     /// <summary>
-    /// Rewrites the value of one or more JSON string properties in a file in place, preserving every byte
-    /// not covered by an actual replacement.
+    /// Replaces the values of string properties in a JSON file, and leaves every other byte of the file unchanged.
     /// </summary>
-    /// <param name="path">The path of the file to rewrite.</param>
-    /// <param name="rewriter">A callback invoked once per string-valued property of an object reached during
-    /// a depth-first walk of the document. Returning <see langword="null"/> (or the unchanged value) leaves
-    /// the property alone; returning a different string queues a splice at that exact location.</param>
-    /// <returns><see langword="true"/> if at least one property was actually changed and the file was rewritten;
-    /// <see langword="false"/> if no callback returned a changed value (the file is left untouched on disk).</returns>
+    /// <param name="path">The path of the file to edit.</param>
+    /// <param name="rewriter">A callback that returns the new value of a property, or <see langword="null"/> to
+    /// leave the value unchanged.</param>
+    /// <returns><see langword="true"/> if the method changed at least one value and wrote the file; otherwise,
+    /// <see langword="false"/>.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para>The file cannot be read.</para>
+    /// <para>- or -</para>
+    /// <para>The file does not hold valid JSON.</para>
+    /// <para>- or -</para>
+    /// <para>The file cannot be written.</para>
+    /// </exception>
     /// <remarks>
-    /// <para>Unlike a load-mutate-serialize cycle (e.g. <see cref="LoadObject"/> + <see cref="SaveObject"/>),
-    /// this method does not reformat the document: line endings, indentation, blank lines, comments, the
-    /// trailing newline (if any) and a UTF-8 BOM (if any) are preserved exactly.</para>
+    /// <para>The method calls <paramref name="rewriter"/> once for each property with a string value, in the order
+    /// of the file. A string element of an array is not a property, so the method does not pass it to
+    /// <paramref name="rewriter"/>.</para>
     /// </remarks>
     bool RewriteStringValues(string path, JsonStringValueRewriter rewriter);
 
     /// <summary>
-    /// Rewrites the value of one or more JSON boolean properties in a file in place, preserving every byte
-    /// not covered by an actual replacement.
+    /// Replaces the values of Boolean properties in a JSON file, and leaves every other byte of the file unchanged.
     /// </summary>
-    /// <param name="path">The path of the file to rewrite.</param>
-    /// <param name="rewriter">A callback invoked once per boolean-valued property of an object reached during
-    /// a depth-first walk of the document. Returning <see langword="null"/> (or the unchanged value) leaves
-    /// the property alone; returning the other value queues a splice at that exact location.</param>
-    /// <returns><see langword="true"/> if at least one property was actually changed and the file was rewritten;
-    /// <see langword="false"/> if no callback returned a changed value (the file is left untouched on disk).</returns>
+    /// <param name="path">The path of the file to edit.</param>
+    /// <param name="rewriter">A callback that returns the new value of a property, or <see langword="null"/> to
+    /// leave the value unchanged.</param>
+    /// <returns><see langword="true"/> if the method changed at least one value and wrote the file; otherwise,
+    /// <see langword="false"/>.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para>The file cannot be read.</para>
+    /// <para>- or -</para>
+    /// <para>The file does not hold valid JSON.</para>
+    /// <para>- or -</para>
+    /// <para>The file cannot be written.</para>
+    /// </exception>
     /// <remarks>
-    /// <para>What <see cref="RewriteStringValues"/> does for a string value, this does for a boolean one, and
-    /// with the same promise: the document is not reformatted, so line endings, indentation, blank lines,
-    /// comments, the trailing newline (if any) and a UTF-8 BOM (if any) are preserved exactly.</para>
+    /// <para>The method calls <paramref name="rewriter"/> once for each property with a Boolean value, in the order
+    /// of the file. A Boolean element of an array is not a property, so the method does not pass it to
+    /// <paramref name="rewriter"/>.</para>
     /// </remarks>
     bool RewriteBooleanValues(string path, JsonBooleanValueRewriter rewriter);
 
     /// <summary>
-    /// Inserts a property into an object of a JSON file in place, preserving every byte outside the
-    /// insertion point.
+    /// Inserts a property in an object of a JSON file, before the other properties of the object.
     /// </summary>
-    /// <param name="path">The path of the file to rewrite.</param>
-    /// <param name="parentPath">The property path of the object to insert into: property names from the
-    /// root object down, an empty list denoting the root object itself. Fails the build if the path does
-    /// not lead to an object. Array elements contribute no path segment, so a path can also lead into an
-    /// object nested inside an array element (e.g. <c>["a", "b"]</c> matches the <c>b</c> property of an
-    /// object element of the <c>a</c> array); callers are expected to pass paths that do not traverse
-    /// arrays.</param>
+    /// <param name="path">The path of the file to edit.</param>
+    /// <param name="parentPath">The property names that lead from the root object to the object to insert into,
+    /// or an empty list for the root object.</param>
     /// <param name="propertyName">The name of the property to insert.</param>
     /// <param name="value">The value of the property to insert.</param>
-    /// <returns><see langword="true"/> if the property was inserted; <see langword="false"/> if the object
-    /// already has a property with the given name (the file is left untouched on disk).</returns>
+    /// <returns><see langword="true"/> if the method inserted the property; <see langword="false"/> if the object
+    /// already has a property named <paramref name="propertyName"/>.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para>The file cannot be read.</para>
+    /// <para>- or -</para>
+    /// <para>The file does not hold valid JSON.</para>
+    /// <para>- or -</para>
+    /// <para>The file holds no object at <paramref name="parentPath"/>.</para>
+    /// <para>- or -</para>
+    /// <para>The file cannot be written.</para>
+    /// </exception>
     /// <remarks>
-    /// <para>The property is inserted as the first property of the object, mimicking the surrounding
-    /// formatting: line endings, indentation, comments, the trailing newline (if any) and a UTF-8 BOM
-    /// (if any) are preserved. Multi-line values are indented to match the insertion point. When the target
-    /// object is empty there is no sibling property to mimic: the object's body, and the nested lines of a
-    /// multi-line value, are then indented by two spaces per level regardless of the file's own indentation
-    /// unit.</para>
+    /// <para><paramref name="parentPath"/> has no entry for an array element. A path can thus lead to an object
+    /// inside an array: <c>["a", "b"]</c> matches the <c>b</c> property of an object element of the <c>a</c>
+    /// array. Pass a path that crosses no array.</para>
+    /// <para>The new property takes the indentation of the first property of the object, and the line endings of
+    /// the file. A multi-line value adds two spaces for each level of nesting. In an empty object, the new
+    /// property takes two spaces more than the line of the opening brace.</para>
     /// </remarks>
     bool InsertProperty(string path, IReadOnlyList<string> parentPath, string propertyName, JsonNode value);
 
     /// <summary>
-    /// Gets the value of a property from a JSON object. Fails the build if not successful.
+    /// Gets the value of a property of a JSON object, converted to <typeparamref name="T"/>.
     /// </summary>
-    /// <typeparam name="T">The desired type of the property value.</typeparam>
-    /// <param name="json">The JSON object.</param>
-    /// <param name="propertyName">The name of the property to get.</param>
-    /// <param name="objectDescription">A description of the object for failure messages.</param>
-    /// <returns>The value of the specified property.</returns>
+    /// <typeparam name="T">The type of the value to get.</typeparam>
+    /// <param name="json">The object that holds the property.</param>
+    /// <param name="propertyName">The name of the property.</param>
+    /// <param name="objectDescription">A description of <paramref name="json"/>, as a noun phrase for the
+    /// exception message.</param>
+    /// <returns>The value of the property.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para><paramref name="json"/> has no property named <paramref name="propertyName"/>.</para>
+    /// <para>- or -</para>
+    /// <para>The value of the property is <see langword="null"/>.</para>
+    /// <para>- or -</para>
+    /// <para>The value of the property is an object or an array.</para>
+    /// <para>- or -</para>
+    /// <para>The value of the property cannot be converted to <typeparamref name="T"/>.</para>
+    /// </exception>
     T GetPropertyValue<T>(JsonObject json, string propertyName, string objectDescription = "JSON object");
 }

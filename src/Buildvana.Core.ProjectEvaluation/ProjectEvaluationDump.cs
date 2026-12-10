@@ -13,8 +13,9 @@ namespace Buildvana.Core.ProjectEvaluation;
 /// <para>The members of this type come from the evaluation <c>dotnet pack</c> uses, which for a
 /// multi-targeting project is the outer build. The facts of each target framework come from the inner build
 /// of that framework, which is the only one that imports the build files of the project's packages.</para>
-/// <para>The dump carries no format version. The SDK that writes it and the <c>bv</c> that reads it are
-/// released in lockstep, and <c>bv</c> refuses to run against a repository pinning another version.</para>
+/// <para>The dump carries no format version. Buildvana SDK and <c>bv</c> are released together, at one
+/// version. A command of <c>bv</c> that reads a dump runs the SDK version check first. The global option
+/// <c>--skip-sdk-check</c> skips the check.</para>
 /// </remarks>
 public sealed record ProjectEvaluationDump
 {

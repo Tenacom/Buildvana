@@ -12,8 +12,7 @@ namespace Buildvana.Core.IO;
 partial class UserFile
 {
     /// <summary>
-    /// Creates a new file, writes the specified string to it, and closes the file.
-    /// If the file already exists, it is overwritten.
+    /// Creates or overwrites a file, writes the specified string to it, and closes the file.
     /// </summary>
     /// <param name="path">The file to write to.</param>
     /// <param name="contents">The string to write to the file.</param>
@@ -22,8 +21,7 @@ partial class UserFile
         => Write(path, () => File.WriteAllText(path, contents));
 
     /// <summary>
-    /// Creates a new file, writes the specified string to it with the specified encoding, and closes the file.
-    /// If the file already exists, it is overwritten.
+    /// Creates or overwrites a file, writes the specified string to it with the specified encoding, and closes the file.
     /// </summary>
     /// <param name="path">The file to write to.</param>
     /// <param name="contents">The string to write to the file.</param>
@@ -33,8 +31,7 @@ partial class UserFile
         => Write(path, () => File.WriteAllText(path, contents, encoding));
 
     /// <summary>
-    /// Asynchronously creates a new file, writes the specified string to it, and closes the file.
-    /// If the file already exists, it is overwritten.
+    /// Asynchronously creates or overwrites a file, writes the specified string to it, and closes the file.
     /// </summary>
     /// <param name="path">The file to write to.</param>
     /// <param name="contents">The string to write to the file.</param>
@@ -45,8 +42,8 @@ partial class UserFile
         => WriteAsync(path, () => File.WriteAllTextAsync(path, contents, cancellationToken));
 
     /// <summary>
-    /// Asynchronously creates a new file, writes the specified string to it with the specified encoding,
-    /// and closes the file. If the file already exists, it is overwritten.
+    /// Asynchronously creates or overwrites a file, writes the specified string to it with the specified encoding,
+    /// and closes the file.
     /// </summary>
     /// <param name="path">The file to write to.</param>
     /// <param name="contents">The string to write to the file.</param>
@@ -58,39 +55,37 @@ partial class UserFile
         => WriteAsync(path, () => File.WriteAllTextAsync(path, contents, encoding, cancellationToken));
 
     /// <summary>
-    /// Creates a new file, writes a collection of strings to it one per line, and closes the file.
-    /// If the file already exists, it is overwritten.
+    /// Creates or overwrites a file, writes a collection of strings to it one per line, and closes the file.
     /// </summary>
     /// <param name="path">The file to write to.</param>
     /// <param name="contents">The lines to write to the file.</param>
     /// <exception cref="BuildFailedException">The file could not be written.</exception>
     /// <remarks>
-    /// <para><paramref name="contents"/> is enumerated inside the guarded region: a failure raised by a
-    /// lazily-evaluated collection is reported, misleadingly, as a failure to write to <paramref name="path"/>.
-    /// Prefer materialized collections.</para>
+    /// <para>The method enumerates <paramref name="contents"/> while it writes the file. When the enumeration fails
+    /// with an I/O error, the method reports a failure to write to <paramref name="path"/>. Pass a materialized
+    /// collection to avoid the misleading message.</para>
     /// </remarks>
     public static void WriteAllLines(string path, IEnumerable<string> contents)
         => Write(path, () => File.WriteAllLines(path, contents));
 
     /// <summary>
-    /// Creates a new file, writes a collection of strings to it one per line with the specified encoding,
-    /// and closes the file. If the file already exists, it is overwritten.
+    /// Creates or overwrites a file, writes a collection of strings to it one per line with the specified encoding,
+    /// and closes the file.
     /// </summary>
     /// <param name="path">The file to write to.</param>
     /// <param name="contents">The lines to write to the file.</param>
     /// <param name="encoding">The encoding to apply to each line.</param>
     /// <exception cref="BuildFailedException">The file could not be written.</exception>
     /// <remarks>
-    /// <para><paramref name="contents"/> is enumerated inside the guarded region: a failure raised by a
-    /// lazily-evaluated collection is reported, misleadingly, as a failure to write to <paramref name="path"/>.
-    /// Prefer materialized collections.</para>
+    /// <para>The method enumerates <paramref name="contents"/> while it writes the file. When the enumeration fails
+    /// with an I/O error, the method reports a failure to write to <paramref name="path"/>. Pass a materialized
+    /// collection to avoid the misleading message.</para>
     /// </remarks>
     public static void WriteAllLines(string path, IEnumerable<string> contents, Encoding encoding)
         => Write(path, () => File.WriteAllLines(path, contents, encoding));
 
     /// <summary>
-    /// Asynchronously creates a new file, writes a collection of strings to it one per line, and closes the file.
-    /// If the file already exists, it is overwritten.
+    /// Asynchronously creates or overwrites a file, writes a collection of strings to it one per line, and closes the file.
     /// </summary>
     /// <param name="path">The file to write to.</param>
     /// <param name="contents">The lines to write to the file.</param>
@@ -98,16 +93,16 @@ partial class UserFile
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
     /// <exception cref="BuildFailedException">The file could not be written.</exception>
     /// <remarks>
-    /// <para><paramref name="contents"/> is enumerated inside the guarded region: a failure raised by a
-    /// lazily-evaluated collection is reported, misleadingly, as a failure to write to <paramref name="path"/>.
-    /// Prefer materialized collections.</para>
+    /// <para>The method enumerates <paramref name="contents"/> while it writes the file. When the enumeration fails
+    /// with an I/O error, the method reports a failure to write to <paramref name="path"/>. Pass a materialized
+    /// collection to avoid the misleading message.</para>
     /// </remarks>
     public static Task WriteAllLinesAsync(string path, IEnumerable<string> contents, CancellationToken cancellationToken = default)
         => WriteAsync(path, () => File.WriteAllLinesAsync(path, contents, cancellationToken));
 
     /// <summary>
-    /// Asynchronously creates a new file, writes a collection of strings to it one per line with the specified
-    /// encoding, and closes the file. If the file already exists, it is overwritten.
+    /// Asynchronously creates or overwrites a file, writes a collection of strings to it one per line with the specified
+    /// encoding, and closes the file.
     /// </summary>
     /// <param name="path">The file to write to.</param>
     /// <param name="contents">The lines to write to the file.</param>
@@ -116,16 +111,15 @@ partial class UserFile
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
     /// <exception cref="BuildFailedException">The file could not be written.</exception>
     /// <remarks>
-    /// <para><paramref name="contents"/> is enumerated inside the guarded region: a failure raised by a
-    /// lazily-evaluated collection is reported, misleadingly, as a failure to write to <paramref name="path"/>.
-    /// Prefer materialized collections.</para>
+    /// <para>The method enumerates <paramref name="contents"/> while it writes the file. When the enumeration fails
+    /// with an I/O error, the method reports a failure to write to <paramref name="path"/>. Pass a materialized
+    /// collection to avoid the misleading message.</para>
     /// </remarks>
     public static Task WriteAllLinesAsync(string path, IEnumerable<string> contents, Encoding encoding, CancellationToken cancellationToken = default)
         => WriteAsync(path, () => File.WriteAllLinesAsync(path, contents, encoding, cancellationToken));
 
     /// <summary>
-    /// Creates a new file, writes the specified byte array to it, and closes the file.
-    /// If the file already exists, it is overwritten.
+    /// Creates or overwrites a file, writes the specified byte array to it, and closes the file.
     /// </summary>
     /// <param name="path">The file to write to.</param>
     /// <param name="bytes">The bytes to write to the file.</param>
@@ -134,8 +128,7 @@ partial class UserFile
         => Write(path, () => File.WriteAllBytes(path, bytes));
 
     /// <summary>
-    /// Asynchronously creates a new file, writes the specified byte array to it, and closes the file.
-    /// If the file already exists, it is overwritten.
+    /// Asynchronously creates or overwrites a file, writes the specified byte array to it, and closes the file.
     /// </summary>
     /// <param name="path">The file to write to.</param>
     /// <param name="bytes">The bytes to write to the file.</param>
