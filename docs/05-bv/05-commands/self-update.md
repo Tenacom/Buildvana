@@ -204,7 +204,7 @@ In the run below, the invoked `bv` was at the target version, and met a setting 
 
 ```text
 warning: buildvana.jsonc could not be read; file-based apps are searched only under .buildvana/hooks, and Buildvana versions only under the built-in item types.
-warning: buildvana.jsonc does not load cleanly with this bv version: Invalid configuration file C:\work\repo\buildvana.jsonc
+warning: buildvana.jsonc does not load cleanly with this bv version: Invalid C:\work\repo\buildvana.jsonc
 C:\work\repo\buildvana.jsonc(5,23): error BV1103: Unknown property 'updateSchedule'.
 ```
 

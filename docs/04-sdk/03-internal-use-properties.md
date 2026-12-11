@@ -57,7 +57,7 @@ The [`StandardAnalyzers`](05-modules/standard-analyzers.md) and [`XmlDocumentati
 
 The directory the `BV_DumpPackageItems` target writes to.
 The target writes the evaluated `PackageVersion`, `GlobalPackageReference`, and `PackageReference` items of the project, one file per project and target framework.
-`bv dependencies` sets the property, runs the target over the projects of the solution, and reads the files back to see the package pins.
+`bv dependencies` sets the property, runs the target over the projects of the solution, and reads the files back to see the package versions.
 
 No other target depends on `BV_DumpPackageItems`, so a build never runs it.
 The `WritePackageItemDump` task requires the directory, and raises error [BVSDK1050](04-diagnostics.md#buildvana-sdk-tasks-1050-1099) when the property is empty.

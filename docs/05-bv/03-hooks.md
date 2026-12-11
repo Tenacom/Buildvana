@@ -74,10 +74,10 @@ Another is a table that must agree with the version of a tool.
 A run that stopped with an error never reaches the hook.
 Derived state can drift on its own, so the hook runs even when no pin moved.
 
-`bv dependencies prune` runs the hook too, because a pin it removed may be one the repository derived something from.
-Only a run whose scope selection includes `packages` reaches it, because only a central package pin can be orphaned.
+`bv dependencies prune` runs the hook too, because a version it removed may be one the repository derived something from.
+Only a run whose scope selection includes `packages` reaches it, because only a central package version can be orphaned.
 A `prune` run resolves no version, so every pin reaches the hook as `Skipped`.
-A pin the run removed does not reach it at all.
+A version the run removed does not reach it at all.
 
 The hook runs after the pins of the `packages`, `tools`, and `sdks` scopes are written, and before `global.json` is.
 The `global.json` the hook reads still states the old .NET SDK version, and the args state the version the run is about to write.

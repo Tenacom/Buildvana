@@ -110,7 +110,7 @@ Loading the project in Visual Studio stops the same way.
 
 ## `.buildvana-temp\`
 
-The scratch directory of `bv`, for machine-generated temporary files: the args files of [hooks](05-bv/03-hooks.md#the-hook-args), and the package pins that [`bv dependencies`](05-bv/05-commands/dependencies.md) reads from MSBuild.
+The scratch directory of `bv`, for machine-generated temporary files: the args files of [hooks](05-bv/03-hooks.md#the-hook-args), and the package versions that [`bv dependencies`](05-bv/05-commands/dependencies.md) reads from MSBuild.
 Add it to `.gitignore`.
 `bv` never counts its content as a working-tree change during a release, but without the ignore entry Git tooling shows the files as untracked.
 `bv clean` deletes the directory.
