@@ -146,7 +146,8 @@ internal sealed class SolutionInfoReader(
         if (dumps.Count == 0)
         {
             reporter.Warning(
-                "No project of the solution answered the project evaluation, so hooks get no evaluated facts. "
+                "No project of the solution answered the project evaluation, so bv test finds no test projects, "
+                + "and hooks get no evaluated facts. "
                 + "Buildvana SDK may reach none of the projects.");
         }
 

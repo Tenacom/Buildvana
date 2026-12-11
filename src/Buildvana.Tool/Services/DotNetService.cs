@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.IO;
-using Buildvana.Core.MSBuild;
 using Buildvana.Core.Process;
 using Buildvana.Runtime;
 using Buildvana.Tool.Infrastructure;
@@ -28,6 +27,9 @@ namespace Buildvana.Tool.Services;
 /// </summary>
 internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRestorer
 {
+    // The Testing module of Buildvana SDK reads it.
+    private const string TestTargetFrameworksProperty = "BV_TestTargetFrameworks";
+
     private readonly IReporter _reporter;
     private readonly IProcessRunner _processRunner;
 
@@ -170,55 +172,30 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
     }
 
     /// <summary>
-    /// Asynchronously runs all tests for the solution.
+    /// Asynchronously runs the tests of the solution with <c>dotnet test</c>.
     /// </summary>
     /// <param name="solution">The solution to test.</param>
     /// <param name="configuration">The MSBuild configuration to build.</param>
-    /// <param name="restore"><see langword="true"/> to restore NuGet packages before testing, <see langword="false"/> otherwise.</param>
-    /// <param name="build"><see langword="true"/> to build the solution before testing, <see langword="false"/> otherwise.</param>
+    /// <param name="restore"><see langword="true"/> to restore NuGet packages before testing; otherwise, <see langword="false"/>.</param>
+    /// <param name="build"><see langword="true"/> to build the solution before testing; otherwise, <see langword="false"/>.</param>
+    /// <param name="targetFrameworks">The target frameworks to test,
+    /// or <see langword="null"/> to test every target framework.</param>
     /// <param name="cancellationToken">A token that, when signalled, terminates the spawned <c>dotnet</c> child process.</param>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
-    public async Task TestSolutionAsync(
+    /// <remarks>
+    /// <para>An empty list of target frameworks has the same effect as <see langword="null"/>.
+    /// A project that Buildvana SDK does not reach ignores the list, and runs the tests of every target framework.</para>
+    /// </remarks>
+    public Task TestSolutionAsync(
         SolutionContext solution,
         string configuration,
         bool restore,
         bool build,
+        IReadOnlyList<string>? targetFrameworks,
         CancellationToken cancellationToken = default)
     {
         Guard.IsNotNull(solution);
         Guard.IsNotNullOrEmpty(configuration);
-        _reporter.Info("Checking for MTP test projects...");
-        var hasTestProjects = false;
-        foreach (var project in solution.Model.SolutionProjects)
-        {
-            var projectPath = solution.ResolveProjectPath(project);
-            _reporter.Detail($"Checking '{projectPath}'...");
-
-            // bv-internal MSBuild evaluation: run it bare, with none of the configured or forwarded
-            // arguments, as they may be options `dotnet msbuild` would reject.
-            string[] probeArgs = ["msbuild", projectPath, "-nologo", "-getProperty:IsTestingPlatformApplication"];
-            var probe = await RunDotNetAsync(
-                probeArgs,
-                invocation: new(),
-                trailingArgs: [],
-                appendVerbosity: false,
-                outputStreaming: OutputStreaming.Disabled,
-                cancellationToken: cancellationToken).ConfigureAwait(false);
-
-            if (MSBuildBoolean.IsTrue(probe.StandardOutput.Trim()))
-            {
-                _reporter.Detail($"Project '{projectPath}' is a test project, will run tests.");
-                hasTestProjects = true;
-                break;
-            }
-        }
-
-        if (!hasTestProjects)
-        {
-            _reporter.Notice("No test projects found, skipping tests.");
-            return;
-        }
-
         _reporter.Info($"Running tests (restore = {restore}, build = {build})...");
 
         // `dotnet test` consumes --verbosity itself; the configuration and ContinuousIntegrationBuild are
@@ -236,13 +213,22 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
             _reporter.IsVerbosityAtLeast(Verbosity.Detailed) ? "Detailed" : "Normal",
         ];
 
-        await RunDotNetAsync(
+        // The property goes last, so that a forwarded argument cannot run a test application the host cannot run.
+        // MSBuild splits a property argument at a semicolon, so the list separator is escaped.
+        string[] trailingArgs = [
+            ContinuousIntegrationBuildArg(asMSBuildPassthrough: false),
+            .. targetFrameworks is null
+                ? Array.Empty<string>()
+                : [$"--property:{TestTargetFrameworksProperty}={string.Join("%3B", targetFrameworks)}"],
+        ];
+
+        return RunDotNetAsync(
             args,
             invocation: _config.DotNet.Test,
-            trailingArgs: [ContinuousIntegrationBuildArg(asMSBuildPassthrough: false)],
+            trailingArgs: trailingArgs,
             appendVerbosity: true,
             outputStreaming: OutputStreaming.Unconditional,
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+            cancellationToken: cancellationToken);
     }
 
     /// <summary>

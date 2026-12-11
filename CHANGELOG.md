@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **BREAKING CHANGE**: `bv` and Buildvana SDK read no setting from a file named `buildvana.json`, and do not take the file as a [home marker](docs/02-directory-structure.md#location-of-the-home-directory).
   To keep the settings of the file, [rename it to `buildvana.jsonc`](docs/03-configuration-file.md#migration-from-buildvanajson).
+- **BREAKING CHANGE**: `bv test` [looks for test projects](docs/05-bv/05-commands/build-pipeline.md#bv-test) only among the projects that Buildvana SDK reaches.
+  A test project without Buildvana SDK no longer makes `bv test` run `dotnet test`.
 - The header of every [transitive override file](docs/05-bv/05-commands/dependencies.md#transitive-overrides) links the documentation site, and the next apply run of `bv dependencies update` rewrites the files that exist.
 - The heading of the section of each scope in the reports of `bv dependencies` names the scope, as in `=== NuGet packages (scope "packages") ===`.
 - The reports of `bv dependencies` mark the line of each pin that `bv` can move or remove, as `>` marks a pin that changes.
@@ -29,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The report of `bv info` holds one of them, as in `(none) buildvana.jsonc states no repository.url`.
 - Where a line can name an [unmanaged version](docs/05-bv/05-commands/dependencies/01-pins-scopes-policies.md#unmanaged-versions), the reports and messages of `bv dependencies` say "version" in place of "pin".
   For example, a scope without versions reads `no version stated`, in place of `nothing pinned`.
+- `bv test` [skips each target framework of a test project that needs Windows or macOS](docs/05-bv/05-commands/build-pipeline.md#bv-test) on a host without that operating system, and reports the skip.
+    A test project for `net48` and `net10.0` needs no `$(OS)` condition, and an iOS test project no longer makes `bv test` fail on Windows.
 
 ### Bugs fixed in this release
 

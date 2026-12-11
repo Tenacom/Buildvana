@@ -1,6 +1,7 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -24,6 +25,7 @@ namespace Buildvana.Tool.Build;
 internal sealed class BuildPipeline
 {
     private readonly SolutionContext _solution;
+    private readonly SolutionInfoReader _solutionInfo;
     private readonly DotNetService _dotnet;
     private readonly IReporter _reporter;
     private readonly HookRunner _hookRunner;
@@ -34,17 +36,20 @@ internal sealed class BuildPipeline
     /// </summary>
     public BuildPipeline(
         SolutionContext solution,
+        SolutionInfoReader solutionInfo,
         DotNetService dotnet,
         IReporter reporter,
         HookRunner hookRunner,
         BuildvanaConfig config)
     {
         Guard.IsNotNull(solution);
+        Guard.IsNotNull(solutionInfo);
         Guard.IsNotNull(dotnet);
         Guard.IsNotNull(reporter);
         Guard.IsNotNull(hookRunner);
         Guard.IsNotNull(config);
         _solution = solution;
+        _solutionInfo = solutionInfo;
         _dotnet = dotnet;
         _reporter = reporter;
         _hookRunner = hookRunner;
@@ -152,8 +157,56 @@ internal sealed class BuildPipeline
     private Task BuildAsync(string configuration, CancellationToken cancellationToken)
         => _dotnet.BuildSolutionAsync(_solution, configuration, restore: false, cancellationToken);
 
-    private Task TestAsync(string configuration, CancellationToken cancellationToken)
-        => _dotnet.TestSolutionAsync(_solution, configuration, restore: false, build: false, cancellationToken);
+    private async Task TestAsync(string configuration, CancellationToken cancellationToken)
+    {
+        var solutionInfo = await _solutionInfo.ReadAsync(configuration, cancellationToken).ConfigureAwait(false);
+        var selection = TestSelection.Create(solutionInfo, OperatingSystem.IsOSPlatform, requestedFrameworks: []);
+        if (selection.Applications.Count == 0)
+        {
+            _reporter.Notice("No test projects found, skipping tests.");
+            return;
+        }
+
+        foreach (var application in selection.Applications)
+        {
+            ReportSelection(application);
+        }
+
+        if (!selection.HasTestsToRun)
+        {
+            _reporter.Notice("Every test application was skipped, so no tests run.");
+            return;
+        }
+
+        await _dotnet.TestSolutionAsync(
+            _solution,
+            configuration,
+            restore: false,
+            build: false,
+            selection.TargetFrameworkFilter,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private void ReportSelection(TestApplication application)
+    {
+        var project = Path.GetFileName(application.ProjectFile);
+        var targetFramework = application.TargetFramework;
+        switch (application.SkipReason)
+        {
+            case null:
+                _reporter.Detail($"Running the {targetFramework} tests of {project}.");
+                break;
+            case TestSkipReason.UnsupportedHost:
+                _reporter.Notice($"Skipping the {targetFramework} tests of {project}: they run on {application.RequiredOperatingSystem} alone.");
+                break;
+            case TestSkipReason.NotRequested:
+                _reporter.Info($"Skipping the {targetFramework} tests of {project}: --framework does not name {targetFramework}.");
+                break;
+            default:
+                ThrowHelper.ThrowArgumentOutOfRangeException(nameof(application), application.SkipReason, "Unknown skip reason.");
+                break;
+        }
+    }
 
     private Task PackAsync(string configuration, CancellationToken cancellationToken)
         => _dotnet.PackSolutionAsync(_solution, configuration, restore: false, build: false, cancellationToken);
