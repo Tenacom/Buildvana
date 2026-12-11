@@ -21,7 +21,7 @@ namespace Buildvana.Tool.Commands;
     "dependencies show | dependencies | deps show | deps",
     settingsType: typeof(DependenciesSettings),
     usesSdk: true)]
-[Description("Show the repository's dependency versions and the policy governing each pin.")]
+[Description("Show the repository's version declarations and the policy governing each pin.")]
 internal sealed class DependenciesShowCommand(
     DependenciesSettings settings,
     BuildvanaConfig config,
