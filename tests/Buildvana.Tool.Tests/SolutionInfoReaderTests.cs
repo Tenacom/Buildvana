@@ -128,16 +128,20 @@ internal sealed class SolutionInfoReaderTests
         var path = Path.Combine(Path.GetTempPath(), "src", "A", "A.csproj");
         var dump = new ProjectEvaluationDump {
             ProjectFullPath = path,
+            IsMultiTargeting = true,
             IsPackable = true,
             PackAsTool = false,
             PackageId = "Contoso.A",
             TargetFrameworks = [
                 new() {
-                    TargetFramework = "net10.0",
+                    TargetFramework = "net10.0-windows",
+                    TargetFrameworkIdentifier = ".NETCoreApp",
+                    TargetPlatformIdentifier = "Windows",
                     TargetPath = "A.dll",
                     DocumentationFile = "A.xml",
                     OutputType = "Exe",
                     IsTestProject = true,
+                    IsTestingPlatformApplication = true,
                 },
             ],
         };
@@ -145,15 +149,19 @@ internal sealed class SolutionInfoReaderTests
         var project = SolutionInfoReader.Describe("Test.slnx", "Release", [path], [dump]).Projects.Single();
 
         await Assert.That(project.ProjectFile).IsEqualTo(path);
+        await Assert.That(project.IsMultiTargeting).IsTrue();
         await Assert.That(project.IsPackable).IsTrue();
         await Assert.That(project.PackAsTool).IsFalse();
         await Assert.That(project.PackageId).IsEqualTo("Contoso.A");
         var targetFramework = project.TargetFrameworks.Single();
-        await Assert.That(targetFramework.TargetFramework).IsEqualTo("net10.0");
+        await Assert.That(targetFramework.TargetFramework).IsEqualTo("net10.0-windows");
+        await Assert.That(targetFramework.TargetFrameworkIdentifier).IsEqualTo(".NETCoreApp");
+        await Assert.That(targetFramework.TargetPlatformIdentifier).IsEqualTo("Windows");
         await Assert.That(targetFramework.TargetPath).IsEqualTo("A.dll");
         await Assert.That(targetFramework.DocumentationFile).IsEqualTo("A.xml");
         await Assert.That(targetFramework.OutputType).IsEqualTo("Exe");
         await Assert.That(targetFramework.IsTestProject).IsTrue();
+        await Assert.That(targetFramework.IsTestingPlatformApplication).IsTrue();
     }
 
     [Test]
@@ -164,6 +172,7 @@ internal sealed class SolutionInfoReaderTests
         var project = SolutionInfoReader.Describe("Test.slnx", "Release", [path], []).Projects.Single();
 
         await Assert.That(project.ProjectFile).IsEqualTo(path);
+        await Assert.That(project.IsMultiTargeting).IsNull();
         await Assert.That(project.IsPackable).IsNull();
         await Assert.That(project.PackAsTool).IsNull();
         await Assert.That(project.PackageId).IsNull();

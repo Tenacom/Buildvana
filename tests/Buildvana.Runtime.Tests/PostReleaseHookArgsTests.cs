@@ -172,16 +172,20 @@ internal sealed class PostReleaseHookArgsTests
             Projects = [
                 new() {
                     ProjectFile = Path.Combine(home, "src", "A", "A.csproj"),
+                    IsMultiTargeting = true,
                     IsPackable = true,
                     PackAsTool = false,
                     PackageId = "A",
                     TargetFrameworks = [
                         new() {
-                            TargetFramework = "net10.0",
-                            TargetPath = Path.Combine(home, "src", "A", "bin", "Release", "net10.0", "A.dll"),
+                            TargetFramework = "net10.0-windows",
+                            TargetFrameworkIdentifier = ".NETCoreApp",
+                            TargetPlatformIdentifier = "Windows",
+                            TargetPath = Path.Combine(home, "src", "A", "bin", "Release", "net10.0-windows", "A.dll"),
                             DocumentationFile = null,
                             OutputType = "Library",
                             IsTestProject = false,
+                            IsTestingPlatformApplication = false,
                         },
                     ],
                 },
@@ -189,6 +193,7 @@ internal sealed class PostReleaseHookArgsTests
                 // A project Buildvana SDK does not reach states nothing, and its nulls must round-trip.
                 new() {
                     ProjectFile = Path.Combine(home, "src", "B", "B.csproj"),
+                    IsMultiTargeting = null,
                     IsPackable = null,
                     PackAsTool = null,
                     PackageId = null,

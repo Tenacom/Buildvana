@@ -19,14 +19,11 @@ using Microsoft.Build.Framework;
 namespace Buildvana.Sdk.Tasks;
 
 /// <summary>
-/// Writes the evaluated facts of one project to a JSON file, for <c>bv</c> to describe the project to hooks.
+/// Writes the evaluated facts of one project to a JSON file.
 /// </summary>
 /// <remarks>
 /// <para>One file is written per project, named after the project, so that projects built in parallel never
-/// write the same file. <c>bv</c> reads every file of the directory it named, so the file name is an
-/// implementation detail of the pair.</para>
-/// <para>The task judges nothing: it writes the values it is given, and leaves to the hooks the decision
-/// of what a combination of them means.</para>
+/// write the same file.</para>
 /// </remarks>
 public sealed class WriteProjectEvaluationDump : BuildvanaSdkTask
 {
@@ -35,6 +32,8 @@ public sealed class WriteProjectEvaluationDump : BuildvanaSdkTask
 
     [Required]
     public string ProjectFullPath { get; set; } = string.Empty;
+
+    public bool IsMultiTargeting { get; set; }
 
     public bool IsPackable { get; set; }
 
@@ -45,10 +44,6 @@ public sealed class WriteProjectEvaluationDump : BuildvanaSdkTask
     /// <summary>
     /// Gets or sets one item per target framework, whose identity is the target framework.
     /// </summary>
-    /// <remarks>
-    /// <para>Each item carries the <c>TargetPath</c>, <c>DocumentationFile</c>, <c>OutputType</c>, and
-    /// <c>IsTestProject</c> metadata, as the evaluation for its target framework states them.</para>
-    /// </remarks>
 #pragma warning disable CA1819 // Properties should not return arrays - ITaskItem[] properties of MSBuild tasks are a known exception
     public ITaskItem[] TargetFrameworks { get; set; } = [];
 #pragma warning restore CA1819
@@ -60,6 +55,7 @@ public sealed class WriteProjectEvaluationDump : BuildvanaSdkTask
 
         var dump = new ProjectEvaluationDump {
             ProjectFullPath = ProjectFullPath,
+            IsMultiTargeting = IsMultiTargeting,
             IsPackable = IsPackable,
             PackAsTool = PackAsTool,
             PackageId = NullIfEmpty(PackageId),
@@ -84,10 +80,13 @@ public sealed class WriteProjectEvaluationDump : BuildvanaSdkTask
         {
             targetFrameworks.Add(new ProjectEvaluationDumpTargetFramework {
                 TargetFramework = taskItem.ItemSpec,
+                TargetFrameworkIdentifier = NullIfEmpty(taskItem.GetMetadata("TargetFrameworkIdentifier")),
+                TargetPlatformIdentifier = NullIfEmpty(taskItem.GetMetadata("TargetPlatformIdentifier")),
                 TargetPath = taskItem.GetMetadata("TargetPath"),
                 DocumentationFile = NullIfEmpty(taskItem.GetMetadata("DocumentationFile")),
                 OutputType = NullIfEmpty(taskItem.GetMetadata("OutputType")),
-                IsTestProject = string.Equals(taskItem.GetMetadata("IsTestProject"), "true", StringComparison.OrdinalIgnoreCase),
+                IsTestProject = IsTrue(taskItem.GetMetadata("IsTestProject")),
+                IsTestingPlatformApplication = IsTrue(taskItem.GetMetadata("IsTestingPlatformApplication")),
             });
         }
 
@@ -97,8 +96,11 @@ public sealed class WriteProjectEvaluationDump : BuildvanaSdkTask
     // MSBuild has no absent value: a property or metadatum that was never stated reads as an empty string.
     private static string? NullIfEmpty(string value) => value.Length == 0 ? null : value;
 
-    // The project name makes the file recognizable at a glance; the hash of the project path makes it unique,
-    // since a solution may well build two projects of the same name from two directories.
+    private static bool IsTrue(string value) => string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+
+    // The project name makes the file recognizable at a glance.
+    // The hash of the project path makes it unique, because a solution may build two projects
+    // of the same name from two directories.
     private static string GetFileName(string projectFullPath)
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(projectFullPath.ToUpperInvariant()));

@@ -8,11 +8,6 @@ namespace Buildvana.Runtime;
 /// <summary>
 /// Describes one target framework of a <see cref="ProjectInfo"/>, as MSBuild evaluates the project for it.
 /// </summary>
-/// <remarks>
-/// <para>A package can set <c>OutputType</c> or <c>IsTestProject</c> in its build files. NuGet imports those
-/// files into the evaluation for a target framework alone, so these facts are stated per target
-/// framework.</para>
-/// </remarks>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record TargetFrameworkInfo
 {
@@ -20,13 +15,29 @@ public sealed record TargetFrameworkInfo
     public required string TargetFramework { get; init; }
 
     /// <summary>
+    /// Gets the evaluated value of the <c>TargetFrameworkIdentifier</c> property, or <see langword="null"/> when it is empty.
+    /// </summary>
+    public required string? TargetFrameworkIdentifier { get; init; }
+
+    /// <summary>
+    /// Gets the evaluated value of the <c>TargetPlatformIdentifier</c> property, or <see langword="null"/> when it is empty.
+    /// </summary>
+    /// <remarks>
+    /// <para>For a target framework of .NET 5 or later, the property is empty unless the target framework names a
+    /// platform. For every other target framework, MSBuild defaults the property to <c>Windows</c>,
+    /// <c>netstandard2.0</c> included. A value of <c>Windows</c> therefore does not mean that the assembly needs
+    /// Windows.</para>
+    /// </remarks>
+    public required string? TargetPlatformIdentifier { get; init; }
+
+    /// <summary>
     /// Gets the evaluated value of the <c>TargetPath</c> property: the absolute path of the built assembly.
     /// </summary>
     public required string TargetPath { get; init; }
 
     /// <summary>
-    /// Gets the absolute path of the XML documentation file next to <see cref="TargetPath"/>, or
-    /// <see langword="null"/> when the project generates none.
+    /// Gets the absolute path of the XML documentation file next to <see cref="TargetPath"/>,
+    /// or <see langword="null"/> when the project generates none.
     /// </summary>
     public required string? DocumentationFile { get; init; }
 
@@ -39,4 +50,9 @@ public sealed record TargetFrameworkInfo
     /// Gets a value indicating whether the <c>IsTestProject</c> property evaluates to <c>true</c>.
     /// </summary>
     public required bool IsTestProject { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the <c>IsTestingPlatformApplication</c> property evaluates to <c>true</c>.
+    /// </summary>
+    public required bool IsTestingPlatformApplication { get; init; }
 }

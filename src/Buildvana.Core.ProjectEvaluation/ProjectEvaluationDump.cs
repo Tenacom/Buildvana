@@ -9,18 +9,20 @@ namespace Buildvana.Core.ProjectEvaluation;
 /// The evaluated facts of one project: what Buildvana SDK's project evaluation target writes, and what
 /// <c>bv</c> reads to describe a solution's projects to hooks.
 /// </summary>
-/// <remarks>
-/// <para>The members of this type come from the evaluation <c>dotnet pack</c> uses, which for a
-/// multi-targeting project is the outer build. The facts of each target framework come from the inner build
-/// of that framework, which is the only one that imports the build files of the project's packages.</para>
-/// <para>The dump carries no format version. Buildvana SDK and <c>bv</c> are released together, at one
-/// version. A command of <c>bv</c> that reads a dump runs the SDK version check first. The global option
-/// <c>--skip-sdk-check</c> skips the check.</para>
-/// </remarks>
 public sealed record ProjectEvaluationDump
 {
     /// <summary>Gets the full path of the evaluated project.</summary>
     public required string ProjectFullPath { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the project builds through an outer build that runs one inner build per
+    /// target framework.
+    /// </summary>
+    /// <remarks>
+    /// <para>A project that states <c>TargetFrameworks</c> and no <c>TargetFramework</c> is multi-targeting, even
+    /// when <c>TargetFrameworks</c> holds a single target framework.</para>
+    /// </remarks>
+    public bool IsMultiTargeting { get; init; }
 
     /// <summary>
     /// Gets a value indicating whether the project's <c>IsPackable</c> property evaluates to <c>true</c>.
