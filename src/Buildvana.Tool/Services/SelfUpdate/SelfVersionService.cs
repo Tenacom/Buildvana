@@ -328,11 +328,11 @@ internal sealed partial class SelfVersionService
         var isDowngrade = currentVersion is not null && VersionComparer.VersionRelease.Compare(currentVersion, target) > 0;
         var manifestPath = _home.GetFullPath(ToolManifest.FileName);
 
-        // Without a manifest, `dotnet tool install` creates one in a directory of its choice. It looks for a
+        // Without a tool manifest, `dotnet tool install` creates one in a directory of its choice. It looks for a
         // `.git` directory in the directories above, then for a solution file, so it can pick a parent of the
         // home directory. `dotnet new tool-manifest` creates the file in the working directory, from the
-        // .NET SDK 10 on. The check after the run is for an SDK that creates the file elsewhere, as the SDKs
-        // before version 10 did under `.config`.
+        // .NET SDK 10 on. The check after the run is for a .NET SDK that creates the file elsewhere, as every
+        // .NET SDK before version 10 did under `.config`.
         if (!File.Exists(manifestPath))
         {
             await RunDotNetAsync(["new", "tool-manifest"], cancellationToken).ConfigureAwait(false);
@@ -345,7 +345,7 @@ internal sealed partial class SelfVersionService
 
         // `tool update` replaces an entry, and `tool install` adds one. EnsureUsableManifestEntry has rejected an
         // entry without a valid version, so a null `currentVersion` means that the tool manifest has no bv entry.
-        // --tool-manifest names the file, so that the .NET CLI does not look for a manifest above the home
+        // --tool-manifest names the file, so that the .NET CLI does not look for a tool manifest above the home
         // directory.
         string[] args = isDowngrade ? ["tool", "update", ToolPackageId, "--version", targetText, "--allow-downgrade"]
             : currentVersion is not null ? ["tool", "update", ToolPackageId, "--version", targetText]

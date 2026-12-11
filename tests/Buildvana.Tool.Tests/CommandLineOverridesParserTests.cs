@@ -52,9 +52,9 @@ internal sealed class CommandLineOverridesParserTests
         await Assert.That(overrides.ForwardedArgs).IsNull();
     }
 
-    // The two sources cannot coexist in a real invocation (release rejects `--`, pipeline commands reject
-    // `-c` before it), but the precedence is pinned anyway: bv's own surface wins. The forwarded occurrence
-    // is consumed regardless, so the stream never carries the option onward.
+    // The two sources cannot coexist in a real invocation. `release` rejects `--`, and the commands of the build
+    // pipeline reject `-c` before it. The test checks the precedence anyway, and the option given to bv wins.
+    // The forwarded occurrence is consumed regardless, so the stream never carries the option onward.
     [Test]
     public async Task Parse_OptionConfiguration_WinsOverForwarded()
     {

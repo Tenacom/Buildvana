@@ -8,11 +8,11 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Infrastructure.Delegation;
 
 /// <summary>
-/// Infers the <see cref="InstallLayout"/> the running tool executes from by matching its base directory against
+/// Infers the <see cref="InstallLayout"/> the running bv executes from by matching its base directory against
 /// the known .NET tool installation layouts.
 /// </summary>
 /// <remarks>
-/// <para>The layouts are observed behavior, not contractual SDK surface:</para>
+/// <para>The layouts are observed behavior, not a contract of the .NET SDK:</para>
 /// <list type="bullet">
 ///   <item><description>global and <c>--tool-path</c> installs execute from a store,
 ///   <c>…/.store/&lt;id&gt;/&lt;version&gt;/&lt;id&gt;/&lt;version&gt;/tools/&lt;tfm&gt;/&lt;rid&gt;/</c>;</description></item>
@@ -26,11 +26,11 @@ namespace Buildvana.Tool.Infrastructure.Delegation;
 internal static class InstallLayoutDetector
 {
     /// <summary>
-    /// Infers the installation layout of the tool executing from <paramref name="baseDirectory"/>.
+    /// Infers the installation layout of a <c>bv</c> executing from <paramref name="baseDirectory"/>.
     /// </summary>
-    /// <param name="baseDirectory">The tool's base directory, typically <c>AppContext.BaseDirectory</c>.</param>
-    /// <param name="packageId">The tool's NuGet package ID.</param>
-    /// <param name="version">The tool's version, in normalized form (no build metadata).</param>
+    /// <param name="baseDirectory">The base directory of <c>bv</c>, typically <c>AppContext.BaseDirectory</c>.</param>
+    /// <param name="packageId">The NuGet package ID of <c>bv</c>.</param>
+    /// <param name="version">The version of <c>bv</c>, in normalized form (no build metadata).</param>
     /// <returns>The inferred layout.</returns>
     public static InstallLayout Detect(string baseDirectory, string packageId, string version)
     {

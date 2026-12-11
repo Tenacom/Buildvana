@@ -29,7 +29,8 @@ namespace Buildvana.Tool;
 internal static class Program
 {
     // The verbosity in effect when --verbosity is not given, for every command alike. It matches the default of
-    // `dotnet restore`/`build`/`test`/`pack`, which the build pipeline commands wrap and forward it to.
+    // `dotnet restore`/`build`/`test`/`pack`. The build pipeline wraps those commands, and passes the verbosity
+    // to them.
     private const Verbosity DefaultVerbosity = Verbosity.Minimal;
 
     public static async Task<int> Main(string[] args)

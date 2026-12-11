@@ -15,7 +15,7 @@ namespace Buildvana.Tool.Services;
 
 /// <summary>
 /// Rewrites in-tree references to packages produced by the current build, so that a self-hosting (dogfooded)
-/// project can bump its own SDK/tool/package references as part of the "Prepare release" commit.
+/// project can move its own references to the new versions in the post-release commit.
 /// </summary>
 /// <remarks>
 /// <para>The caller supplies the map of produced packages, typically obtained from
@@ -62,9 +62,9 @@ internal sealed class SelfReferenceUpdater
     /// Rewrites in-tree references to packages produced by the current build.
     /// </summary>
     /// <param name="producedPackages">The packages produced by the current build, as a map from package ID to version.</param>
-    /// <returns>The list of files that were actually modified. Pass this to
-    /// <see cref="Release.ServerRelease.AddPostReleaseCommit(string, string[])"/> to commit them
-    /// into a separate post-release commit on top of the "Prepare release" commit.</returns>
+    /// <returns>The list of files that were actually modified. Pass this list to
+    /// <see cref="Release.ServerRelease.AddPostReleaseCommit(string, string[])"/> to commit the files
+    /// into the post-release commit, on top of the release commit.</returns>
     /// <exception cref="Buildvana.Core.BuildFailedException">The home directory keeps its tool manifest under
     /// <c>.config</c>, where the rewrite would miss it and the post-release commit would leave the bv entry at
     /// the old version.</exception>

@@ -14,30 +14,32 @@ namespace Buildvana.Tool.Infrastructure.Delegation;
 /// </summary>
 /// <remarks>
 /// <para><c>dotnet tool run</c> resolves a tool of a tool manifest through this cache alone. It loads the
-/// per-package file <c>&lt;dotnet home&gt;/.dotnet/toolResolverCache/1/&lt;package id&gt;</c>, and looks for an
-/// entry with the version that the manifest states. It then checks that the executable of the entry still exists
-/// (see <c>LocalToolsCommandResolver</c> and <c>LocalToolsResolverCache</c> in the dotnet/sdk repository).
+/// per-package file <c>&lt;dotnet home&gt;/.dotnet/toolResolverCache/1/&lt;package id&gt;</c>.
+/// In that file, it looks for an entry with the version stated in the tool manifest.
+/// It then checks that the executable of the entry still exists (see <c>LocalToolsCommandResolver</c> and
+/// <c>LocalToolsResolverCache</c> in the dotnet/sdk repository).
 /// Presence of the package in the NuGet global packages folder is neither necessary nor sufficient. This probe
 /// makes the same check.</para>
-/// <para>The cache is not contractual SDK surface, which is why the probe is only ever trusted in the skip
+/// <para>The cache is no contract of the .NET SDK, which is why the probe is only ever trusted in the skip
 /// direction: a hit skips the restore, and a miss — including an unreadable or unrecognizable cache — falls
-/// back to restoring, which is always correct. Format drift in a future SDK can cost an unnecessary restore,
-/// never a broken run. The SDK itself reads the cache leniently and treats a corrupt file as empty ("it is not
-/// the source of truth").</para>
-/// <para>One known false-hit window: the SDK also matches entries on the bundled target framework of the SDK
-/// that runs <c>dotnet tool run</c>, which this probe cannot know without spawning a process, so it matches on
-/// version alone. Right after an SDK major upgrade the cache may hold only the old framework's entry: the probe
+/// back to restoring, which is always correct. A change of format in a later .NET SDK can cost an unnecessary
+/// restore, never a broken run. The .NET SDK itself reads the cache leniently, and treats a corrupt file as
+/// empty ("it is not the source of truth").</para>
+/// <para>The probe can report a false hit. The .NET SDK also matches an entry on the bundled target framework of
+/// the .NET SDK that runs <c>dotnet tool run</c>. The probe cannot know that target framework without spawning a
+/// process, so it matches on version alone.
+/// Right after a major upgrade of the .NET SDK, the cache may hold only the entry of the old framework: the probe
 /// hits, the skipped restore turns out to be needed, and the delegated run fails with the CLI's own actionable
 /// "Run 'dotnet tool restore'" message; one manual restore appends the new entry and heals the machine for
 /// good. (Matching the framework against this process's runtime instead would misfire persistently on machines
-/// with side-by-side SDKs, forcing a restore on every invocation — worse than the yearly hiccup.)</para>
+/// with side-by-side .NET SDKs, forcing a restore on every invocation — worse than the yearly hiccup.)</para>
 /// </remarks>
 /// <param name="cacheDirectory">The resolver cache directory (what <c>toolResolverCache</c> resolves to);
 /// see <see cref="CreateDefault"/> for the real one.</param>
 internal sealed class ToolResolverCacheProbe(string cacheDirectory)
 {
     // The cache's on-disk format version, a path segment under the cache directory (LocalToolResolverCacheVersion
-    // in the SDK).
+    // in the .NET SDK).
     private const string CacheFormatVersion = "1";
 
     /// <summary>
@@ -57,7 +59,8 @@ internal sealed class ToolResolverCacheProbe(string cacheDirectory)
     {
         try
         {
-#pragma warning disable CA1308 // Normalize strings to uppercase — the SDK names cache files with the lowercased package ID; uppercasing would miss them
+            // The .NET SDK names cache files with the lowercased package ID, so an uppercased name would miss them.
+#pragma warning disable CA1308 // Normalize strings to uppercase
             var cacheFile = Path.Combine(cacheDirectory, CacheFormatVersion, packageId.ToLowerInvariant());
 #pragma warning restore CA1308
             if (!File.Exists(cacheFile))

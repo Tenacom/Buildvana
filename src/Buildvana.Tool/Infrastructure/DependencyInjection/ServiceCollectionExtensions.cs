@@ -29,7 +29,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Buildvana.Tool.Infrastructure.DependencyInjection;
 
 /// <summary>
-/// Provides extension methods for <see cref="IServiceCollection"/> to add Buildvana Tool services.
+/// Provides extension methods for <see cref="IServiceCollection"/> to add the services of <c>bv</c>.
 /// </summary>
 internal static class ServiceCollectionExtensions
 {

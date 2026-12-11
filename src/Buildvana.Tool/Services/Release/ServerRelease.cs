@@ -62,7 +62,7 @@ internal sealed class ServerRelease : IAsyncDisposable
     public bool IsDisposed { get; private set; }
 
     /// <summary>
-    /// Gets the SHA of the "Prepare release" commit, once it has been created.
+    /// Gets the SHA of the release commit, once it has been created.
     /// </summary>
     /// <remarks>
     /// <para>This is the commit the release tag points to, regardless of any post-release commits
@@ -111,7 +111,7 @@ internal sealed class ServerRelease : IAsyncDisposable
     }
 
     /// <summary>
-    /// Ensures that a "Prepare release" commit exists, creating one if necessary.
+    /// Ensures that a release commit exists, creating one if necessary.
     /// </summary>
     /// <remarks>
     /// <para>The first call commits whatever is staged - nothing at all, when no caller has staged anything -
@@ -242,9 +242,8 @@ internal sealed class ServerRelease : IAsyncDisposable
         _git.Commit(message);
         _postReleaseCommits++;
 
-        // No rollback registered here on purpose: the rollback installed by EnsureReleaseCommit
-        // walks back 1 + _postReleaseCommits commits, so post-release commits are covered by
-        // a single, ordered rollback rather than per-commit rollbacks popped LIFO.
+        // The rollback registered by EnsureReleaseCommit also undoes this commit, because it reads
+        // _postReleaseCommits when it runs.
     }
 
     /// <summary>
@@ -414,9 +413,6 @@ internal sealed class ServerRelease : IAsyncDisposable
     /// written once the version has been read. Hence the release commit is always made first under
     /// <see cref="ProvisionalMessage"/> and named afterwards, by this method, and every method that changes
     /// the commit's tree ends by calling it.</para>
-    /// <para>Skipping the refresh here is what made a version-spec bump publish a version one patch below
-    /// the one its own artifacts were built with: the version file reached the commit after the height had
-    /// been computed, so the new version line looked as if it had no committed history at all.</para>
     /// </remarks>
     private void NameReleaseCommit()
     {

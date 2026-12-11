@@ -5,7 +5,7 @@ namespace Buildvana.Tool.Infrastructure.Delegation;
 
 /// <summary>
 /// The kind of installation the running bv executes from, inferred from its base directory by
-/// <see cref="InstallLayoutDetector"/>. The layouts are not contractual SDK surface, so detection degrades to
+/// <see cref="InstallLayoutDetector"/>. The layouts are no contract of the .NET SDK, so detection degrades to
 /// <see cref="Unknown"/> for anything unrecognized; see each member for how the delegation decision treats it.
 /// </summary>
 /// <remarks>

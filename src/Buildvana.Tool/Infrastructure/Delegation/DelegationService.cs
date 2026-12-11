@@ -143,9 +143,9 @@ internal sealed class DelegationService(
             cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    // Restores the tools of the manifest, so that `dotnet tool run` can resolve the local bv. The output of the
-    // restore is streamed, so that a download does not look like a hang. A failed restore is a warning.
-    // `dotnet tool restore` attempts every tool of the manifest, so the failure may be about another tool,
+    // Restores the tools of the tool manifest, so that `dotnet tool run` can resolve the local bv. The output of
+    // the restore is streamed, so that a download does not look like a hang. A failed restore is a warning.
+    // `dotnet tool restore` attempts every tool of the tool manifest. The failure may thus be about another tool,
     // while the package of bv did restore. When bv itself is missing, the delegated run fails at once, with
     // the message of the dotnet CLI.
     private async Task RestoreToolsAsync(

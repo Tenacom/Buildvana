@@ -23,7 +23,7 @@ internal sealed class SolutionDriverProjectTests
         await Assert.That(project).Contains(""""Targets="BV_DumpPackageItems"""");
     }
 
-    // A project the SDK never reaches has no such target, and must not end the run.
+    // A project never reached by Buildvana SDK has no such target, and must not end the run.
     [Test]
     public async Task Create_SkipsAProjectWithoutTheTarget()
     {
