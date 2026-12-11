@@ -189,15 +189,15 @@ It carries every member of `PostReleaseHookArgs` except `Dogfooding`, which desc
 `PostUpdateHookArgs.Load()` reads the args of the `deps/post-update` hook.
 It carries the same `RuntimeInfo` section, plus:
 
-| Member               | Type           | Content                                                                                                                                          |
-| -------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Check`              | boolean        | Whether the run reports what it would do and changes nothing, as `--check` asks.                                                                 |
-| `NetSdk`             | object or null | What the run made of the .NET SDK baseline, or `null` when the scope was not selected or the repository pins none.                               |
-| `Sdks`               | array          | What the run made of the MSBuild project SDK versions.                                                                                           |
-| `Tools`              | array          | What the run made of the .NET local tool versions.                                                                                               |
-| `Packages`           | array          | What the run made of the package versions that belong to no additional group.                                                                    |
-| `AdditionalPackages` | array          | One entry per additional package group, in configuration order, each holding the `Caption` of the group and its `Results`.                       |
-| `Overrides`          | array          | The transitive overrides in effect, each holding `PackageId`, `DeclaringFile`, and `Version`, which is `null` for a promotion without a version. |
+| Member               | Type           | Content                                                                                                                                                                                                                                                                         |
+| -------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Check`              | boolean        | Whether the run reports what it would do and changes nothing, as `--check` asks.                                                                                                                                                                                                |
+| `NetSdk`             | object or null | What the run made of the .NET SDK baseline, or `null` when the scope was not selected or `global.json` states no .NET SDK version.                                                                                                                                              |
+| `Sdks`               | array          | What the run made of the MSBuild project SDK versions.                                                                                                                                                                                                                          |
+| `Tools`              | array          | What the run made of the .NET local tool versions.                                                                                                                                                                                                                              |
+| `Packages`           | array          | What the run made of the package versions that belong to no additional group.                                                                                                                                                                                                   |
+| `AdditionalPackages` | array          | One entry per additional package group, each holding the `Caption` of the group and its `Results`. A group that declares no version has no entry. The order of the entries may differ from the order of the groups in the configuration file, so find a group by its `Caption`. |
+| `Overrides`          | array          | The transitive overrides in effect, each holding `PackageId`, `DeclaringFile`, and `Version`, which is `null` for a promotion without a version.                                                                                                                                |
 
 Every one of those results, `NetSdk` included, states one pin or one unmanaged version:
 
