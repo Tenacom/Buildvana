@@ -8,8 +8,9 @@ using Buildvana.Core.ProjectEvaluation;
 using Buildvana.Core.Testing;
 using Buildvana.Tool.Services.Solution;
 
-// The reader spawns MSBuild, so the process runner is a fake here, scripted to write what the SDK's project
-// evaluation target would have written into the directory the command line names.
+// The reader spawns MSBuild, so the process runner is a fake here.
+// The fake writes what the project evaluation target of Buildvana SDK would write, into the directory named on
+// the command line.
 internal sealed class SolutionInfoReaderTests
 {
     private const string DumpDirectoryArgumentPrefix = "-property:BV_ProjectEvaluationDumpDirectory=";

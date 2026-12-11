@@ -23,13 +23,13 @@ namespace Buildvana.Tool.Services.Solution;
 /// </summary>
 /// <remarks>
 /// <para>The runner writes a driver project (see <see cref="SolutionDriverProject"/>), runs the target through
-/// it, and reads the files the target writes. Evaluation happens in a process of its own, with the
-/// repository's own SDK: the same view a build has, which is the only view that agrees with what the
-/// repository actually builds.</para>
+/// it, and reads the files the target writes. Evaluation happens in a process of its own, with the .NET SDK
+/// of the repository. The evaluation thus sees each project as a build sees it. No other view agrees with what
+/// the repository actually builds.</para>
 /// <para>Evaluating in process, through MSBuild's own libraries, was considered and rejected. Evaluating a
-/// project loads the NuGet assemblies the repository's SDK carries into the same load context as the ones
-/// <c>bv</c> uses to talk to package sources, and one simple name means one assembly: which of the two wins
-/// would depend on the SDK a repository pins.</para>
+/// project loads the NuGet assemblies of the .NET SDK of the repository. They would share a load context with
+/// the NuGet assemblies used by <c>bv</c> to talk to package sources. A load context holds one assembly per
+/// simple name, so the assembly that wins would depend on the .NET SDK of the repository.</para>
 /// <para>The invocation is bv's own, so it takes none of the arguments and environment variables the
 /// configuration file states for <c>dotnet</c> commands: those describe builds, and would be rejected by
 /// <c>dotnet msbuild</c> more often than not.</para>
@@ -137,8 +137,9 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
         return contents;
     }
 
-    // A file is written by the SDK the tool checked before running, so a file it cannot read means the two
-    // disagree about the contract, not that the user did something wrong.
+    // Buildvana SDK writes the file, at the version accepted by the SDK version check of bv before the run.
+    // An unreadable file therefore means that bv and Buildvana SDK disagree about the contract.
+    // It does not mean that the user did something wrong.
     private static T ReadFile<T>(string path, SolutionTarget<T> target)
     {
         try

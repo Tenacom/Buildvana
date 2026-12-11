@@ -25,7 +25,7 @@ namespace Buildvana.Tool.Infrastructure.Execution;
 /// </remarks>
 internal static class CommandRegistry
 {
-    // The build pipeline, in execution order. Defines the order pipeline commands appear in `bv`'s help.
+    // The build pipeline, in execution order. The help of `bv` lists these commands in the same order.
     // Non-pipeline nodes are appended after, ordered by name.
     private static readonly string[] PipelineCommandNames = ["clean", "restore", "build", "test", "pack"];
 

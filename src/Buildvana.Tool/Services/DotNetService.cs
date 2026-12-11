@@ -32,7 +32,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
     private readonly IProcessRunner _processRunner;
 
     // Resolved on first use, which is the NuGet push alone. Constructing the version service opens the Git
-    // repository, and a build does not need it: the SDK computes the version itself.
+    // repository. A build does not need the version service, because Buildvana SDK computes the version itself.
     private readonly Lazy<VersionService> _version;
     private readonly BuildvanaConfig _config;
 

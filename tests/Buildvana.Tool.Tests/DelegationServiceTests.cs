@@ -76,7 +76,7 @@ internal sealed class DelegationServiceTests
         await Assert.That(runner.InheritedStdioRuns.Count).IsEqualTo(0);
     }
 
-    // With a manifest in both places, the dotnet CLI reads the two as one, and writes the bv entry into the one
+    // With a tool manifest in both places, the dotnet CLI reads the two as one, and writes the bv entry into the one
     // under .config. A move would fail on the existing file, so the message asks for a merge.
     [Test]
     public async Task TryDelegate_WithManifestsInBothPlaces_FailsNamingTheMerge()
@@ -206,9 +206,9 @@ internal sealed class DelegationServiceTests
         await Assert.That(runner.InheritedStdioRuns.Count).IsEqualTo(0);
     }
 
-    // The manifest's install always runs: a version-matching bv still delegates when it does not run from
-    // the package cache (a global install, or an unrecognized layout) — silently, since naming a version
-    // would only repeat the one that is already running.
+    // The local bv always runs. A bv at the version of the local bv still delegates when it does not run from
+    // the package cache, as with a global install or an unrecognized layout. It delegates silently, because
+    // naming a version would only repeat the one that is already running.
     [Test]
     [Arguments(InstallLayout.ToolStore)]
     [Arguments(InstallLayout.Unknown)]

@@ -22,10 +22,11 @@ internal static class RuntimeAccess
     /// <returns>The accessed value.</returns>
     /// <exception cref="BuildFailedException">The accessor failed; the message is the accessor's own.</exception>
     /// <remarks>
-    /// <para>Secret accessors such as <c>GetToken()</c> and <c>GetApiKey()</c> live in the Runtime library,
-    /// so that hooks and bv resolve secrets through one code path; their failures, though, must surface as
-    /// ordinary build failures rather than as an unhandled exception from a library bv happens to use. Every
-    /// call into a throwing Runtime accessor goes through here, so the translation exists exactly once.</para>
+    /// <para>Secret accessors such as <c>GetToken()</c> and <c>GetApiKey()</c> live in <c>Buildvana.Runtime</c>,
+    /// so that hooks and bv resolve secrets through one code path. A failure of such an accessor must still surface
+    /// as an ordinary build failure, and not as an unhandled exception from a library used by bv. Every call into
+    /// a throwing accessor of <c>Buildvana.Runtime</c> goes through here, so the translation exists exactly
+    /// once.</para>
     /// </remarks>
     public static T Translate<T>(Func<T> accessor)
     {

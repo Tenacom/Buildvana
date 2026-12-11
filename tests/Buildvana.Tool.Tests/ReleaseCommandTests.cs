@@ -253,7 +253,8 @@ internal sealed class ReleaseCommandTests
             $"Test.Lib.{ReleasedVersion}.snupkg",
         ]);
 
-        // Assets listed by an asset list carry its description and MIME type; packages get the defaults.
+        // Assets listed by a release asset list carry the description and the MIME type from the list.
+        // Packages get the defaults.
         var setup = assets.Single(x => x.Path.EndsWith("setup.exe", StringComparison.Ordinal));
         await Assert.That(setup.Description).IsEqualTo("Setup program");
         await Assert.That(setup.MimeType).IsEqualTo("application/vnd.microsoft.portable-executable");

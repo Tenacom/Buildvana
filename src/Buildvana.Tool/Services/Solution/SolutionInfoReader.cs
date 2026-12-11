@@ -20,8 +20,8 @@ namespace Buildvana.Tool.Services.Solution;
 /// in a build configuration.
 /// </summary>
 /// <remarks>
-/// <para>The reader runs the SDK's project evaluation target on every project of the solution, through
-/// <see cref="SolutionTargetRunner"/>, and reads the files the target writes.</para>
+/// <para>The reader runs the project evaluation target of Buildvana SDK on every project of the solution,
+/// through <see cref="SolutionTargetRunner"/>. It then reads the files written by the target.</para>
 /// <para>The reader keeps the model of each configuration it has read, so a command that runs several hooks
 /// evaluates the projects once.</para>
 /// </remarks>

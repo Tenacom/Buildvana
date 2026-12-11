@@ -52,11 +52,8 @@ internal sealed class ReleaseCommand(
         var platform = services.GetRequiredService<CIPlatform>();
         var git = services.GetRequiredService<IGitService>();
 
-        // Perform some preliminary checks.
-        // Everything from here to the draft release reads the configuration, the environment, the current
-        // branch, the repository's version history, and the public API files. A build changes none of them, so
-        // it all runs first: a release that cannot succeed is refused at once, before there is anything to
-        // build or to roll back.
+        // The checks up to ServerRelease.BeginAsync refuse a release that cannot succeed.
+        // A check that fails there leaves nothing to roll back, because the release has not begun.
         reporter.Info($"Running on {platform.Name}.");
         _ = GitHost.ParseRepositoryUrl(config.Repository);
         var remote = services.GetRequiredService<ReleaseRemoteResolver>().Resolve();
@@ -85,7 +82,6 @@ internal sealed class ReleaseCommand(
         var postPackHookArgsFactory = services.GetRequiredService<PostPackHookArgsFactory>();
         var postReleaseHookArgsFactory = services.GetRequiredService<PostReleaseHookArgsFactory>();
 
-        // With no committer identity, the release cannot commit.
         var identity = ReleaseCommitterIdentity.Resolve(config.Git, platform, git.CommitterIdentity)?.Identity
             ?? throw new BuildFailedException(
                 "Cannot determine a committer identity for release commits. "
@@ -93,7 +89,6 @@ internal sealed class ReleaseCommand(
         git.CommitterIdentity = identity;
         reporter.Notice($"Using committer identity: {identity.Name} <{identity.Email}>");
 
-        // Set fallback Git credentials if the host can provide them.
         var pushUsername = host.PushUsername;
         var pushPassword = host.GetToken();
         if (pushUsername is not null && pushPassword is not null)
@@ -108,25 +103,23 @@ internal sealed class ReleaseCommand(
                 + "Fetch and push operations may fail if the repository is not already authenticated.");
         }
 
-        // The version checks and the tag check have to see the tags the release remote has, which a shallow
-        // or stale clone may lack.
+        // The version checks and the tag check read the tags of the release remote.
+        // A shallow or stale clone may lack some of them.
         git.FetchTags(remote);
         version.RefreshLatestVersions();
 
-        // Perform an initial versioning consistency check.
-        // This is a tad more relaxed than the final check, as it takes into account that we may still increment the current version
-        // (for example by updating the changelog).
+        // The release commit has yet to raise the Git height, and with it the version.
+        // This check therefore accepts a version equal to the latest one.
         version.EnsureConsistency(false);
 
-        // Compute the version spec change to apply, if any.
-        // This implies more checks and possibly throws, so do it as early as possible.
         var versionSpecChange = version.ComputeVersionSpecChange(
             requestedChange: settings.ResolveBump(),
             checkPublicApiFiles: config.Release.CheckPublicApi);
 
         var stepOutputs = platform.HasStepOutputs ? platform.OpenStepOutputs() : null;
 
-        // Release artifacts are deterministic by definition, whatever the platform.
+        // ContinuousIntegrationBuild is false by default on the Local platform.
+        // A release builds deterministic artifacts on every platform.
         dotnet.ContinuousIntegrationBuild = true;
 
         var release = await ServerRelease.BeginAsync(
@@ -138,7 +131,6 @@ internal sealed class ReleaseCommand(
             stepOutputs).ConfigureAwait(false);
         await using (release.ConfigureAwait(false))
         {
-            // Modify version file if required.
             if (versionSpecChange != VersionSpecChange.None)
             {
                 var versionFile = VersionFile.Load(home);
@@ -155,7 +147,6 @@ internal sealed class ReleaseCommand(
                 }
             }
 
-            // Update declared API files only when releasing a stable version
             if (version.IsPrerelease)
             {
                 reporter.Notice("Declared API update skipped: not needed on prerelease.");
@@ -173,7 +164,6 @@ internal sealed class ReleaseCommand(
                 }
             }
 
-            // Update changelog according to the configured policy (none | stable | all).
             var changelogUpdated = false;
             var changelogUpdates = config.Release.ChangelogUpdates;
             var shouldUpdateChangelog = changelogUpdates != ChangelogUpdates.None
@@ -191,8 +181,6 @@ internal sealed class ReleaseCommand(
             }
             else
             {
-                // An empty "Unreleased changes" section is substituted from release.emptyChangelog when configured;
-                // otherwise the release fails.
                 string? emptyChangelogSubstitute = null;
                 if (changelog.HasUnreleasedChanges())
                 {
@@ -210,46 +198,30 @@ internal sealed class ReleaseCommand(
                         "Changelog \"Unreleased changes\" section is empty; substituting the configured release.emptyChangelog text.");
                 }
 
-                // Update the changelog and commit the change before building.
-                // This ensures that the Git height is up to date when computing a version for the build artifacts.
                 changelog.PrepareForRelease(emptyChangelogSubstitute);
                 release.UpdateRepository(ChangelogService.FileName);
                 changelogUpdated = true;
             }
 
-            // Create the release commit now, if none of the steps above had anything to commit.
-            // The Git height, hence the version, must be final before anything is built: a release commit
-            // created later would bump the height after the fact, tagging and publishing a version one
-            // patch above the one the artifacts were built with. This call is also what makes the later
-            // AddPostReleaseCommit legal, as that method requires the release commit to exist already.
+            // The steps above may have left nothing to commit, and then no release commit exists yet.
+            // The release commit raises the Git height, and with it the version, so it must exist before the build.
+            // A release commit made after the build would publish a version one patch above the version of the artifacts.
             release.EnsureReleaseCommit();
 
-            // At this point we know what the actual published version will be.
-            // Time for a final consistency check.
             version.EnsureConsistency(true);
 
-            // Ensure that the release tag doesn't already exist, here or on the release remote, whose tags
-            // were fetched above.
+            // The local tags include the tags of the release remote, fetched above.
             BuildFailedException.ThrowIf(git.TagExists(version.CurrentStr), $"Tag '{version.CurrentStr}' already exists in repository.");
 
-            // The version is now final: everything that could still move it (the version spec change, the
-            // changelog update, the release commit) has happened, the tag check above is the last thing that
-            // can refuse this particular version, and the artifacts are built from here on. This is the one
-            // place where stating the version is a record of a decision rather than a guess.
+            // version.CurrentStr is computed again whenever the release commit changes.
+            // releasedVersion keeps the version of the artifacts built below.
             var releasedVersion = version.CurrentStr;
             reporter.Notice($"Releasing version {releasedVersion}.");
 
-            // Build, test, and pack the tree of the release commit, in the one pipeline run of the release.
-            // The run comes after the commit, so that the artifacts carry the version that is tagged and
-            // published. A run before the commit would test a tree that differs from this one only by the
-            // version file, the declared API files, and the changelog, at the cost of a second build. A
-            // failure here rolls back the release commit and the draft release, like any later failure.
             await pipeline.RunThroughAsync(BuildStep.Pack, configuration, cancellationToken).ConfigureAwait(false);
 
             if (changelogUpdated)
             {
-                // Finalize the new section of the changelog with the version actually released: its title
-                // names that version, and its file links are pinned to that version's tag.
                 changelog.FinalizeNewSection();
                 release.UpdateRepository(ChangelogService.FileName);
             }
@@ -258,13 +230,11 @@ internal sealed class ReleaseCommand(
                 reporter.Notice("Changelog new section finalization skipped: changelog has not been updated.");
             }
 
-            // Discover the packages produced by the pack step; the args of both hooks and the self-reference
-            // update consume the map.
             var producedPackages = ArtifactsHelper.DiscoverProducedPackages(artifactsPath, version.CurrentStr, reporter);
             var dogfooding = config.Release.Dogfood;
 
-            // Run the repo-owned post-pack hook, if present. The files it changes join the release commit,
-            // which the release tag names, so that files derived from the released code describe it.
+            // The files changed by the release/post-pack hook join the release commit, which the release tag names.
+            // A file derived from the released code then belongs to the tagged tree.
             var (postPackHookOutcome, postPackHookUpdates) = await git.TrackChangesAsync(
                 () => hookRunner.RunHookAsync(
                     token => postPackHookArgsFactory.CreateAsync(
@@ -284,8 +254,8 @@ internal sealed class ReleaseCommand(
 
             if (postPackHookUpdates.Count > 0)
             {
-                // The amended commit yields the version again. The artifacts carry the version computed before
-                // the build, so a hook that moves it, by changing VERSION for one, fails the release.
+                // UpdateRepository computes the version again from the amended release commit.
+                // A hook can move the version, for example with a change to the VERSION file.
                 release.UpdateRepository([.. postPackHookUpdates]);
                 if (!string.Equals(version.CurrentStr, releasedVersion, StringComparison.Ordinal))
                 {
@@ -295,14 +265,11 @@ internal sealed class ReleaseCommand(
                 }
             }
 
-            // Run the repo-owned post-release hook, if present. It runs whether or not dogfooding is
-            // enabled; the files it changes are detected by snapshotting the working tree around it
-            // and join the post-release commit alongside the self-reference rewrites.
-            // The hook must run before the self-reference update. It is a file-based app inside the
-            // repository tree, so its build resolves the Buildvana versions that the tree states, such as
-            // the one of Buildvana SDK in global.json. The packages produced by this release reach a feed
-            // only after publish. A hook that needs the new versions can read them from its args'
-            // Release properties instead of the rewritten files.
+            // The release/post-release hook runs before the self-reference update.
+            // The hook is a file-based app under the home directory, so its build reads the Buildvana versions stated
+            // there, such as the version of Buildvana SDK in global.json.
+            // After the self-reference update, those versions name packages of this release, which no feed has yet.
+            // A hook reads the new versions from its args instead.
             var (postReleaseHookOutcome, postReleaseHookUpdates) = await git.TrackChangesAsync(
                 () => hookRunner.RunHookAsync(
                     token => postReleaseHookArgsFactory.CreateAsync(
@@ -321,12 +288,8 @@ internal sealed class ReleaseCommand(
                 reporter.Notice(DescribeHookUpdates(PostReleaseHookArgs.Event, postReleaseHookUpdates.Count));
             }
 
-            // Update in-tree references to packages produced by this release (dogfooding).
-            // Must happen after pack (so the produced .nupkg files exist and the build ran against the
-            // previously-published versions) and before push (so the rewrites travel with the release commit).
-            // Goes into a separate commit so the tagged "Prepare release" commit reflects the actual built
-            // state (which still references the previously-published versions); the post-release commit is
-            // marked [skip ci] because the new packages aren't in the feed yet at push time.
+            // The self-reference rewrites go into the post-release commit, and not into the release commit.
+            // The release tag then names the tree that was built.
             IReadOnlyList<string> selfReferenceUpdates = [];
             if (dogfooding)
             {
@@ -351,15 +314,16 @@ internal sealed class ReleaseCommand(
                 reporter.Notice("Self-reference update skipped: option 'dogfood' is false.");
             }
 
-            // Assemble the post-release commit from the self-reference rewrites and the hook's changes.
+            // The post-release commit reaches the release remote before the packages of this release reach a feed.
+            // A CI build of the self-reference rewrites would fail at restore, so the message carries [skip ci].
             string[] postReleaseUpdates = [.. selfReferenceUpdates.Union(postReleaseHookUpdates, StringComparer.Ordinal)];
             if (postReleaseUpdates.Length > 0)
             {
                 release.AddPostReleaseCommit($"Post-release updates for {version.CurrentStr} [skip ci]", postReleaseUpdates);
             }
 
-            // Gather build assets from Buildvana.Sdk release asset lists.
-            // Must happen before the push, which has the host check the assets while nothing has left the clone.
+            // Buildvana SDK writes a release asset list for each project with release assets.
+            // PushUpdates checks every asset, so every asset is added before it.
             reporter.Info("Reading release asset lists...");
             foreach (var path in UserDirectory.EnumerateFiles(artifactsPath, "*.assets.txt"))
             {
@@ -389,7 +353,6 @@ internal sealed class ReleaseCommand(
                 }
             }
 
-            // Add NuGet packages as assets
             foreach (var path in UserDirectory.EnumerateFiles(artifactsPath, "*.nupkg"))
             {
                 release.AddAsset(path);
@@ -402,10 +365,8 @@ internal sealed class ReleaseCommand(
 
             release.PushUpdates();
 
-            // Publish NuGet packages
             await dotnet.NuGetPushAllAsync(artifactsPath, cancellationToken).ConfigureAwait(false);
 
-            // Last but not least, publish the release.
             await release.PublishAsync().ConfigureAwait(false);
         }
 
@@ -413,7 +374,7 @@ internal sealed class ReleaseCommand(
         return 0;
     }
 
-    // Never one: a transfer yields both files of every pair it modifies, so there is no singular case to report.
+    // The count is never 1, because a transfer modifies both files of a pair.
     private static string DescribeModifiedApiFiles(int count, string kind) => count switch {
         0 => $"No {kind} API files were modified.",
         _ => string.Create(CultureInfo.InvariantCulture, $"{count} {kind} API files were modified."),

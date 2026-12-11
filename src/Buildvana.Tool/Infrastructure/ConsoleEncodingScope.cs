@@ -166,8 +166,8 @@ internal sealed class ConsoleEncodingScope : IDisposable
     // The build number is the .NET CLI's, from UILanguageOverride.OperatingSystemSupportsUtf8: below Windows 10
     // 1909 the console host is old enough for codepage 65001 to misbehave. No try/catch can stand in for this
     // check, because setting the encoding on those machines succeeds — the hazard is a destabilized console host,
-    // not a failed call — and the number needs no keeping in step with future SDKs, since the build it names went
-    // out of support in 2022 and nothing below it can run this tool anyway.
+    // not a failed call — and the number needs no keeping in step with later .NET SDKs, since the build it names
+    // went out of support in 2022 and nothing below it can run bv anyway.
     // The CLI's guard also enumerates the platforms that have no console encoding APIs. That list is not repeated
     // here: ReplaceWithUtf8 catches what those platforms throw, which needs no maintenance and covers any added
     // after this was written.
