@@ -18,7 +18,7 @@ internal static class CommonPaths
     public const string Scratch = WellKnownPaths.ScratchDirectory;
 
     /// <summary>
-    /// The path of the directory where the Buildvana SDK writes the evaluated dependency versions
+    /// The path of the directory where the Buildvana SDK writes the evaluated package items
     /// of the solution's projects, one file per evaluation, for <c>bv dependencies</c> to read.
     /// Emptied at the start of every read.
     /// </summary>
