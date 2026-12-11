@@ -1,0 +1,22 @@
+<Project>
+
+  <!--
+    `bv test` sets `BV_TestTargetFrameworks` on the command line of `dotnet test`, to run the test applications of the
+    target frameworks it lists, and of no other.
+  -->
+  <PropertyGroup Condition="'$(BV_TestTargetFrameworks)' != '' And '$(TargetFramework)' != ''">
+    <_BV_TestTargetFrameworkList>;$(BV_TestTargetFrameworks.ToLowerInvariant());</_BV_TestTargetFrameworkList>
+    <_BV_IsTestTargetFramework>$(_BV_TestTargetFrameworkList.Contains(';$(TargetFramework.ToLowerInvariant());'))</_BV_IsTestTargetFramework>
+  </PropertyGroup>
+
+  <!--
+    `dotnet test` leaves out an evaluation for a target framework when `IsTestProject` and `IsTestingPlatformApplication`
+    are both false, and stops the whole run when `IsTestProject` alone is true, so turn off both.
+    A test framework sets the two properties in the build files of its package, which NuGet imports before this file.
+  -->
+  <PropertyGroup Condition="'$(_BV_IsTestTargetFramework)' == 'false'">
+    <IsTestProject>false</IsTestProject>
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+  </PropertyGroup>
+
+</Project>
