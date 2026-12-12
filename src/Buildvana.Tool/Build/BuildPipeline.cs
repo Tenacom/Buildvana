@@ -67,8 +67,8 @@ internal sealed class BuildPipeline
     /// <see cref="BuildStep.Restore"/>.</param>
     /// <param name="targetFrameworks">The target frameworks to build and test, or <see langword="null"/> or an
     /// empty collection for every target framework. Only <see cref="BuildStep.Build"/> and
-    /// <see cref="BuildStep.Test"/> read it. With a target framework, <see cref="BuildStep.Build"/> skips every
-    /// project not reached by Buildvana SDK.</param>
+    /// <see cref="BuildStep.Test"/> read it. With a target framework, <see cref="BuildStep.Build"/> builds every
+    /// project not reached by Buildvana SDK for all its target frameworks.</param>
     /// <param name="cancellationToken">A token to observe while running the pipeline. When signalled, the
     /// pipeline stops launching further steps and the running <c>dotnet</c> child process is terminated.</param>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
@@ -89,8 +89,8 @@ internal sealed class BuildPipeline
     /// <see cref="BuildStep.Restore"/>.</param>
     /// <param name="targetFrameworks">The target frameworks to build and test, or <see langword="null"/> or an
     /// empty collection for every target framework. Only <see cref="BuildStep.Build"/> and
-    /// <see cref="BuildStep.Test"/> read it. With a target framework, <see cref="BuildStep.Build"/> skips every
-    /// project not reached by Buildvana SDK.</param>
+    /// <see cref="BuildStep.Test"/> read it. With a target framework, <see cref="BuildStep.Build"/> builds every
+    /// project not reached by Buildvana SDK for all its target frameworks.</param>
     /// <param name="cancellationToken">A token to observe while running the pipeline. When signalled, the
     /// pipeline stops launching further steps and the running <c>dotnet</c> child process is terminated.</param>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
@@ -118,8 +118,8 @@ internal sealed class BuildPipeline
     /// <see cref="BuildStep.Restore"/>.</param>
     /// <param name="targetFrameworks">The target frameworks to build and test, or <see langword="null"/> or an
     /// empty collection for every target framework. Only <see cref="BuildStep.Build"/> and
-    /// <see cref="BuildStep.Test"/> read it. With a target framework, <see cref="BuildStep.Build"/> skips every
-    /// project not reached by Buildvana SDK.</param>
+    /// <see cref="BuildStep.Test"/> read it. With a target framework, <see cref="BuildStep.Build"/> builds every
+    /// project not reached by Buildvana SDK for all its target frameworks.</param>
     /// <param name="cancellationToken">A token to observe while running the step. When signalled, the
     /// running <c>dotnet</c> child process is terminated.</param>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
@@ -185,15 +185,20 @@ internal sealed class BuildPipeline
         var solutionInfo = await _solutionInfo.ReadAsync(configuration, cancellationToken).ConfigureAwait(false);
         var selection = BuildSelection.Create(solutionInfo, targetFrameworks);
         ReportBuildSelection(selection);
-        if (selection.Builds.Count == 0)
+        if (selection.Builds.Count == 0 && selection.UnreachedProjects.Count == 0)
         {
             _reporter.Notice("No project targets a framework that --framework names, so nothing is built.");
             return;
         }
 
+        // `dotnet test` runs a test project that Buildvana SDK does not reach in every target framework,
+        // so such a project builds in full.
         await _dotnet.BuildProjectsAsync(
             _solution,
-            [.. selection.Builds.Select(static build => build.ToDriverItem())],
+            [
+                .. selection.Builds.Select(static build => build.ToDriverItem()),
+                .. selection.UnreachedProjects.Select(static projectFile => new SolutionDriverItem(projectFile)),
+            ],
             configuration,
             cancellationToken).ConfigureAwait(false);
     }
@@ -214,7 +219,7 @@ internal sealed class BuildPipeline
         foreach (var projectFile in selection.UnreachedProjects)
         {
             var project = Path.GetFileName(projectFile);
-            _reporter.Notice($"Skipping the build of {project}: Buildvana SDK does not reach it, so its target frameworks are unknown.");
+            _reporter.Notice($"Building {project} for every target framework: Buildvana SDK does not reach it, so its target frameworks are unknown.");
         }
 
         foreach (var targetFramework in selection.UnmatchedFrameworks)

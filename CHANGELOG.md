@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The args of every hook carry a [model of the solution's projects](docs/05-bv/03-hooks.md#the-solution-model) in `Solution`, with `TargetPath`, `DocumentationFile`, `PackageId`, and other evaluated MSBuild properties.
 - `bv release` runs a [`release/post-pack` hook](docs/05-bv/03-hooks.md#the-releasepost-pack-hook) after the pack step, and the files it changes join the release commit that the release tag names.
 - `bv build` builds only the target frameworks named with [`-f` or `--framework`](docs/05-bv/05-commands/build-pipeline.md#bv-build), as in `bv build --framework net10.0`.
-  A project not reached by Buildvana SDK is not built, because `bv` cannot know its target frameworks.
+  `bv build` and `bv test` build a project not reached by Buildvana SDK for all its target frameworks, because `bv` cannot know them.
 - `bv test` builds and tests only the target frameworks named with [`-f` or `--framework`](docs/05-bv/05-commands/build-pipeline.md#bv-test), as in `bv test --framework net48 --framework net10.0`.
 
 ### Changes to existing features
@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING CHANGE**: `bv` and Buildvana SDK read no setting from a file named `buildvana.json`, and do not take the file as a [home marker](docs/02-directory-structure.md#location-of-the-home-directory).
   To keep the settings of the file, [rename it to `buildvana.jsonc`](docs/03-configuration-file.md#migration-from-buildvanajson).
 - **BREAKING CHANGE**: `bv test` [looks for test projects](docs/05-bv/05-commands/build-pipeline.md#bv-test) only among the projects that Buildvana SDK reaches.
-  A test project without Buildvana SDK no longer makes `bv test` run `dotnet test`.
+  To run the tests of a test project without Buildvana SDK, [make Buildvana SDK reach the project](docs/05-bv/05-commands/build-pipeline.md#migration-of-test-projects-without-buildvana-sdk).
 - The header of every [transitive override file](docs/05-bv/05-commands/dependencies.md#transitive-overrides) links the documentation site, and the next apply run of `bv dependencies update` rewrites the files that exist.
 - The heading of the section of each scope in the reports of `bv dependencies` names the scope, as in `=== NuGet packages (scope "packages") ===`.
 - The reports of `bv dependencies` mark the line of each pin that `bv` can move or remove, as `>` marks a pin that changes.

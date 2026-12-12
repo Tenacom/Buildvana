@@ -29,6 +29,14 @@ internal sealed class BuildPipelineBuildStepTests
                                     </Solution>
                                     """;
 
+    private const string SolutionOfReachedProjects = """
+                                                     <Solution>
+                                                       <Project Path="src/Lib/Lib.csproj" />
+                                                       <Project Path="src/App/App.csproj" />
+                                                       <Project Path="tests/Lib.Tests/Lib.Tests.csproj" />
+                                                     </Solution>
+                                                     """;
+
     [Test]
     public async Task RunAsync_WithoutRequestedFrameworks_BuildsTheSolution()
     {
@@ -64,6 +72,16 @@ internal sealed class BuildPipelineBuildStepTests
         await Assert.That(project).Contains("""Lib.Tests.csproj" AdditionalProperties="TargetFramework=net10.0" />""");
     }
 
+    // `dotnet test` runs a test project that Buildvana SDK does not reach in every target framework.
+    [Test]
+    public async Task RunAsync_WithRequestedFrameworks_BuildsAProjectThatBuildvanaSdkDoesNotReachInFull()
+    {
+        var (builds, _) = await RunBuildStepAsync(requestedFrameworks: ["net48"]).ConfigureAwait(false);
+
+        var project = await Assert.That(builds.Single().Project).IsNotNull();
+        await Assert.That(project).Contains("""Other.csproj" />""");
+    }
+
     [Test]
     public async Task RunAsync_WithRequestedFrameworks_BuildsWithoutRestoreAndWithTheSolutionProperties()
     {
@@ -77,12 +95,12 @@ internal sealed class BuildPipelineBuildStepTests
     }
 
     [Test]
-    public async Task RunAsync_WithRequestedFrameworks_SaysWhatItSkips()
+    public async Task RunAsync_WithRequestedFrameworks_SaysWhatItSkipsAndWhatItBuildsInFull()
     {
         var (_, reporter) = await RunBuildStepAsync(requestedFrameworks: ["net48", "net9.0"]).ConfigureAwait(false);
 
         const string Unmatched = "Skipping the build of App.csproj: --framework names none of its target frameworks.";
-        const string Unreached = "Skipping the build of Other.csproj: Buildvana SDK does not reach it, so its target frameworks are unknown.";
+        const string Unreached = "Building Other.csproj for every target framework: Buildvana SDK does not reach it, so its target frameworks are unknown.";
         await Assert.That(reporter.Messages).Contains((MessageLevel.Info, Unmatched));
         await Assert.That(reporter.Messages).Contains((MessageLevel.Notice, Unreached));
         await Assert.That(reporter.Messages).Contains((MessageLevel.Notice, "No project targets net9.0."));
@@ -93,17 +111,31 @@ internal sealed class BuildPipelineBuildStepTests
     [Test]
     public async Task RunAsync_WithARequestedFrameworkNoProjectTargets_SaysSoAndBuildsNothing()
     {
-        var (builds, reporter) = await RunBuildStepAsync(requestedFrameworks: ["net9.0"]).ConfigureAwait(false);
+        var (builds, reporter) = await RunBuildStepAsync(requestedFrameworks: ["net9.0"], SolutionOfReachedProjects)
+            .ConfigureAwait(false);
 
         await Assert.That(builds).IsEmpty();
         await Assert.That(reporter.Messages)
             .Contains((MessageLevel.Notice, "No project targets a framework that --framework names, so nothing is built."));
     }
 
-    private static async Task<(List<BuildInvocation> Builds, CaptureReporter Reporter)> RunBuildStepAsync(string[]? requestedFrameworks)
+    [Test]
+    public async Task RunAsync_WithARequestedFrameworkNoProjectTargets_BuildsAProjectThatBuildvanaSdkDoesNotReach()
+    {
+        var (builds, _) = await RunBuildStepAsync(requestedFrameworks: ["net9.0"]).ConfigureAwait(false);
+
+        var project = await Assert.That(builds.Single().Project).IsNotNull();
+        await Assert.That(project).Contains("""Other.csproj" />""");
+        await Assert.That(project).DoesNotContain("Lib.csproj");
+        await Assert.That(project).DoesNotContain("App.csproj");
+    }
+
+    private static async Task<(List<BuildInvocation> Builds, CaptureReporter Reporter)> RunBuildStepAsync(
+        string[]? requestedFrameworks,
+        string solution = Solution)
     {
         using var home = new TempHome();
-        home.WriteFile("Test.slnx", Solution);
+        home.WriteFile("Test.slnx", solution);
         var dumps = new[] {
             Dump(home, "src", "Lib", isMultiTargeting: true, ["netstandard2.0", "net10.0"]),
             Dump(home, "src", "App", isMultiTargeting: false, ["net10.0"]),
