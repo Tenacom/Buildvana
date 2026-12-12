@@ -4,6 +4,7 @@
 using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
+using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Runtime;
 using Buildvana.Tool.Infrastructure.Execution;
@@ -42,6 +43,6 @@ internal sealed class DependenciesShowCommand(
             renderer.WriteOverrides(sidecars.Read());
         }
 
-        return 0;
+        return ExitCodes.Success;
     }
 }

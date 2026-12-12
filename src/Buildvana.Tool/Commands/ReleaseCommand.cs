@@ -371,7 +371,7 @@ internal sealed class ReleaseCommand(
         }
 
         activity.Complete();
-        return 0;
+        return ExitCodes.Success;
     }
 
     // The count is never 1, because a transfer modifies both files of a pair.

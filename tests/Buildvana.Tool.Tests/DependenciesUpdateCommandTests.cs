@@ -14,7 +14,7 @@ internal sealed class DependenciesUpdateCommandTests
     {
         using var harness = new DependenciesCommandHarness();
         var exitCode = await harness.RunAsync().ConfigureAwait(false);
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
         await Assert.That(harness.Steps.Count).IsEqualTo(2);
         await Assert.That(harness.Steps[0].Name).IsEqualTo("tool");
         await Assert.That(harness.Steps[1].Name).IsEqualTo("hook");
@@ -41,7 +41,7 @@ internal sealed class DependenciesUpdateCommandTests
     {
         using var harness = new DependenciesCommandHarness(hookExitCode: 1, upToDate: true);
         var exitCode = await harness.RunAsync("--check").ConfigureAwait(false);
-        await Assert.That(exitCode).IsEqualTo(BuildFailedException.DefaultExitCode);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Failure);
     }
 
     [Test]
@@ -49,7 +49,7 @@ internal sealed class DependenciesUpdateCommandTests
     {
         using var harness = new DependenciesCommandHarness(upToDate: true);
         var exitCode = await harness.RunAsync("--check").ConfigureAwait(false);
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
     }
 
     // A check run resolves the same targets as an apply run, and writes none of them.
@@ -58,7 +58,7 @@ internal sealed class DependenciesUpdateCommandTests
     {
         using var harness = new DependenciesCommandHarness();
         var exitCode = await harness.RunAsync("--check").ConfigureAwait(false);
-        await Assert.That(exitCode).IsEqualTo(BuildFailedException.DefaultExitCode);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Failure);
         await Assert.That(harness.GlobalJsonNow).Contains(DependenciesCommandHarness.OldNetSdkVersion);
         await Assert.That(harness.ProcessRunner.Runs).IsEmpty();
         await Assert.That(harness.Steps.Single().Name).IsEqualTo("hook");

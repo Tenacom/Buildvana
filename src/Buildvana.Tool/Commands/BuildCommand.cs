@@ -4,6 +4,7 @@
 using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
+using Buildvana.Core;
 using Buildvana.Tool.Build;
 using Buildvana.Tool.Infrastructure.Execution;
 
@@ -19,6 +20,6 @@ internal sealed class BuildCommand(BuildPipeline pipeline, BuildSettings setting
             BuildStep.Build,
             targetFrameworks: settings.Frameworks,
             cancellationToken: cancellationToken).ConfigureAwait(false);
-        return 0;
+        return ExitCodes.Success;
     }
 }

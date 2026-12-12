@@ -70,7 +70,7 @@ internal static class Program
             if (globals.Version)
             {
                 console.WriteLine(ThisAssembly.AssemblyInformationalVersion);
-                return 0;
+                return ExitCodes.Success;
             }
 
             // The logo is narration, not a deliverable: it goes to standard error so that piped standard
@@ -86,7 +86,7 @@ internal static class Program
             if (parsed.Command is null)
             {
                 help.WriteRootHelp();
-                return 0;
+                return ExitCodes.Success;
             }
 
             var (node, positionals) = CommandRegistry.Resolve(parsed.Command, parsed.Positionals);
@@ -94,7 +94,7 @@ internal static class Program
             if (parsed.HelpRequested)
             {
                 help.WriteNodeHelp(node);
-                return 0;
+                return ExitCodes.Success;
             }
 
             // A pure command group invoked bare has nothing to execute: print its help, like bare `bv` prints the root help.
@@ -102,7 +102,7 @@ internal static class Program
             if (command is null)
             {
                 help.WriteNodeHelp(node);
-                return 0;
+                return ExitCodes.Success;
             }
 
             var parameters = CommandArgumentValidator.Validate(command, parsed, positionals);

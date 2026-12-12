@@ -46,7 +46,7 @@ internal sealed class DependenciesPruneCommand(
         if (!scopes.Contains(DependencyScope.Packages))
         {
             reporter.Info("Only the packages scope can hold an orphaned version, and this run leaves it out.");
-            return 0;
+            return ExitCodes.Success;
         }
 
         var inventory = await discovery.DiscoverAsync(scopes, cancellationToken).ConfigureAwait(false);
@@ -78,6 +78,6 @@ internal sealed class DependenciesPruneCommand(
 
         renderer.WritePrune(orphans, removed: !settings.Check);
         var isStale = orphans.Count > 0 || hookOutcome == HookOutcome.PendingWork;
-        return settings.Check && isStale ? BuildFailedException.DefaultExitCode : 0;
+        return settings.Check && isStale ? ExitCodes.Failure : ExitCodes.Success;
     }
 }

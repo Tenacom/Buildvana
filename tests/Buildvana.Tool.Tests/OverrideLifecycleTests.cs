@@ -258,7 +258,7 @@ internal sealed class OverrideLifecycleTests
             .Throws<BuildFailedException>();
         Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
 
-        await Assert.That(exception.ExitCode).IsEqualTo(1);
+        await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.Failure);
         await Assert.That(exception.Message).Contains("did not settle");
     }
 

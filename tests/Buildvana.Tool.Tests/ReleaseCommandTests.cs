@@ -1,6 +1,7 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Tool.Build;
 
@@ -28,7 +29,7 @@ internal sealed class ReleaseCommandTests
 
         var exitCode = await harness.RunAsync().ConfigureAwait(false);
 
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
 
         // The pipeline runs once, after the release commit exists, so that what is built and packed carries
         // the version that will be tagged.
@@ -95,7 +96,7 @@ internal sealed class ReleaseCommandTests
 
         var exitCode = await harness.RunAsync().ConfigureAwait(false);
 
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
         var pipelineRuns = harness.ProcessRunner.Runs
             .Where(x => x.Args.Count > 0 && x.Args[0] is "restore" or "build" or "pack")
             .ToArray();
@@ -114,7 +115,7 @@ internal sealed class ReleaseCommandTests
 
         var exitCode = await harness.RunAsync().ConfigureAwait(false);
 
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
         await Assert.That(harness.Repo.GetRemoteTagSha(ReleasedVersion)).IsNotNull();
         await Assert.That(harness.Repo.GetRemoteTipSha()).IsEqualTo(harness.Repo.HeadSha);
         await Assert.That(harness.Events.Count(x => x.Name == "nuget-push")).IsEqualTo(3);
@@ -198,7 +199,7 @@ internal sealed class ReleaseCommandTests
 
         var exitCode = await harness.RunAsync().ConfigureAwait(false);
 
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
         var releaseCommit = harness.Repo.GetCommits(1)[0];
         await Assert.That(releaseCommit.Message).StartsWith("Prepare release ");
         await Assert.That(releaseCommit.ChangedFiles).IsEquivalentTo(
@@ -363,7 +364,7 @@ internal sealed class ReleaseCommandTests
 
         var exitCode = await harness.RunAsync().ConfigureAwait(false);
 
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
         var warnings = harness.Reporter.Messages.Where(x => x.Level == MessageLevel.Warning).Select(x => x.Message).ToArray();
         await Assert.That(warnings.Any(x => x.Contains("No Git credentials", StringComparison.Ordinal))).IsTrue();
         await Assert.That(harness.Repo.GetRemoteTipSha()).IsEqualTo(harness.Repo.HeadSha);

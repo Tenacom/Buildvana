@@ -16,41 +16,36 @@ namespace Buildvana.Core;
 /// </summary>
 public sealed class BuildFailedException : Exception
 {
-    /// <summary>
-    /// The default exit code, used when no exit code is specified.
-    /// </summary>
-    public const int DefaultExitCode = 1;
-
     private const string DefaultMessage = "The build failed.";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BuildFailedException"/> class
-    /// with <see cref="DefaultExitCode"/> and a generic message.
+    /// with <see cref="ExitCodes.Failure"/> and a generic message.
     /// </summary>
     public BuildFailedException()
-        : this(DefaultExitCode, DefaultMessage)
+        : this(ExitCodes.Failure, DefaultMessage)
     {
     }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BuildFailedException"/> class
-    /// with <see cref="DefaultExitCode"/> and the specified <paramref name="message"/>.
+    /// with <see cref="ExitCodes.Failure"/> and the specified <paramref name="message"/>.
     /// </summary>
     /// <param name="message">A message explaining the reason for failing the build.</param>
     public BuildFailedException(string message)
-        : this(DefaultExitCode, message)
+        : this(ExitCodes.Failure, message)
     {
     }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BuildFailedException"/> class
-    /// with <see cref="DefaultExitCode"/>, the specified <paramref name="message"/>,
+    /// with <see cref="ExitCodes.Failure"/>, the specified <paramref name="message"/>,
     /// and the specified <paramref name="innerException"/>.
     /// </summary>
     /// <param name="message">A message explaining the reason for failing the build.</param>
     /// <param name="innerException">The exception that caused the build to fail.</param>
     public BuildFailedException(string message, Exception innerException)
-        : this(DefaultExitCode, message, innerException)
+        : this(ExitCodes.Failure, message, innerException)
     {
     }
 
@@ -83,13 +78,13 @@ public sealed class BuildFailedException : Exception
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="BuildFailedException"/> class with <see cref="DefaultExitCode"/>
+    /// Initializes a new instance of the <see cref="BuildFailedException"/> class with <see cref="ExitCodes.Failure"/>
     /// and the specified <paramref name="message"/> and <paramref name="diagnostics"/>.
     /// </summary>
     /// <param name="message">A message explaining the reason for failing the build.</param>
     /// <param name="diagnostics">The diagnostics describing why the build failed.</param>
     public BuildFailedException(string message, IReadOnlyList<BuildDiagnostic> diagnostics)
-        : this(DefaultExitCode, message, diagnostics)
+        : this(ExitCodes.Failure, message, diagnostics)
     {
     }
 
@@ -119,7 +114,7 @@ public sealed class BuildFailedException : Exception
     public IReadOnlyList<BuildDiagnostic> Diagnostics { get; }
 
     /// <summary>
-    /// Throws a <see cref="BuildFailedException"/> with <see cref="DefaultExitCode"/>
+    /// Throws a <see cref="BuildFailedException"/> with <see cref="ExitCodes.Failure"/>
     /// and the specified <paramref name="message"/> if <paramref name="condition"/> is <see langword="true"/>.
     /// </summary>
     /// <param name="condition">The condition under which the build should fail.</param>
@@ -133,7 +128,7 @@ public sealed class BuildFailedException : Exception
     }
 
     /// <summary>
-    /// Throws a <see cref="BuildFailedException"/> with <see cref="DefaultExitCode"/>
+    /// Throws a <see cref="BuildFailedException"/> with <see cref="ExitCodes.Failure"/>
     /// and the specified <paramref name="message"/> if <paramref name="condition"/> is <see langword="false"/>.
     /// </summary>
     /// <param name="condition">The condition that, if violated, should cause the build to fail.</param>

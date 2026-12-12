@@ -148,7 +148,7 @@ internal sealed class ReleaseCommandChangelogTests
 
         var exitCode = await harness.RunAsync().ConfigureAwait(false);
 
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
         await Assert.That(File.Exists(Path.Combine(harness.Repo.RootPath, "CHANGELOG.md"))).IsFalse();
     }
 
@@ -180,7 +180,7 @@ internal sealed class ReleaseCommandChangelogTests
 
         var exitCode = await harness.RunAsync().ConfigureAwait(false);
 
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
         await Assert.That(harness.ReadFile("CHANGELOG.md")).Contains("This release contains no user-visible changes.");
     }
 

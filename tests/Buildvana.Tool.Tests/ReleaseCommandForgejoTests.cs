@@ -29,7 +29,7 @@ internal sealed class ReleaseCommandForgejoTests
 
         var exitCode = await harness.RunAsync().ConfigureAwait(false);
 
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
         var requests = api.Requests;
         await Assert.That(requests[0].Method).IsEqualTo(HttpMethod.Get);
         await Assert.That(requests[0].Url).IsEqualTo(ApiRepositoryUrl);
