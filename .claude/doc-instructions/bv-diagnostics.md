@@ -18,7 +18,7 @@ A diagnostic of the configuration file is the one case where the message is else
 
 ### The exit codes
 
-The `ExitCodes` class, in `Buildvana.Core.Abstractions`, declares each exit code above 1, and says in its XML comments when `bv` returns it.
+The `ExitCodes` class, in `Buildvana.Core.Abstractions`, declares each exit code, and says in its XML comments when `bv` returns it.
 
 ## The check
 

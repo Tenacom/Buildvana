@@ -199,8 +199,11 @@ The release assets are collected from two sources:
 - every [`*.assets.txt` file](../../04-sdk/05-modules/release-asset-list.md) in the artifacts directory, where each line holds a path, a MIME type, and a description, separated by tabs;
 - every `.nupkg` file, and the `.snupkg` file next to it, when one exists.
 
-A line with the wrong shape, or one naming a file that does not exist, is a warning, and the asset is skipped.
-`bv` collects the assets before it pushes the commits, so that an asset the host refuses fails the release before anything leaves the clone.
+An `*.assets.txt` file is a release asset list, and Buildvana SDK writes it.
+When a line of a release asset list does not hold exactly three fields separated by tabs, the release fails.
+When the path of a line names a file that does not exist, the release fails too.
+`bv` collects the assets before it pushes the commits.
+Such a line, or an asset refused by the host, therefore fails the release before anything leaves the clone.
 
 `bv` then publishes the release on the Git host, as the sections below say.
 On GitHub Actions and on Gitea Actions, `bv` appends `version=<version>` to the file [`GITHUB_OUTPUT`](../02-environment-variables.md#github_output) names, for the later steps of the job.
@@ -390,6 +393,36 @@ The configuration selects the artifacts directory, `artifacts\<configuration>\`,
 Code 1 is a precondition that fails, a versioning anomaly, a tag that exists, an empty changelog with no substitute, or a missing feed.
 A `release/post-pack` hook whose changes move the version returns code 1 as well.
 A fetch or a push that fails returns code 1 as well.
+
 Code 2 is a refusal of the command line: a `--` separator, an unknown option, or an unknown `--bump` value.
+
 Code 3 says that a program `bv` ran failed: a `dotnet` command, `dotnet nuget push`, or a hook.
+
+Code 4 says that `bv` cannot use the content of a file written by Buildvana SDK.
+One such file is a release asset list with a line that fails the release, as [Publishing](#publishing) says.
+The other is a file of the evaluation of the projects, in the [build pipeline](build-pipeline.md#exit-codes) of the release.
+
 Code 130 is a run terminated with Ctrl-C.
+
+## Migration of release asset lists with skipped lines
+
+Earlier versions of `bv release` skipped an unusable line of a release asset list.
+A line was unusable when it did not hold three fields separated by tabs, or when its path named a file that did not exist.
+`bv release` printed a warning that started with `Release asset list`, and published the release without the asset of that line.
+
+`bv release` now fails at such a line, as [Publishing](#publishing) says.
+A repository whose releases printed no such warning needs no change.
+
+The warning said `asset not found` for a file that did not exist.
+A [`ReleaseAsset` item](../../04-sdk/05-modules/release-asset-list.md#releaseasset-items) of a project names that file.
+When the pack never produces the file, remove the item, or correct its path.
+When the pack produces the file in some runs only, give the item a condition that is true in those runs alone.
+`'$(OS)' == 'Windows_NT'` is such a condition, for a file produced on Windows alone.
+
+The warning said `invalid line` for a line without three fields.
+Buildvana SDK writes three fields for each `ReleaseAsset` item, and separates them with tabs.
+A tab in the `MimeType` or the `Description` metadata of an item therefore adds a field, so remove the tab.
+
+To check the lists before the next release, run `bv pack`.
+Then read every `*.assets.txt` file of `artifacts\<configuration>\`.
+In a list accepted by `bv release`, each line holds three fields, and the first field names a file that exists.

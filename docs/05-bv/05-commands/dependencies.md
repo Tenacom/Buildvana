@@ -502,3 +502,7 @@ The other is a restore that could not read a package source in full.
 The restore [`prune`](#bv-dependencies-prune) runs carries the first of the two, and not the second, because what a project references does not depend on vulnerability data.
 Overrides regenerated from a fraction of the advisories would delete one that is still needed.
 An incomplete answer therefore stops the run and leaves every file as it stands.
+
+Code 4 says that `bv` cannot use the content of a file written by Buildvana SDK.
+Buildvana SDK writes such files for the `packages` scope, through the helper target of [What Buildvana SDK contributes](#what-buildvana-sdk-contributes).
+It also writes them for the [solution model](../03-hooks.md#the-solution-model) of the `deps/post-update` hook.

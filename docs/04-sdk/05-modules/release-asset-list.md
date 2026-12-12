@@ -43,7 +43,9 @@ The default is `$(ArtifactsDirectory)$(Configuration)/<file name>`, where `$(Art
 A `ReleaseAsset` item names a file to release.
 Its identity is the path of the file, and a relative path resolves against the project directory.
 The list holds the full path.
-The file does not have to exist when the list is written, and [`bv release` skips an asset it does not find](../../05-bv/05-commands/release.md#publishing), with a warning.
+The file does not have to exist when the list is written.
+`bv release` needs the file when it reads the list.
+[A line that names a missing file fails the release](../../05-bv/05-commands/release.md#publishing).
 
 | Metadata      | Default                                                                      | Meaning                                                                                   |
 | ------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |

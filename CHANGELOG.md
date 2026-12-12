@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   To keep the settings of the file, [rename it to `buildvana.jsonc`](docs/03-configuration-file.md#migration-from-buildvanajson).
 - **BREAKING CHANGE**: `bv test` [looks for test projects](docs/05-bv/05-commands/build-pipeline.md#bv-test) only among the projects that Buildvana SDK reaches.
   To run the tests of a test project without Buildvana SDK, [make Buildvana SDK reach the project](docs/05-bv/05-commands/build-pipeline.md#migration-of-test-projects-without-buildvana-sdk).
-- **BREAKING CHANGE**: `bv release` [stops the release](docs/05-bv/05-commands/release.md#publishing) with exit code 4 when a line of a release asset list is malformed or names a missing file.
+- **BREAKING CHANGE**: `bv release` [stops the release](docs/05-bv/05-commands/release.md#migration-of-release-asset-lists-with-skipped-lines) with exit code 4 when a line of a release asset list is malformed or names a missing file.
   Before, `bv release` reported a warning and published the release without that asset.
 - The header of every [transitive override file](docs/05-bv/05-commands/dependencies.md#transitive-overrides) links the documentation site, and the next apply run of `bv dependencies update` rewrites the files that exist.
 - The heading of the section of each scope in the reports of `bv dependencies` names the scope, as in `=== NuGet packages (scope "packages") ===`.

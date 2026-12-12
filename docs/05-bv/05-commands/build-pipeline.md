@@ -262,12 +262,25 @@ An option of `dotnet` goes after `--`, as [Forwarded arguments](#forwarded-argum
 
 The build pipeline commands return the [exit codes every `bv` command returns](../04-diagnostics.md#exit-codes).
 
-Code 1 is a failure of `bv` before any `dotnet` command runs.
-No home directory, no solution file, a `buildvana.jsonc` that does not load, and a failed SDK version check are the causes.
+Code 1 is a failure of `bv` itself.
+Some causes stop a run before any `dotnet` command.
+They are no home directory, no solution file, a `buildvana.jsonc` that does not load, and a failed SDK version check.
+A file that `bv` cannot read or write is a cause at any step.
+Examples are a file of the evaluation that [The pipeline](#the-pipeline) describes, and the project file written under `.buildvana-temp\` for `--framework`.
+
 Code 2 is a refusal of the command line: an option the command does not accept before `--`, or an argument there.
 An option of `bv` with a blank value, or with none, is refused too, also after `--`.
+
 Code 3 says that a `dotnet` command failed, and the message reports its exit code.
 A build error and a failed test both end there, because `dotnet build` and the test application report them through their exit codes.
+The evaluation runs MSBuild through `dotnet` too, so an evaluation that MSBuild cannot complete also ends there.
+
+Code 4 comes from the evaluation too, when MSBuild completes it.
+During the evaluation, the [`ProjectEvaluation` module](../../04-sdk/05-modules/project-evaluation.md) of Buildvana SDK writes the facts of each project to a file.
+`bv` returns code 4 when it cannot use the content of such a file.
+A command returns that code only when it evaluates the projects.
+`bv test` and `bv pack` always do, and `bv build` does with `--framework` alone.
+
 Code 130 is a run terminated with Ctrl-C.
 
 ## Migration of test projects without Buildvana SDK
