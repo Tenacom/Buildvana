@@ -19,7 +19,6 @@ internal sealed class UsageExitCodeTests
     [Arguments("release extra")] // a positional on a command that declares none
     [Arguments("clean --bogus")] // unknown option
     [Arguments("release --bump")] // a value option with nothing after it
-    [Arguments("release --bump=")] // a value option with a blank value
     public Task RejectedCommandLine_ExitsWithUsageCode(string commandLine)
         => AssertUsageExitCode(() => ParseCommandLine(commandLine));
 
@@ -40,6 +39,14 @@ internal sealed class UsageExitCodeTests
     [Test]
     public Task InvalidBooleanOptionValue_ExitsWithUsageCode()
         => AssertUsageExitCode(() => new CliOptionReader(["--dogfood", "maybe"]).ReadBoolValue("--dogfood"));
+
+    [Test]
+    public Task BlankConfiguration_ExitsWithUsageCode()
+        => AssertUsageExitCode(() => CommandLineOverridesParser.Parse(new(["-c="], [], [])));
+
+    [Test]
+    public Task BlankFramework_ExitsWithUsageCode()
+        => AssertUsageExitCode(() => TestSettings.Parse(["--framework="]));
 
     [Test]
     public Task InvalidBumpValue_ExitsWithUsageCode()

@@ -23,27 +23,44 @@ internal static class CommandLineOverridesParser
     /// </summary>
     /// <param name="parameters">The command-line parameters of the run.</param>
     /// <returns>The parsed overrides.</returns>
-    /// <exception cref="BuildFailedException">An option value is invalid or missing.</exception>
+    /// <exception cref="BuildFailedException">
+    /// <para>The last option token, or the last forwarded argument, is <c>-c</c> or <c>--configuration</c>, with no value
+    /// after it.</para>
+    /// <para>- or -</para>
+    /// <para>The last value of <c>-c</c> or <c>--configuration</c> is blank, among the option tokens or among the forwarded
+    /// arguments.</para>
+    /// <para>- or -</para>
+    /// <para>The last option token is <c>--check-public-api</c>, <c>--dogfood</c>, or <c>--allow-unknown-host</c>, with no
+    /// value after it.</para>
+    /// <para>- or -</para>
+    /// <para>The last value of <c>--check-public-api</c>, <c>--dogfood</c>, or <c>--allow-unknown-host</c> is neither
+    /// <c>true</c> nor <c>false</c>.</para>
+    /// </exception>
     public static CommandLineOverrides Parse(CommandParameters parameters)
     {
         Guard.IsNotNull(parameters);
         var reader = new CliOptionReader(parameters.Options);
 
-        // A configuration stated among the forwarded arguments decides the actual build, so bv's own view
-        // must agree with it: `bv pack -- -c Debug` resolves bv's configuration to Debug. bv owns these two
-        // option names wherever they appear in the forwarded stream: reading consumes the tokens, and only
-        // the stripped remainder reaches `dotnet`. Left in, they would fail every pipeline run at the
-        // Restore step (`dotnet restore` rejects `-c`); bv instead injects the resolved configuration
-        // itself, in the form each command accepts. The read happens unconditionally, before the overrides
-        // compose, so the stream is stripped even when bv's own option surface supplies the configuration.
+        // -c among the forwarded arguments belongs to bv: it decides the build, and `dotnet restore` rejects it.
+        // Reading it outside the `??` below keeps it from dotnet, even when the option tokens give a configuration.
         var forwardedReader = new CliOptionReader(parameters.Forwarded);
-        var forwardedConfiguration = forwardedReader.ReadValue("--configuration", "-c");
+        var forwardedConfiguration = ReadConfiguration(forwardedReader);
         return new CommandLineOverrides {
-            Configuration = reader.ReadValue("--configuration", "-c") ?? forwardedConfiguration,
+            Configuration = ReadConfiguration(reader) ?? forwardedConfiguration,
             CheckPublicApi = reader.ReadBoolValue("--check-public-api"),
             Dogfood = reader.ReadBoolValue("--dogfood"),
             AllowUnknownHost = reader.ReadBoolValue("--allow-unknown-host"),
             ForwardedArgs = forwardedReader.Remaining is { Count: > 0 } remaining ? remaining : null,
         };
+    }
+
+    private static string? ReadConfiguration(CliOptionReader reader)
+    {
+        var configuration = reader.ReadValue("--configuration", "-c");
+        return configuration is null || !string.IsNullOrWhiteSpace(configuration)
+            ? configuration
+            : throw new BuildFailedException(
+                ExitCodes.Usage,
+                $"Invalid value '{configuration}' for --configuration. Expected the name of a configuration, such as 'Release'.");
     }
 }

@@ -101,21 +101,6 @@ internal sealed class CliOptionReaderTests
             .Throws<BuildFailedException>();
     }
 
-    // A blank value is not a value: it fails exactly like a missing one.
-    [Test]
-    public async Task ReadValue_Throws_WhenInlineValueIsBlank()
-    {
-        await Assert.That(() => _ = new CliOptionReader(["-v="]).ReadValue("--verbosity", "-v"))
-            .Throws<BuildFailedException>();
-    }
-
-    [Test]
-    public async Task ReadValue_Throws_WhenSpaceFormValueIsWhitespace()
-    {
-        await Assert.That(() => _ = new CliOptionReader(["--verbosity", "   "]).ReadValue("--verbosity", "-v"))
-            .Throws<BuildFailedException>();
-    }
-
     [Test]
     public async Task ReadValues_ReadsEveryOccurrenceInCommandLineOrder()
     {
@@ -132,6 +117,15 @@ internal sealed class CliOptionReaderTests
         var values = reader.ReadValues("--framework", "-f");
         await Assert.That(values).IsEmpty();
         await Assert.That(Join(reader.Remaining)).IsEqualTo("--nologo");
+    }
+
+    [Test]
+    public async Task ReadValues_ReturnsBlankValuesAsGiven()
+    {
+        var reader = new CliOptionReader(["-f=", "--framework", "   "]);
+        var values = reader.ReadValues("--framework", "-f");
+        await Assert.That(Join(values)).IsEqualTo("|   ");
+        await Assert.That(reader.Remaining).IsEmpty();
     }
 
     [Test]
@@ -182,6 +176,14 @@ internal sealed class CliOptionReaderTests
     {
         await Assert.That(() => _ = new CliOptionReader(["--dogfood", "yes"]).ReadBoolValue("--dogfood"))
             .Throws<BuildFailedException>();
+    }
+
+    [Test]
+    public async Task ReadBoolValue_Throws_WhenValueIsBlank()
+    {
+        await Assert.That(() => _ = new CliOptionReader(["--dogfood="]).ReadBoolValue("--dogfood"))
+            .Throws<BuildFailedException>()
+            .WithMessage("Invalid value '' for --dogfood. Expected 'true' or 'false'.", StringComparison.Ordinal);
     }
 
     [Test]

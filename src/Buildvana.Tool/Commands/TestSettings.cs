@@ -3,6 +3,7 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using Buildvana.Core;
 using Buildvana.Tool.CommandLine;
 using CommunityToolkit.Diagnostics;
@@ -39,8 +40,16 @@ internal sealed class TestSettings
     {
         Guard.IsNotNull(options);
         var reader = new CliOptionReader(options);
+        var frameworks = reader.ReadValues("--framework", "-f");
+        if (frameworks.FirstOrDefault(string.IsNullOrWhiteSpace) is { } blank)
+        {
+            throw new BuildFailedException(
+                ExitCodes.Usage,
+                $"Invalid value '{blank}' for --framework. Expected a target framework, such as 'net10.0'.");
+        }
+
         return new TestSettings {
-            Frameworks = reader.ReadValues("--framework", "-f"),
+            Frameworks = frameworks,
         };
     }
 }

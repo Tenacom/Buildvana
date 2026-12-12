@@ -99,6 +99,26 @@ internal sealed class CommandLineOverridesParserTests
     }
 
     [Test]
+    public async Task Parse_Throws_OnBlankConfiguration()
+    {
+        await Assert.That(() => CommandLineOverridesParser.Parse(Parameters(options: ["-c="])))
+            .Throws<BuildFailedException>()
+            .WithMessage(
+                "Invalid value '' for --configuration. Expected the name of a configuration, such as 'Release'.",
+                StringComparison.Ordinal);
+    }
+
+    [Test]
+    public async Task Parse_Throws_OnBlankForwardedConfiguration()
+    {
+        await Assert.That(() => CommandLineOverridesParser.Parse(Parameters(forwarded: ["--configuration", "   "])))
+            .Throws<BuildFailedException>()
+            .WithMessage(
+                "Invalid value '   ' for --configuration. Expected the name of a configuration, such as 'Release'.",
+                StringComparison.Ordinal);
+    }
+
+    [Test]
     public async Task Parse_Throws_OnInvalidBool()
     {
         await Assert.That(() => CommandLineOverridesParser.Parse(Parameters(options: ["--dogfood", "maybe"])))

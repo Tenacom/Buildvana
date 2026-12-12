@@ -18,7 +18,8 @@ namespace Buildvana.Tool.CommandLine;
 /// <remarks>
 /// <para>Matching is case-insensitive across long and short names.</para>
 /// <para>Value options accept both the inline <c>--name=value</c> form and the space-separated <c>--name value</c> form.</para>
-/// <para>Blank and all-whitespace values are rejected.</para>
+/// <para><see cref="ReadValue"/> and <see cref="ReadValues"/> return a blank value as given. Where an option does not
+/// accept a blank value, the caller rejects it.</para>
 /// <para>A value option may appear more than once. <see cref="ReadValue"/> and <see cref="ReadBoolValue"/> return
 /// the last value, and <see cref="ReadValues"/> returns every value.</para>
 /// </remarks>
@@ -86,8 +87,6 @@ internal sealed class CliOptionReader
     /// <exception cref="BuildFailedException">
     /// <para>The option was given in space-separated form with no following value.</para>
     /// <para>- or -</para>
-    /// <para>The value of the option is blank.</para>
-    /// <para>- or -</para>
     /// <para>The value of the option is neither <c>true</c> nor <c>false</c>.</para>
     /// </exception>
     public bool? ReadBoolValue(string longName, string? shortName = null)
@@ -105,11 +104,7 @@ internal sealed class CliOptionReader
     /// <param name="longName">The long name, including the leading <c>"--"</c>.</param>
     /// <param name="shortName">The short name, including the leading <c>'-'</c>, or <see langword="null"/>.</param>
     /// <returns>The last value supplied for the option, or <see langword="null"/> if it was absent.</returns>
-    /// <exception cref="BuildFailedException">
-    /// <para>The option was given in space-separated form with no following value.</para>
-    /// <para>- or -</para>
-    /// <para>The value of the option is blank.</para>
-    /// </exception>
+    /// <exception cref="BuildFailedException">The option was given in space-separated form with no following value.</exception>
     public string? ReadValue(string longName, string? shortName = null)
         => ReadValues(longName, shortName) is [.., var last] ? last : null;
 
@@ -120,11 +115,7 @@ internal sealed class CliOptionReader
     /// <param name="shortName">The short name, including the leading <c>'-'</c>, or <see langword="null"/>.</param>
     /// <returns>The values of the option under either name, in command-line order, or an empty list if the option
     /// is absent.</returns>
-    /// <exception cref="BuildFailedException">
-    /// <para>An occurrence in space-separated form has no token after it.</para>
-    /// <para>- or -</para>
-    /// <para>An occurrence has a blank value.</para>
-    /// </exception>
+    /// <exception cref="BuildFailedException">An occurrence in space-separated form has no token after it.</exception>
     public IReadOnlyList<string> ReadValues(string longName, string? shortName = null)
     {
         Guard.IsNotNullOrEmpty(longName);
@@ -140,14 +131,14 @@ internal sealed class CliOptionReader
                     throw new BuildFailedException(ExitCodes.Usage, $"Option '{token}' requires a value.");
                 }
 
-                values.Add(ReadTokenValue(token, _tokens[i + 1]));
+                values.Add(_tokens[i + 1]);
                 RemoveRange(i, 2);
                 continue;
             }
 
             if (TryMatchInline(token, longName, shortName, out var inlineValue))
             {
-                values.Add(ReadTokenValue(token, inlineValue));
+                values.Add(inlineValue);
                 RemoveAt(i);
                 continue;
             }
@@ -163,19 +154,6 @@ internal sealed class CliOptionReader
         var isLong = string.Equals(token, longName, StringComparison.OrdinalIgnoreCase);
         var isShort = shortName is not null && string.Equals(token, shortName, StringComparison.OrdinalIgnoreCase);
         return isLong || isShort;
-    }
-
-    private static string ReadTokenValue(string token, string value)
-    {
-        if (!string.IsNullOrWhiteSpace(value))
-        {
-            return value;
-        }
-
-        // `-c=` and `-c ""` fail exactly like a trailing `-c` with nothing after it.
-        var separatorIndex = token.IndexOf('=', StringComparison.Ordinal);
-        var name = separatorIndex < 0 ? token : token[..separatorIndex];
-        throw new BuildFailedException(ExitCodes.Usage, $"Option '{name}' requires a value.");
     }
 
     private static bool TryMatchInline(string token, string longName, string? shortName, out string value)
