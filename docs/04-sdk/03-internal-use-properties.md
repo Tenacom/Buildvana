@@ -76,7 +76,24 @@ Suppressing the import spares `bv` from deleting the files and putting them back
 
 The directory the `BV_DumpProjectEvaluation` target writes to.
 The target writes the evaluated facts of the project and of each of its target frameworks, one file per project.
-`bv` sets the property, runs the target over the projects of the solution, and reads the files back to describe the projects to hooks.
+`bv` sets the property, runs the target over the projects of the solution, and reads the files back.
+It takes the target frameworks and the test projects of the solution from them, and describes the projects to hooks.
 
 No other target depends on `BV_DumpProjectEvaluation`, so a build never runs it.
 The `WriteProjectEvaluationDump` task requires the directory, and raises error [BVSDK1050](04-diagnostics.md#buildvana-sdk-tasks-1050-1099) when the property is empty.
+
+## Testing
+
+`bv test` passes one property on the command line of `dotnet test`, and the [`Testing` module](05-modules/testing.md) reads it.
+
+### `BV_TestTargetFrameworks`
+
+The target frameworks whose tests `dotnet test` runs, as a list separated by semicolons.
+`bv test` sets the property when it [skips the tests of a target framework](../05-bv/05-commands/build-pipeline.md#bv-test), and lists the target frameworks it does not skip.
+
+The `Testing` module reads the property in the evaluation of a project for one target framework.
+When the list does not hold that target framework, the module sets `IsTestProject` and `IsTestingPlatformApplication` to `false`.
+`dotnet test` then runs no test of the project for that target framework.
+The module compares the names without regard to case.
+
+When the property is empty, the module changes nothing.
