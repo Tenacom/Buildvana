@@ -57,6 +57,6 @@ Some checks need a package built from the working tree. A scratch project that b
 
 Such a package must stay out of the global packages folder of the machine. NuGet copies every package it restores into that folder, and never downloads a version that the folder holds. A later restore of that version, in any repository of the machine, would get the build of the working tree in place of the published package.
 
-- Set the `NUGET_PACKAGES` environment variable to a directory under the scratchpad. NuGet then uses that directory as its global packages folder.
-- Set the variable in every command that restores, builds, or runs the scratch project, because a variable does not outlast a shell command. In Bash, write it before the command: `NUGET_PACKAGES=<directory> dotnet build`.
+- Set `globalPackagesFolder` in the `nuget.config` of the scratch project, to a directory under the scratchpad. NuGet then uses that directory as its global packages folder, in every process that reads the file.
+- Do not rely on the `NUGET_PACKAGES` environment variable alone. A process that the session does not start, such as the IDE, evaluates the scratch project without it, and resolves an MSBuild SDK into the global packages folder of the machine.
 - When such a package has reached the global packages folder of the machine, tell me its id and its version. Do not delete it yourself.

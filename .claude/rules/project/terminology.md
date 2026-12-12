@@ -38,6 +38,7 @@ A change of this file starts no sweep. A text written after the change follows i
 | A version of a Buildvana package that a file of a repository states                                | Buildvana version   | family pin, Buildvana pin                          |
 | The commit `bv release` creates before the build, which the release tag names                      | release commit      | "Prepare release" commit                           |
 | The commit `bv release` adds after the build, with the self-reference rewrites and hook changes    | post-release commit | dogfood commit                                     |
+| A Microsoft.Testing.Platform test project, built for one of its target frameworks                  | test application    | test module, test executable                       |
 | The `<project>.assets.txt` file the `ReleaseAssetList` module writes                               | release asset list  | asset list, assets file                            |
 | A `PublicAPI.Shipped.txt` or `PublicAPI.Unshipped.txt` file                                        | public API file     |                                                    |
 | An `InternalAPI.Shipped.txt` or `InternalAPI.Unshipped.txt` file                                   | internal API file   |                                                    |
@@ -51,6 +52,8 @@ A change of this file starts no sweep. A text written after the change follows i
 | The lines printed by a `bv` command on standard output, about what it found or did                 | report              | summary, output                                    |
 
 The CI platforms are GitHub Actions, GitLab CI, Gitea Actions, Forgejo Actions, Generic CI, and Local.
+
+A VSTest test project builds a DLL, not an application. Do not call it a test application, even though Buildvana does not support VSTest.
 
 A Buildvana version is not a pin, because `bv dependencies` does not manage it. `bv self-update` moves every Buildvana version of a repository at once. Write "version of Buildvana" where that order suits the sentence better.
 
