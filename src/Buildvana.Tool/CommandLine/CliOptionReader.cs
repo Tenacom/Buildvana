@@ -16,10 +16,11 @@ namespace Buildvana.Tool.CommandLine;
 /// understand.
 /// </summary>
 /// <remarks>
-/// <para>Matching is case-insensitive across long and short names. Value options accept both the inline
-/// <c>--name=value</c> form and the space-separated <c>--name value</c> form. When a name appears more than once
-/// the last value wins, mirroring the pre-existing global-option behavior. A blank or all-whitespace value is
-/// not a value: supplying one fails exactly like supplying none.</para>
+/// <para>Matching is case-insensitive across long and short names.</para>
+/// <para>Value options accept both the inline <c>--name=value</c> form and the space-separated <c>--name value</c> form.</para>
+/// <para>Blank and all-whitespace values are rejected.</para>
+/// <para>A value option may appear more than once. <see cref="ReadValue"/> and <see cref="ReadBoolValue"/> return
+/// the last value, and <see cref="ReadValues"/> returns every value.</para>
 /// </remarks>
 internal sealed class CliOptionReader
 {
@@ -44,8 +45,7 @@ internal sealed class CliOptionReader
 
     /// <summary>
     /// Gets the positions, in the token list given to the constructor, of the tokens <see cref="Remaining"/>
-    /// holds, in ascending order. A caller that has to tell one occurrence of a token from another with the
-    /// same text reads the positions instead of the tokens.
+    /// holds, in ascending order.
     /// </summary>
     public IReadOnlyList<int> RemainingIndices => _indices;
 
@@ -83,8 +83,13 @@ internal sealed class CliOptionReader
     /// <param name="shortName">The short name, including the leading <c>'-'</c>, or <see langword="null"/>.</param>
     /// <returns>The parsed value of the last occurrence of the option, or <see langword="null"/> if it was
     /// absent.</returns>
-    /// <exception cref="BuildFailedException">The option was given in space-separated form with no following
-    /// value, or its value is blank, or its value is neither <c>true</c> nor <c>false</c>.</exception>
+    /// <exception cref="BuildFailedException">
+    /// <para>The option was given in space-separated form with no following value.</para>
+    /// <para>- or -</para>
+    /// <para>The value of the option is blank.</para>
+    /// <para>- or -</para>
+    /// <para>The value of the option is neither <c>true</c> nor <c>false</c>.</para>
+    /// </exception>
     public bool? ReadBoolValue(string longName, string? shortName = null)
     {
         var raw = ReadValue(longName, shortName);
@@ -100,12 +105,30 @@ internal sealed class CliOptionReader
     /// <param name="longName">The long name, including the leading <c>"--"</c>.</param>
     /// <param name="shortName">The short name, including the leading <c>'-'</c>, or <see langword="null"/>.</param>
     /// <returns>The last value supplied for the option, or <see langword="null"/> if it was absent.</returns>
-    /// <exception cref="BuildFailedException">The option was given in space-separated form with no following
-    /// value, or its value is blank.</exception>
+    /// <exception cref="BuildFailedException">
+    /// <para>The option was given in space-separated form with no following value.</para>
+    /// <para>- or -</para>
+    /// <para>The value of the option is blank.</para>
+    /// </exception>
     public string? ReadValue(string longName, string? shortName = null)
+        => ReadValues(longName, shortName) is [.., var last] ? last : null;
+
+    /// <summary>
+    /// Reads every value of a value option, and removes each occurrence and its value from the working set.
+    /// </summary>
+    /// <param name="longName">The long name, including the leading <c>"--"</c>.</param>
+    /// <param name="shortName">The short name, including the leading <c>'-'</c>, or <see langword="null"/>.</param>
+    /// <returns>The values of the option under either name, in command-line order, or an empty list if the option
+    /// is absent.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para>An occurrence in space-separated form has no token after it.</para>
+    /// <para>- or -</para>
+    /// <para>An occurrence has a blank value.</para>
+    /// </exception>
+    public IReadOnlyList<string> ReadValues(string longName, string? shortName = null)
     {
         Guard.IsNotNullOrEmpty(longName);
-        string? result = null;
+        List<string> values = [];
         var i = 0;
         while (i < _tokens.Count)
         {
@@ -117,14 +140,14 @@ internal sealed class CliOptionReader
                     throw new BuildFailedException(ExitCodes.Usage, $"Option '{token}' requires a value.");
                 }
 
-                result = ReadTokenValue(token, _tokens[i + 1]);
+                values.Add(ReadTokenValue(token, _tokens[i + 1]));
                 RemoveRange(i, 2);
                 continue;
             }
 
             if (TryMatchInline(token, longName, shortName, out var inlineValue))
             {
-                result = ReadTokenValue(token, inlineValue);
+                values.Add(ReadTokenValue(token, inlineValue));
                 RemoveAt(i);
                 continue;
             }
@@ -132,7 +155,7 @@ internal sealed class CliOptionReader
             i++;
         }
 
-        return result;
+        return values;
     }
 
     private static bool MatchesExact(string token, string longName, string? shortName)
@@ -142,8 +165,6 @@ internal sealed class CliOptionReader
         return isLong || isShort;
     }
 
-    // A blank value is not a value: `-c=` and `-c ""` fail exactly like a trailing `-c` with nothing after
-    // it. The message names the option alone, stripping the inline form's `=value` part off the token.
     private static string ReadTokenValue(string token, string value)
     {
         if (!string.IsNullOrWhiteSpace(value))
@@ -151,6 +172,7 @@ internal sealed class CliOptionReader
             return value;
         }
 
+        // `-c=` and `-c ""` fail exactly like a trailing `-c` with nothing after it.
         var separatorIndex = token.IndexOf('=', StringComparison.Ordinal);
         var name = separatorIndex < 0 ? token : token[..separatorIndex];
         throw new BuildFailedException(ExitCodes.Usage, $"Option '{name}' requires a value.");
@@ -179,7 +201,6 @@ internal sealed class CliOptionReader
         return false;
     }
 
-    // Every removal goes through these two, so the position list cannot drift from the token list.
     private void RemoveAt(int index)
     {
         _tokens.RemoveAt(index);

@@ -136,6 +136,32 @@ internal sealed class TestSelectionTests
         await Assert.That(selection.HasTestsToRun).IsFalse();
     }
 
+    // A requested framework that the host cannot run is still targeted, so it is not unmatched.
+    [Test]
+    public async Task UnmatchedFrameworks_ListsEachRequestedFrameworkNoTestApplicationTargets()
+    {
+        var solution = Solution(
+            Project(LibraryPath, Library("netstandard2.0")),
+            Project(TestsPath, Framework("net48"), Modern("net10.0")));
+
+        var selection = TestSelection.Create(
+            solution,
+            LinuxHost,
+            requestedFrameworks: ["net9.0", "NET48", "netstandard2.0", "Net9.0", "net10.0"]);
+
+        await Assert.That(selection.UnmatchedFrameworks).IsEquivalentTo(["net9.0", "netstandard2.0"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task UnmatchedFrameworks_WithoutRequestedFrameworks_IsEmpty()
+    {
+        var solution = Solution(Project(TestsPath, Modern("net10.0")));
+
+        var selection = TestSelection.Create(solution, WindowsHost, requestedFrameworks: []);
+
+        await Assert.That(selection.UnmatchedFrameworks).IsEmpty();
+    }
+
     [Test]
     public async Task TargetFrameworkFilter_WhenNothingIsSkipped_IsNull()
     {

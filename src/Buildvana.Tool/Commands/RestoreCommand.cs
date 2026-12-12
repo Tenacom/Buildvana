@@ -9,7 +9,7 @@ using Buildvana.Tool.Infrastructure.Execution;
 
 namespace Buildvana.Tool.Commands;
 
-[ImplementsCommand("restore", consumesAllArguments: true, usesSdk: true)]
+[ImplementsCommand("restore", forwardsArguments: true, usesSdk: true)]
 [Description("Clean and restore dependencies.")]
 internal sealed class RestoreCommand(BuildPipeline pipeline) : IBvCommand
 {

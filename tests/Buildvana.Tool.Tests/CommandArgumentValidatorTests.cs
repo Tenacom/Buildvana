@@ -25,11 +25,49 @@ internal sealed class CommandArgumentValidatorTests
     }
 
     [Test]
+    public async Task ForwardingCommand_SuggestsForwardingAnUnknownOption()
+    {
+        var command = await Assert.That(CommandRegistry.Find("test")).IsNotNull();
+        var parsed = CliArgSplitter.Split(["test", "-p:Foo"]);
+        await Assert.That(() => CommandArgumentValidator.Validate(command, parsed, parsed.Positionals))
+            .Throws<BuildFailedException>()
+            .WithMessage(
+                "Unknown option '-p:Foo' for command 'test'. Forward arguments to dotnet after '--', e.g. 'bv test -- -p:Foo'.",
+                StringComparison.Ordinal);
+    }
+
+    [Test]
     public async Task ForwardingCommand_RejectsPositionals()
     {
         var command = await Assert.That(CommandRegistry.Find("build")).IsNotNull();
         var parsed = CliArgSplitter.Split(["build", "extra"]);
-        await Assert.That(() => CommandArgumentValidator.Validate(command, parsed, parsed.Positionals)).Throws<BuildFailedException>();
+        await Assert.That(() => CommandArgumentValidator.Validate(command, parsed, parsed.Positionals))
+            .Throws<BuildFailedException>()
+            .WithMessage(
+                "Unexpected argument 'extra' for command 'build'. Forward arguments to dotnet after '--', e.g. 'bv build -- extra'.",
+                StringComparison.Ordinal);
+    }
+
+    [Test]
+    public async Task ForwardingCommand_AcceptsItsOwnOptionsBeforeSeparator()
+    {
+        var command = await Assert.That(CommandRegistry.Find("test")).IsNotNull();
+        var parsed = CliArgSplitter.Split(["test", "--framework", "net48", "-f=net10.0", "--", "-p:Foo=Bar"]);
+        var parameters = CommandArgumentValidator.Validate(command, parsed, parsed.Positionals);
+        await Assert.That(Join(parameters.Options)).IsEqualTo("--framework|net48|-f=net10.0");
+        await Assert.That(Join(parameters.Forwarded)).IsEqualTo("-p:Foo=Bar");
+    }
+
+    [Test]
+    [Arguments("restore")]
+    [Arguments("pack")]
+    public async Task ForwardingCommandWithoutSettings_RejectsFramework(string name)
+    {
+        var command = await Assert.That(CommandRegistry.Find(name)).IsNotNull();
+        var parsed = CliArgSplitter.Split([name, "--framework", "net48"]);
+        await Assert.That(() => CommandArgumentValidator.Validate(command, parsed, parsed.Positionals))
+            .Throws<BuildFailedException>()
+            .WithMessageContaining($"Unknown option '--framework' for command '{name}'.", StringComparison.Ordinal);
     }
 
     [Test]

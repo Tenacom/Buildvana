@@ -81,8 +81,36 @@ internal sealed class BuildPipelineTestStepTests
         }
     }
 
+    [Test]
+    public async Task RunAsync_WithRequestedFrameworks_RunsThoseAloneAndSaysWhatItSkips()
+    {
+        var (runs, reporter) = await RunTestStepAsync(
+            testFrameworks: [Modern("net10.0"), Modern("net8.0")],
+            requestedFrameworks: ["net8.0"]).ConfigureAwait(false);
+
+        var args = runs.Single();
+        await Assert.That(args).Contains($"{FilterPrefix}net8.0");
+        await Assert.That(reporter.Messages)
+            .Contains((MessageLevel.Info, "Skipping the net10.0 tests of Lib.Tests.csproj: --framework does not name net10.0."));
+    }
+
+    // A CI workflow shared among projects passes one list of frameworks to each, so a framework that no test project
+    // targets is no error.
+    [Test]
+    public async Task RunAsync_WithARequestedFrameworkNoTestProjectTargets_SaysSoAndRunsNoTests()
+    {
+        var (runs, reporter) = await RunTestStepAsync(
+            testFrameworks: [Modern("net10.0")],
+            requestedFrameworks: ["net48"]).ConfigureAwait(false);
+
+        await Assert.That(runs).IsEmpty();
+        await Assert.That(reporter.Messages).Contains((MessageLevel.Notice, "No test project targets net48."));
+        await Assert.That(reporter.Messages).Contains((MessageLevel.Notice, "Every test application was skipped, so no tests run."));
+    }
+
     private static async Task<(List<IReadOnlyList<string>> TestRuns, CaptureReporter Reporter)> RunTestStepAsync(
-        ProjectEvaluationDumpTargetFramework[] testFrameworks)
+        ProjectEvaluationDumpTargetFramework[] testFrameworks,
+        string[]? requestedFrameworks = null)
     {
         using var home = new TempHome();
         home.WriteFile("Test.slnx", Solution);
@@ -123,7 +151,7 @@ internal sealed class BuildPipelineTestStepTests
             new HookRunner(reporter, home.Provider, new FakeFileBasedAppRunner()),
             config);
 
-        await pipeline.RunAsync(BuildStep.Test, "Release").ConfigureAwait(false);
+        await pipeline.RunAsync(BuildStep.Test, "Release", requestedFrameworks).ConfigureAwait(false);
         return (testRuns, reporter);
     }
 

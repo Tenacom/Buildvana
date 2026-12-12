@@ -143,36 +143,35 @@ internal sealed class BvHelpRenderer(IAnsiConsole console)
     {
         var command = node.Command;
         Guard.IsNotNull(command);
-        if (command.ConsumesAllArguments)
+        var arguments = EnumerateArguments(command.SettingsType);
+        var usageParts = new List<string> { node.FullName };
+        usageParts.AddRange(arguments.Select(static a => a.Template));
+        usageParts.Add("[OPTIONS]");
+        if (command.ForwardsArguments)
         {
-            WriteUsage($"{node.FullName} [-- <ARGS FORWARDED TO DOTNET>]");
-            WriteAliases(node);
-            WriteGlobalOptions();
-            WriteForwardedArguments();
+            usageParts.Add("[-- <ARGS FORWARDED TO DOTNET>]");
         }
-        else
+
+        WriteUsage(string.Join(' ', usageParts));
+        WriteAliases(node);
+        if (arguments.Count > 0)
         {
-            var arguments = EnumerateArguments(command.SettingsType);
-            var usageParts = new List<string> { node.FullName };
-            usageParts.AddRange(arguments.Select(static a => a.Template));
-            usageParts.Add("[OPTIONS]");
-            WriteUsage(string.Join(' ', usageParts));
-            WriteAliases(node);
-            if (arguments.Count > 0)
-            {
-                WriteOptionGrid("ARGUMENTS", arguments);
-            }
+            WriteOptionGrid("ARGUMENTS", arguments);
+        }
 
-            if (command.SettingsType is not null)
+        if (command.SettingsType is not null)
+        {
+            var options = EnumerateOptions(command.SettingsType).ToList();
+            if (options.Count > 0)
             {
-                var options = EnumerateOptions(command.SettingsType).ToList();
-                if (options.Count > 0)
-                {
-                    WriteOptionGrid("OPTIONS", options);
-                }
+                WriteOptionGrid("OPTIONS", options);
             }
+        }
 
-            WriteGlobalOptions();
+        WriteGlobalOptions();
+        if (command.ForwardsArguments)
+        {
+            WriteForwardedArguments();
         }
     }
 
@@ -212,7 +211,7 @@ internal sealed class BvHelpRenderer(IAnsiConsole console)
         foreach (var node in CommandRegistry.TopLevelNodes.Where(static n => !n.IsAlias))
         {
             var description = Markup.Escape(StripTrailingPeriod(node.Description));
-            var rendered = node.Command is { ConsumesAllArguments: true }
+            var rendered = node.Command is { ForwardsArguments: true }
                 ? $"{description}   [grey][[forwards extra args to dotnet]][/]"
                 : description;
             grid.AddRow(new Markup(Markup.Escape(node.DisplayName)), new Markup(rendered));

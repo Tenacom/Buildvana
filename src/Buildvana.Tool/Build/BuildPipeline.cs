@@ -2,6 +2,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -63,14 +64,17 @@ internal sealed class BuildPipeline
     /// <param name="configuration">The MSBuild configuration to build, or <see langword="null"/> for the
     /// resolved default (<c>dotnet.configuration</c>); ignored by <see cref="BuildStep.Clean"/> and
     /// <see cref="BuildStep.Restore"/>.</param>
+    /// <param name="targetFrameworks">The target frameworks of the tests to run, or <see langword="null"/> or an
+    /// empty collection for every target framework; ignored by every step but <see cref="BuildStep.Test"/>.</param>
     /// <param name="cancellationToken">A token to observe while running the pipeline. When signalled, the
     /// pipeline stops launching further steps and the running <c>dotnet</c> child process is terminated.</param>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
     public Task RunThroughAsync(
         BuildStep last,
         string? configuration = null,
+        IReadOnlyCollection<string>? targetFrameworks = null,
         CancellationToken cancellationToken = default)
-        => RunRangeAsync(BuildStep.Clean, last, configuration, cancellationToken);
+        => RunRangeAsync(BuildStep.Clean, last, configuration, targetFrameworks, cancellationToken);
 
     /// <summary>
     /// Runs the pipeline from <paramref name="first"/> through <paramref name="last"/>, inclusive.
@@ -80,6 +84,8 @@ internal sealed class BuildPipeline
     /// <param name="configuration">The MSBuild configuration to build, or <see langword="null"/> for the
     /// resolved default (<c>dotnet.configuration</c>); ignored by <see cref="BuildStep.Clean"/> and
     /// <see cref="BuildStep.Restore"/>.</param>
+    /// <param name="targetFrameworks">The target frameworks of the tests to run, or <see langword="null"/> or an
+    /// empty collection for every target framework; ignored by every step but <see cref="BuildStep.Test"/>.</param>
     /// <param name="cancellationToken">A token to observe while running the pipeline. When signalled, the
     /// pipeline stops launching further steps and the running <c>dotnet</c> child process is terminated.</param>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
@@ -87,13 +93,14 @@ internal sealed class BuildPipeline
         BuildStep first,
         BuildStep last,
         string? configuration = null,
+        IReadOnlyCollection<string>? targetFrameworks = null,
         CancellationToken cancellationToken = default)
     {
         Guard.IsLessThanOrEqualTo((int)first, (int)last, nameof(first));
         for (var step = first; step <= last; step++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            await RunAsync(step, configuration, cancellationToken).ConfigureAwait(false);
+            await RunAsync(step, configuration, targetFrameworks, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -104,12 +111,15 @@ internal sealed class BuildPipeline
     /// <param name="configuration">The MSBuild configuration to build, or <see langword="null"/> for the
     /// resolved default (<c>dotnet.configuration</c>); ignored by <see cref="BuildStep.Clean"/> and
     /// <see cref="BuildStep.Restore"/>.</param>
+    /// <param name="targetFrameworks">The target frameworks of the tests to run, or <see langword="null"/> or an
+    /// empty collection for every target framework; ignored by every step but <see cref="BuildStep.Test"/>.</param>
     /// <param name="cancellationToken">A token to observe while running the step. When signalled, the
     /// running <c>dotnet</c> child process is terminated.</param>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
     public async Task RunAsync(
         BuildStep step,
         string? configuration = null,
+        IReadOnlyCollection<string>? targetFrameworks = null,
         CancellationToken cancellationToken = default)
     {
         // The pipeline resolves the default itself, so that a caller with nothing to say about the
@@ -122,7 +132,7 @@ internal sealed class BuildPipeline
             BuildStep.Clean => CleanAsync(cancellationToken),
             BuildStep.Restore => RestoreAsync(cancellationToken),
             BuildStep.Build => BuildAsync(configuration, cancellationToken),
-            BuildStep.Test => TestAsync(configuration, cancellationToken),
+            BuildStep.Test => TestAsync(configuration, targetFrameworks ?? [], cancellationToken),
             BuildStep.Pack => PackAsync(configuration, cancellationToken),
             _ => ThrowHelper.ThrowArgumentOutOfRangeException<Task>(nameof(step), step, "Unknown build step."),
         };
@@ -157,10 +167,13 @@ internal sealed class BuildPipeline
     private Task BuildAsync(string configuration, CancellationToken cancellationToken)
         => _dotnet.BuildSolutionAsync(_solution, configuration, restore: false, cancellationToken);
 
-    private async Task TestAsync(string configuration, CancellationToken cancellationToken)
+    private async Task TestAsync(
+        string configuration,
+        IReadOnlyCollection<string> targetFrameworks,
+        CancellationToken cancellationToken)
     {
         var solutionInfo = await _solutionInfo.ReadAsync(configuration, cancellationToken).ConfigureAwait(false);
-        var selection = TestSelection.Create(solutionInfo, OperatingSystem.IsOSPlatform, requestedFrameworks: []);
+        var selection = TestSelection.Create(solutionInfo, OperatingSystem.IsOSPlatform, targetFrameworks);
         if (selection.Applications.Count == 0)
         {
             _reporter.Notice("No test projects found, skipping tests.");
@@ -170,6 +183,11 @@ internal sealed class BuildPipeline
         foreach (var application in selection.Applications)
         {
             ReportSelection(application);
+        }
+
+        foreach (var targetFramework in selection.UnmatchedFrameworks)
+        {
+            _reporter.Notice($"No test project targets {targetFramework}.");
         }
 
         if (!selection.HasTestsToRun)

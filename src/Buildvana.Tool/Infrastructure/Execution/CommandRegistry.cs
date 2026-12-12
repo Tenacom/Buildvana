@@ -211,7 +211,7 @@ internal static class CommandRegistry
                 discovered.Add(new CommandRegistration(
                     attribute.AliasPaths,
                     type,
-                    attribute.ConsumesAllArguments,
+                    attribute.ForwardsArguments,
                     attribute.SettingsType,
                     attribute.UsesSdk));
             }

@@ -9,7 +9,7 @@ using Buildvana.Tool.Infrastructure.Execution;
 
 namespace Buildvana.Tool.Commands;
 
-[ImplementsCommand("build", consumesAllArguments: true, usesSdk: true)]
+[ImplementsCommand("build", forwardsArguments: true, usesSdk: true)]
 [Description("Clean, restore, and build all projects.")]
 internal sealed class BuildCommand(BuildPipeline pipeline) : IBvCommand
 {

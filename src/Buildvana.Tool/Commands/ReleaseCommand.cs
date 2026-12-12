@@ -218,7 +218,7 @@ internal sealed class ReleaseCommand(
             var releasedVersion = version.CurrentStr;
             reporter.Notice($"Releasing version {releasedVersion}.");
 
-            await pipeline.RunThroughAsync(BuildStep.Pack, configuration, cancellationToken).ConfigureAwait(false);
+            await pipeline.RunThroughAsync(BuildStep.Pack, configuration, cancellationToken: cancellationToken).ConfigureAwait(false);
 
             if (changelogUpdated)
             {

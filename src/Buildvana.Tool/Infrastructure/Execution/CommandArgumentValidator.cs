@@ -11,23 +11,8 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Infrastructure.Execution;
 
 /// <summary>
-/// Enforces the argument contract for a dispatched command, and completes the split that
-/// <see cref="CliArgSplitter"/> leaves unfinished.
+/// Checks the command line of a command against the options and arguments the command declares.
 /// </summary>
-/// <remarks>
-/// <para>A forwarding command takes no tokens before <c>--</c>: everything to forward goes after it. A
-/// non-forwarding command has nowhere to forward, so it rejects anything after <c>--</c>. It accepts as many
-/// positionals as its settings type declares through <see cref="BvArgumentAttribute"/>, and only the options that
-/// type declares through <see cref="BvOptionAttribute"/>. A command with no settings type declares neither, so it
-/// takes no options at all. A command whose last declared argument is variadic has no upper bound: that argument
-/// takes every positional the ones before it left.</para>
-/// <para>The splitter stops collecting positionals at the first option token, so an operand written after an
-/// option arrives here among the option tokens. The declared options are read out of those tokens with their
-/// arity, and every non-option token left over is a positional. <c>bv deps update --check Serilog</c> therefore
-/// names the same pin as <c>bv deps update Serilog --check</c>. A leftover token that starts with <c>-</c> is an
-/// option the command does not declare, and is an error. The settings type's <c>Parse</c> can assume that every
-/// option token it receives is one the command declares.</para>
-/// </remarks>
 internal static class CommandArgumentValidator
 {
     /// <summary>
@@ -46,20 +31,7 @@ internal static class CommandArgumentValidator
         Guard.IsNotNull(command);
         Guard.IsNotNull(parsed);
         Guard.IsNotNull(positionals);
-        if (command.ConsumesAllArguments)
-        {
-            if (parsed.OptionTokens.Count > 0 || positionals.Count > 0)
-            {
-                var offending = parsed.OptionTokens.Count > 0 ? parsed.OptionTokens[0] : positionals[0];
-                var message = $"Unexpected argument '{offending}' for command '{command.Name}'. "
-                    + $"Forward arguments to dotnet after '--', e.g. 'bv {command.Name} -- {offending}'.";
-                throw new BuildFailedException(ExitCodes.Usage, message);
-            }
-
-            return new CommandParameters(parsed.OptionTokens, positionals, parsed.Forwarded);
-        }
-
-        if (parsed.Forwarded.Count > 0)
+        if (parsed.Forwarded.Count > 0 && !command.ForwardsArguments)
         {
             throw new BuildFailedException(
                 ExitCodes.Usage,
@@ -152,9 +124,7 @@ internal static class CommandArgumentValidator
         {
             if (CliArgSplitter.IsOption(stray))
             {
-                throw new BuildFailedException(
-                    ExitCodes.Usage,
-                    $"Unknown option '{stray}' for command '{command.Name}'.");
+                throw UsageError($"Unknown option '{stray}' for command '{command.Name}'.", stray, command);
             }
 
             if (bounded && bound.Count == arguments.Count)
@@ -169,7 +139,17 @@ internal static class CommandArgumentValidator
     }
 
     private static BuildFailedException UnexpectedArgument(string token, CommandRegistration command)
-        => new(ExitCodes.Usage, $"Unexpected argument '{token}' for command '{command.Name}'.");
+        => UsageError($"Unexpected argument '{token}' for command '{command.Name}'.", token, command);
+
+    // A command that forwards arguments suggests forwarding the token, because a user who writes a `dotnet`
+    // option before `--` most likely meant it for `dotnet`.
+    private static BuildFailedException UsageError(string message, string token, CommandRegistration command)
+    {
+        var fullMessage = command.ForwardsArguments
+            ? $"{message} Forward arguments to dotnet after '--', e.g. 'bv {command.Name} -- {token}'."
+            : message;
+        return new(ExitCodes.Usage, fullMessage);
+    }
 
     // The option tokens the command receives: the given tokens minus the strays, which by this point are all
     // operands. A stray goes by its position in the token list, because the same text can be both a stray and

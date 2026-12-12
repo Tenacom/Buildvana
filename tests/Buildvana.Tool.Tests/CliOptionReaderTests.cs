@@ -117,6 +117,32 @@ internal sealed class CliOptionReaderTests
     }
 
     [Test]
+    public async Task ReadValues_ReadsEveryOccurrenceInCommandLineOrder()
+    {
+        var reader = new CliOptionReader(["--framework", "net48", "--nologo", "-f=net10.0", "--FRAMEWORK=net8.0"]);
+        var values = reader.ReadValues("--framework", "-f");
+        await Assert.That(Join(values)).IsEqualTo("net48|net10.0|net8.0");
+        await Assert.That(Join(reader.Remaining)).IsEqualTo("--nologo");
+    }
+
+    [Test]
+    public async Task ReadValues_ReturnsEmptyList_WhenAbsent()
+    {
+        var reader = new CliOptionReader(["--nologo"]);
+        var values = reader.ReadValues("--framework", "-f");
+        await Assert.That(values).IsEmpty();
+        await Assert.That(Join(reader.Remaining)).IsEqualTo("--nologo");
+    }
+
+    [Test]
+    public async Task ReadValues_Throws_WhenAnOccurrenceHasNoValue()
+    {
+        await Assert.That(() => _ = new CliOptionReader(["-f", "net48", "-f"]).ReadValues("--framework", "-f"))
+            .Throws<BuildFailedException>()
+            .WithMessage("Option '-f' requires a value.", StringComparison.Ordinal);
+    }
+
+    [Test]
     public async Task ReadBoolValue_ReadsSpaceSeparatedForm()
     {
         var reader = new CliOptionReader(["--dogfood", "true", "build"]);

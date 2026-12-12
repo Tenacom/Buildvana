@@ -17,9 +17,10 @@ internal sealed class TestSelection
     private const string WindowsOperatingSystem = "Windows";
     private const string MacOSOperatingSystem = "macOS";
 
-    private TestSelection(IReadOnlyList<TestApplication> applications)
+    private TestSelection(IReadOnlyList<TestApplication> applications, IReadOnlyList<string> unmatchedFrameworks)
     {
         Applications = applications;
+        UnmatchedFrameworks = unmatchedFrameworks;
         HasTestsToRun = applications.Any(static application => application.SkipReason is null);
         TargetFrameworkFilter = applications.Any(static application => application.SkipReason is not null)
             ? [
@@ -37,6 +38,17 @@ internal sealed class TestSelection
     public IReadOnlyList<TestApplication> Applications { get; }
 
     /// <summary>
+    /// Gets the requested target frameworks matched by no test application, in the order of the request.
+    /// </summary>
+    /// <remarks>
+    /// <para>The returned list does not take into account test applications skipped because of their
+    /// incompatibility with the host. A selected framework that is only targeted by one or more such applications
+    /// does not appear in the list.</para>
+    /// <para>The returned list is deduplicated.</para>
+    /// </remarks>
+    public IReadOnlyList<string> UnmatchedFrameworks { get; }
+
+    /// <summary>
     /// Gets a value indicating whether at least one test application is not skipped.
     /// </summary>
     public bool HasTestsToRun { get; }
@@ -52,10 +64,14 @@ internal sealed class TestSelection
     /// <summary>
     /// Creates a <see cref="TestSelection"/> from the evaluated projects of a solution.
     /// </summary>
+    /// <remarks>
+    /// <para>A test application unable to run on the host gets <see cref="TestSkipReason.UnsupportedHost"/> as its
+    /// skip reason, even when <paramref name="requestedFrameworks"/> leaves out its target framework.</para>
+    /// </remarks>
     /// <param name="solution">The model of the solution.</param>
     /// <param name="isHostOperatingSystem">A function that determines whether the host runs an operating system,
     /// such as <see cref="OperatingSystem.IsOSPlatform"/>. Its argument is <c>Windows</c> or <c>macOS</c>.</param>
-    /// <param name="requestedFrameworks">The target frameworks to select, compared without regard to case,
+    /// <param name="requestedFrameworks">The target frameworks to select, case insensitive,
     /// or an empty collection to select every target framework.</param>
     /// <returns>A selection of the test applications of <paramref name="solution"/>.</returns>
     public static TestSelection Create(
@@ -86,13 +102,18 @@ internal sealed class TestSelection
             }
         }
 
-        return new(applications);
+        var targeted = new HashSet<string>(
+            applications.Select(static application => application.TargetFramework),
+            StringComparer.OrdinalIgnoreCase);
+        IReadOnlyList<string> unmatched = [
+            .. requestedFrameworks
+                .Where(framework => !targeted.Contains(framework))
+                .Distinct(StringComparer.OrdinalIgnoreCase),
+        ];
+
+        return new(applications, unmatched);
     }
 
-    // A platform not listed here goes to `dotnet test`, which runs the test application through the run command
-    // of the platform's workload.
-    // TargetPlatformIdentifier is Windows for every target framework before .NET 5, netstandard2.0 included,
-    // so the platform alone does not tell a test application that needs Windows.
     private static string? GetRequiredOperatingSystem(TargetFrameworkInfo targetFramework)
         => targetFramework.TargetFrameworkIdentifier switch {
             ".NETFramework" => WindowsOperatingSystem,
