@@ -487,9 +487,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
     /// </summary>
     /// <param name="args">The base arguments to pass to <c>dotnet</c>, constructed by the calling method.</param>
     /// <param name="invocation">The resolved invocation configuration: its arguments are appended after
-    /// <paramref name="args"/>, and its environment variables are applied to the child process. Pass an empty
-    /// instance for bv-internal invocations that must not receive user-configured or forwarded arguments
-    /// (e.g. MSBuild property probes).</param>
+    /// <paramref name="args"/>, and its environment variables are applied to the child process.</param>
     /// <param name="trailingArgs">Arguments appended after everything else, so they cannot be overridden by
     /// configured or forwarded arguments (e.g. the <c>ContinuousIntegrationBuild</c> property).</param>
     /// <param name="appendVerbosity"><see langword="true"/> to append a <c>--verbosity</c> argument reflecting the
@@ -514,8 +512,8 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
             appendVerbosity ? finalArgs.Append($"--verbosity={_reporter.Verbosity}") : finalArgs,
             environment: ChildEnvironment(invocation.Env),
             throwOnNonZero: throwOnNonZero,
-            onStdout: outputStreaming.Enabled ? x => _reporter.ChildOutput(x, outputStreaming.Verbosity) : null,
-            onStderr: outputStreaming.Enabled ? x => _reporter.ChildError(x, outputStreaming.Verbosity) : null,
+            onStdout: x => _reporter.ChildOutput(x, outputStreaming.Verbosity),
+            onStderr: x => _reporter.ChildError(x, outputStreaming.Verbosity),
             cancellationToken: cancellationToken);
     }
 }
