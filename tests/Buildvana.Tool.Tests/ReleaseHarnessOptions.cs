@@ -159,6 +159,15 @@ internal sealed record ReleaseHarnessOptions
     public string? PushSecret { get; init; } = "test-token";
 
     /// <summary>
+    /// Gets a function that returns a line to append to the release asset list, or <see langword="null"/> to
+    /// append none.
+    /// </summary>
+    /// <remarks>
+    /// <para>The function receives the path of the artifacts directory, so that the line can name a file in it.</para>
+    /// </remarks>
+    public Func<string, string>? ExtraAssetListLine { get; init; }
+
+    /// <summary>
     /// Gets a callback invoked while publishing the release. Throw from it to simulate a publication
     /// that fails after the repository has already been updated and pushed.
     /// </summary>

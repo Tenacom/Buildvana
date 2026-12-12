@@ -24,8 +24,8 @@ public static class ExitCodes
     /// <para>A command run with <c>--check</c>, such as <c>bv dependencies update --check</c>, returns this exit code
     /// when it finds a change to make.</para>
     /// <para>A run also fails with this exit code when a file cannot be read or written, or when a configuration file
-    /// is not valid. A file produced by an invoked program is the exception, as <see cref="ExternalProgramFailed"/>
-    /// states.</para>
+    /// is not valid. A file produced by an invoked program other than Buildvana SDK is the exception, as
+    /// <see cref="ExternalProgramFailed"/> states.</para>
     /// </remarks>
     public const int Failure = 1;
 
@@ -41,11 +41,18 @@ public static class ExitCodes
     /// after it runs.
     /// </summary>
     /// <remarks>
+    /// <para>A file written by Buildvana SDK is the exception, as <see cref="BuildvanaSdkFailed"/> and
+    /// <see cref="Failure"/> state.</para>
     /// <para>The child's own exit code is not returned in its place. It says what a program Buildvana does
     /// not own makes of a failure, which collides with the meanings stated here, and the message reports it
     /// anyway.</para>
     /// </remarks>
     public const int ExternalProgramFailed = 3;
+
+    /// <summary>
+    /// The exit code of a run stopped by unusable content in a file written by Buildvana SDK.
+    /// </summary>
+    public const int BuildvanaSdkFailed = 4;
 
     /// <summary>
     /// The exit code of a run terminated with Ctrl-C: 128 + SIGINT (2), the POSIX convention for a process

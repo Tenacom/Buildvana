@@ -1,6 +1,7 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Tool.Build;
@@ -265,15 +266,21 @@ internal sealed class ReleaseCommandTests
     }
 
     [Test]
-    public async Task Release_ReportsUnusableAssetListLines()
+    public async Task Release_WithAnInvalidAssetListLine_StatesThatBuildvanaSdkFailed()
     {
-        using var harness = new ReleaseHarness();
+        using var harness = new ReleaseHarness(new() { ExtraAssetListLine = static _ => "this line has no tabs at all" });
 
-        _ = await harness.RunAsync().ConfigureAwait(false);
+        await AssertBuildvanaSdkFailedAsync(harness, "invalid line 'this line has no tabs at all'").ConfigureAwait(false);
+    }
 
-        var warnings = harness.Reporter.Messages.Where(x => x.Level == MessageLevel.Warning).Select(x => x.Message).ToArray();
-        await Assert.That(warnings.Any(x => x.Contains("invalid line", StringComparison.Ordinal))).IsTrue();
-        await Assert.That(warnings.Any(x => x.Contains("asset not found", StringComparison.Ordinal))).IsTrue();
+    [Test]
+    public async Task Release_WithAMissingAsset_StatesThatBuildvanaSdkFailed()
+    {
+        using var harness = new ReleaseHarness(new() {
+            ExtraAssetListLine = static artifacts => $"{Path.Combine(artifacts, "not-there.bin")}\tapplication/octet-stream\tMissing asset",
+        });
+
+        await AssertBuildvanaSdkFailedAsync(harness, "not-there.bin' not found").ConfigureAwait(false);
     }
 
     [Test]
@@ -533,6 +540,22 @@ internal sealed class ReleaseCommandTests
         await Assert.That(harness.ReadFile("VERSION").Trim()).IsEqualTo("2.4-preview");
         await Assert.That(harness.ReadFile($"{ReleaseHarness.ApiFilesDirectory}/PublicAPI.Unshipped.txt")).Contains("Test.Thing");
         await Assert.That(harness.Repo.GetCommits(1)[0].ChangedFiles).IsEquivalentTo(["VERSION"]);
+    }
+
+    // bv reads the release asset lists before the push, so an unusable list reaches neither the release remote nor a feed.
+    // The rollback then removes the release commit, and the initial commit is the last one again.
+    private static async Task AssertBuildvanaSdkFailedAsync(ReleaseHarness harness, string messagePart)
+    {
+        var remoteTip = harness.Repo.GetRemoteTipSha();
+
+        var exception = await Assert.That(() => harness.RunAsync()).Throws<BuildFailedException>();
+        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+
+        await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.BuildvanaSdkFailed);
+        await Assert.That(exception.Message).Contains(messagePart);
+        await Assert.That(harness.Events.Select(static x => x.Name)).DoesNotContain("nuget-push");
+        await Assert.That(harness.Repo.GetRemoteTipSha()).IsEqualTo(remoteTip);
+        await Assert.That(harness.Repo.GetCommits(1)[0].Message).IsEqualTo("Initial commit");
     }
 
     // What a documentation generator does to its output directory: one page added, one changed, one deleted.

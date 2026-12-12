@@ -1,7 +1,9 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Text.Json;
+using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Process;
 using Buildvana.Core.ProjectEvaluation;
@@ -123,6 +125,56 @@ internal sealed class SolutionInfoReaderTests
     }
 
     [Test]
+    [Arguments("{ not json")]
+    [Arguments("null")]
+    public async Task ReadAsync_WhenADumpIsUnusable_StatesThatBuildvanaSdkFailed(string content)
+    {
+        using var home = new TempHome();
+        home.WriteFile("Test.slnx", Solution);
+        var reader = CreateReader(home, new FakeProcessRunner { OnRun = WriteDump(content) });
+
+        var exception = await Assert.That(async () => await reader.ReadAsync("Release").ConfigureAwait(false))
+            .Throws<BuildFailedException>();
+        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.BuildvanaSdkFailed);
+    }
+
+    // The fake process locks the dump it writes, so that bv cannot open it.
+    // An I/O error is no fault of Buildvana SDK, so the run fails as for any other unreadable file.
+    [Test]
+    public async Task ReadAsync_WhenADumpCannotBeOpened_FailsOfItsOwnAccord()
+    {
+        using var home = new TempHome();
+        home.WriteFile("Test.slnx", Solution);
+        FileStream? lockedDump = null;
+        var write = WriteDump("{}");
+        var runner = new FakeProcessRunner {
+            OnRun = (executable, args) => {
+                var result = write(executable, args);
+                lockedDump = File.Open(DumpPath(args), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                return result;
+            },
+        };
+
+        var reader = CreateReader(home, runner);
+
+        try
+        {
+            var exception = await Assert.That(async () => await reader.ReadAsync("Release").ConfigureAwait(false))
+                .Throws<BuildFailedException>();
+            Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+            await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.Failure);
+        }
+        finally
+        {
+            if (lockedDump is not null)
+            {
+                await lockedDump.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+    }
+
+    [Test]
     public async Task Describe_StatesTheFactsOfAnEvaluatedProject()
     {
         var path = Path.Combine(Path.GetTempPath(), "src", "A", "A.csproj");
@@ -215,4 +267,19 @@ internal sealed class SolutionInfoReaderTests
 
             return new ProcessResult(executable, 0, string.Empty, string.Empty, TimeSpan.Zero);
         };
+
+    private static Func<string, IReadOnlyList<string>, ProcessResult> WriteDump(string content)
+        => (executable, args) => {
+            _ = Directory.CreateDirectory(DumpDirectory(args));
+            File.WriteAllText(DumpPath(args), content);
+            return new ProcessResult(executable, 0, string.Empty, string.Empty, TimeSpan.Zero);
+        };
+
+    private static string DumpPath(IReadOnlyList<string> args) => Path.Combine(DumpDirectory(args), "A.json");
+
+    private static string DumpDirectory(IReadOnlyList<string> args)
+    {
+        var argument = args.Single(static arg => arg.StartsWith(DumpDirectoryArgumentPrefix, StringComparison.Ordinal));
+        return argument[DumpDirectoryArgumentPrefix.Length..];
+    }
 }

@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   To keep the settings of the file, [rename it to `buildvana.jsonc`](docs/03-configuration-file.md#migration-from-buildvanajson).
 - **BREAKING CHANGE**: `bv test` [looks for test projects](docs/05-bv/05-commands/build-pipeline.md#bv-test) only among the projects that Buildvana SDK reaches.
   To run the tests of a test project without Buildvana SDK, [make Buildvana SDK reach the project](docs/05-bv/05-commands/build-pipeline.md#migration-of-test-projects-without-buildvana-sdk).
+- **BREAKING CHANGE**: `bv release` [stops the release](docs/05-bv/05-commands/release.md#publishing) with exit code 4 when a line of a release asset list is malformed or names a missing file.
+  Before, `bv release` reported a warning and published the release without that asset.
 - The header of every [transitive override file](docs/05-bv/05-commands/dependencies.md#transitive-overrides) links the documentation site, and the next apply run of `bv dependencies update` rewrites the files that exist.
 - The heading of the section of each scope in the reports of `bv dependencies` names the scope, as in `=== NuGet packages (scope "packages") ===`.
 - The reports of `bv dependencies` mark the line of each pin that `bv` can move or remove, as `>` marks a pin that changes.
@@ -38,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   A test project for `net48` and `net10.0` needs no `$(OS)` condition, and an iOS test project no longer makes `bv test` fail on Windows.
 - `bv build` and `bv test` read `-f` and `--framework` among the [forwarded arguments](docs/05-bv/05-commands/build-pipeline.md#forwarded-arguments), and no longer pass them to `dotnet`.
   `bv test -- -f net48` therefore equals `bv test -f net48`.
+- `bv` returns the new [exit code 4](docs/05-bv/04-diagnostics.md#exit-codes) when it cannot use the content of a file written by Buildvana SDK.
+  Exit code 3 still means that a program invoked by `bv` failed, MSBuild included.
 
 ### Bugs fixed in this release
 

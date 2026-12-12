@@ -335,18 +335,20 @@ internal sealed class ReleaseCommand(
                     var parts = line.Split('\t');
                     if (parts.Length != 3)
                     {
-                        reporter.Warning(string.Create(
-                            CultureInfo.InvariantCulture,
-                            $"Release asset list {path}, line #{i}: invalid line '{line}'"));
-                        continue;
+                        throw new BuildFailedException(
+                            ExitCodes.BuildvanaSdkFailed,
+                            string.Create(
+                                CultureInfo.InvariantCulture,
+                                $"Release asset list {path}, line {i}: invalid line '{line}'."));
                     }
 
                     if (!File.Exists(parts[0]))
                     {
-                        reporter.Warning(string.Create(
-                            CultureInfo.InvariantCulture,
-                            $"Release asset list {path}, line #{i}: asset not found '{parts[0]}'"));
-                        continue;
+                        throw new BuildFailedException(
+                            ExitCodes.BuildvanaSdkFailed,
+                            string.Create(
+                                CultureInfo.InvariantCulture,
+                                $"Release asset list {path}, line {i}: asset '{parts[0]}' not found."));
                     }
 
                     release.AddAsset(path: parts[0], description: parts[2], mimeType: parts[1]);
