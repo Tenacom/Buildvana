@@ -109,6 +109,23 @@ internal sealed class TestSelectionTests
             .IsTrue();
     }
 
+    // MSBuild gives netstandard2.0 the platform Windows, which does not tie the application to Windows.
+    [Test]
+    [Arguments(".NETStandard", "Windows")]
+    [Arguments(null, null)]
+    public async Task Create_WithoutAKnownTargetFrameworkIdentifier_RunsTheTestApplicationOnEveryHost(
+        string? identifier,
+        string? platform)
+    {
+        var solution = Solution(Project(TestsPath, Application("netstandard2.0", identifier, platform)));
+
+        var hosts = new[] { WindowsHost, MacOSHost, LinuxHost };
+        var applications = hosts.Select(host => TestSelection.Create(solution, host, requestedFrameworks: []).Applications.Single());
+
+        await Assert.That(applications.All(static application => application is { RequiredOperatingSystem: null, SkipReason: null }))
+            .IsTrue();
+    }
+
     [Test]
     public async Task Create_WithRequestedFrameworks_SkipsTheOthersWhateverTheCase()
     {
@@ -208,12 +225,12 @@ internal sealed class TestSelectionTests
     private static TargetFrameworkInfo Modern(string targetFramework, string? platform = null)
         => Application(targetFramework, ".NETCoreApp", platform);
 
-    private static TargetFrameworkInfo Application(string targetFramework, string identifier, string? platform)
+    private static TargetFrameworkInfo Application(string targetFramework, string? identifier, string? platform)
         => TargetFramework(targetFramework, identifier, platform, isTestingPlatformApplication: true);
 
     private static TargetFrameworkInfo TargetFramework(
         string targetFramework,
-        string identifier,
+        string? identifier,
         string? platform,
         bool isTestingPlatformApplication)
         => new() {
