@@ -53,7 +53,7 @@ internal sealed class SelfUpdateSettings
     /// <param name="options">The option tokens of the command.</param>
     /// <returns>The options.</returns>
     /// <exception cref="BuildFailedException">
-    /// <para><c>--to</c> has no value, or has a blank value.</para>
+    /// <para>The last option token is <c>--to</c>, with no value after it.</para>
     /// <para>- or -</para>
     /// <para>More than one of <c>--preview</c>, <c>--repair</c>, and <c>--to</c> is given.</para>
     /// </exception>

@@ -17,12 +17,14 @@ internal sealed class WriteProjectEvaluationDumpTests
     {
         await RunInTempDirectory(async (engine, directory) => {
             var task = CreateTask(engine, directory);
+            task.IsMultiTargeting = true;
             task.IsPackable = true;
             task.PackAsTool = true;
             task.PackageId = "Example.Tool";
             await Assert.That(task.Execute()).IsTrue();
             var dump = await ReadDumpAsync(directory).ConfigureAwait(false);
             await Assert.That(dump.ProjectFullPath).IsEqualTo(ProjectFullPath);
+            await Assert.That(dump.IsMultiTargeting).IsTrue();
             await Assert.That(dump.IsPackable).IsTrue();
             await Assert.That(dump.PackAsTool).IsTrue();
             await Assert.That(dump.PackageId).IsEqualTo("Example.Tool");
@@ -37,11 +39,14 @@ internal sealed class WriteProjectEvaluationDumpTests
             task.TargetFrameworks = [
                 Item("net9.0", ("TargetPath", @"C:\repo\bin\net9.0\Test.dll")),
                 Item(
-                    "net10.0",
+                    "net10.0-windows",
+                    ("TargetFrameworkIdentifier", ".NETCoreApp"),
+                    ("TargetPlatformIdentifier", "Windows"),
                     ("TargetPath", @"C:\repo\bin\net10.0\Test.dll"),
                     ("DocumentationFile", @"C:\repo\bin\net10.0\Test.xml"),
                     ("OutputType", "Exe"),
-                    ("IsTestProject", "True")),
+                    ("IsTestProject", "True"),
+                    ("IsTestingPlatformApplication", "True")),
             ];
             await Assert.That(task.Execute()).IsTrue();
             var targetFrameworks = (await ReadDumpAsync(directory).ConfigureAwait(false)).TargetFrameworks;
@@ -49,10 +54,13 @@ internal sealed class WriteProjectEvaluationDumpTests
             await Assert.That(targetFrameworks[0].TargetFramework).IsEqualTo("net9.0");
             await Assert.That(targetFrameworks[0].TargetPath).IsEqualTo(@"C:\repo\bin\net9.0\Test.dll");
             var second = targetFrameworks[1];
-            await Assert.That(second.TargetFramework).IsEqualTo("net10.0");
+            await Assert.That(second.TargetFramework).IsEqualTo("net10.0-windows");
+            await Assert.That(second.TargetFrameworkIdentifier).IsEqualTo(".NETCoreApp");
+            await Assert.That(second.TargetPlatformIdentifier).IsEqualTo("Windows");
             await Assert.That(second.DocumentationFile).IsEqualTo(@"C:\repo\bin\net10.0\Test.xml");
             await Assert.That(second.OutputType).IsEqualTo("Exe");
             await Assert.That(second.IsTestProject).IsTrue();
+            await Assert.That(second.IsTestingPlatformApplication).IsTrue();
         }).ConfigureAwait(false);
     }
 
@@ -64,11 +72,15 @@ internal sealed class WriteProjectEvaluationDumpTests
             task.TargetFrameworks = [Item("net10.0", ("TargetPath", @"C:\repo\bin\Test.dll"))];
             await Assert.That(task.Execute()).IsTrue();
             var dump = await ReadDumpAsync(directory).ConfigureAwait(false);
+            await Assert.That(dump.IsMultiTargeting).IsFalse();
             await Assert.That(dump.PackageId).IsNull();
             var targetFramework = dump.TargetFrameworks.Single();
+            await Assert.That(targetFramework.TargetFrameworkIdentifier).IsNull();
+            await Assert.That(targetFramework.TargetPlatformIdentifier).IsNull();
             await Assert.That(targetFramework.DocumentationFile).IsNull();
             await Assert.That(targetFramework.OutputType).IsNull();
             await Assert.That(targetFramework.IsTestProject).IsFalse();
+            await Assert.That(targetFramework.IsTestingPlatformApplication).IsFalse();
             var content = await File.ReadAllTextAsync(Directory.GetFiles(directory).Single()).ConfigureAwait(false);
             await Assert.That(content).DoesNotContain("documentationFile");
         }).ConfigureAwait(false);

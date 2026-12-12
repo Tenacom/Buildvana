@@ -4,6 +4,7 @@
 using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
+using Buildvana.Core;
 using Buildvana.Tool.Infrastructure.Execution;
 using Buildvana.Tool.Services.Git;
 using Buildvana.Tool.Services.Versioning;
@@ -26,6 +27,6 @@ internal sealed class VersionShowCommand(VersionService version, IGitService git
         console.WriteLine($"Public release:        {(version.IsPublicRelease ? "yes" : "no")}");
         console.WriteLine($"Prerelease:            {(version.IsPrerelease ? "yes" : "no")}");
         console.WriteLine($"Current branch:        {(branch.Length == 0 ? "(detached HEAD)" : branch)}");
-        return Task.FromResult(0);
+        return Task.FromResult(ExitCodes.Success);
     }
 }

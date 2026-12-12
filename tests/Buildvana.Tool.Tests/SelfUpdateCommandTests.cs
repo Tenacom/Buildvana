@@ -36,7 +36,7 @@ internal sealed class SelfUpdateCommandTests
 
         var exitCode = await command.ExecuteAsync(CancellationToken.None).ConfigureAwait(false);
 
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
         await Assert.That(console.Output).Contains("bv: 2.1.41-preview (tool manifest, unchanged)");
         await Assert.That(console.Output).Contains("Buildvana.Sdk: 2.1.41-preview (global.json, unchanged)");
         await Assert.That(console.Output).Contains("Buildvana.Runtime: 2.1.41-preview (App.csproj, unchanged)");
@@ -71,7 +71,7 @@ internal sealed class SelfUpdateCommandTests
 
         var exitCode = await command.ExecuteAsync(CancellationToken.None).ConfigureAwait(false);
 
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
     }
 
@@ -127,7 +127,7 @@ internal sealed class SelfUpdateCommandTests
 
         var exitCode = await command.ExecuteAsync(CancellationToken.None).ConfigureAwait(false);
 
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
         await Assert.That(console.Output).Contains("bv: 2.1.40-preview -> 2.1.41-preview (tool manifest)");
         await Assert.That(console.Output).Contains("Buildvana.Sdk: 2.1.40-preview -> 2.1.41-preview (global.json)");
     }

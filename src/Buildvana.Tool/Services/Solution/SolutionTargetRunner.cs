@@ -49,7 +49,16 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
     /// <param name="cancellationToken">A token that, when signalled, terminates the spawned process.</param>
     /// <returns>The content of each file the target wrote, in no particular order. A project the Buildvana SDK
     /// does not reach contributes none.</returns>
-    /// <exception cref="BuildFailedException">The evaluation failed, or a file could not be read.</exception>
+    /// <exception cref="BuildFailedException">
+    /// <para>For an evaluation that MSBuild could not complete, the exception carries
+    /// <see cref="ExitCodes.ExternalProgramFailed"/>.</para>
+    /// <para>- or -</para>
+    /// <para>For an I/O error on the output directory or on a file in it, the exception carries
+    /// <see cref="ExitCodes.Failure"/>.</para>
+    /// <para>- or -</para>
+    /// <para>For a file written by the target whose content does not deserialize to a <typeparamref name="T"/>, the
+    /// exception carries <see cref="ExitCodes.BuildvanaSdkFailed"/>.</para>
+    /// </exception>
     public async Task<IReadOnlyList<T>> RunAsync<T>(
         SolutionTarget<T> target,
         SolutionContext solution,
@@ -68,10 +77,11 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
         var directory = home.GetFullPath(target.OutputDirectory);
         var driverPath = Path.Combine(directory, DriverProjectFileName);
         PrepareDirectory(directory);
-        WriteFile(driverPath, SolutionDriverProject.Create(projectPaths, target.Name));
+        SolutionDriverItem[] projects = [.. projectPaths.Select(static path => new SolutionDriverItem(path))];
+        WriteFile(driverPath, SolutionDriverProject.Create(projects, target.Name));
         string[] propertyArgs = [
             $"-property:{target.OutputDirectoryProperty}={directory}",
-            .. SolutionProperties(solution).Select(static pair => $"-property:{pair.Key}={pair.Value}"),
+            .. solution.SolutionBuildProperties.Select(static pair => $"-property:{pair.Key}={pair.Value}"),
             .. properties.Select(static pair => $"-property:{pair.Key}={pair.Value}"),
         ];
 
@@ -110,22 +120,6 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
         }
     }
 
-    // A solution build gives every project these global properties, and a project may derive its output paths
-    // from them, as in `$(SolutionDir)bin/`. Without them, the evaluation would state paths the build never
-    // wrote. Names and values follow AddGlobalProperties in MSBuild's SolutionProjectGenerator, where
-    // SolutionDir ends with a directory separator.
-    private static Dictionary<string, string> SolutionProperties(SolutionContext solution)
-    {
-        var directory = solution.SolutionDirectory;
-        return new() {
-            ["SolutionDir"] = Path.EndsInDirectorySeparator(directory) ? directory : directory + Path.DirectorySeparatorChar,
-            ["SolutionExt"] = Path.GetExtension(solution.SolutionPath),
-            ["SolutionFileName"] = Path.GetFileName(solution.SolutionPath),
-            ["SolutionName"] = Path.GetFileNameWithoutExtension(solution.SolutionPath),
-            ["SolutionPath"] = solution.SolutionPath,
-        };
-    }
-
     private static List<T> ReadFiles<T>(string directory, SolutionTarget<T> target)
     {
         var contents = new List<T>();
@@ -138,8 +132,8 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
     }
 
     // Buildvana SDK writes the file, at the version accepted by the SDK version check of bv before the run.
-    // An unreadable file therefore means that bv and Buildvana SDK disagree about the contract.
-    // It does not mean that the user did something wrong.
+    // Content that does not deserialize to a T therefore means that Buildvana SDK broke its contract with bv.
+    // An I/O error breaks no such contract, so it takes the exit code of any other unreadable file.
     private static T ReadFile<T>(string path, SolutionTarget<T> target)
     {
         try
@@ -147,19 +141,19 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
             var content = File.ReadAllText(path);
             return JsonSerializer.Deserialize(content, target.TypeInfo)
                 ?? throw new BuildFailedException(
-                    ExitCodes.ExternalProgramFailed,
+                    ExitCodes.BuildvanaSdkFailed,
                     $"The {target.ContentDescription} in '{path}' read as nothing.");
         }
         catch (JsonException e)
         {
             throw new BuildFailedException(
-                ExitCodes.ExternalProgramFailed,
+                ExitCodes.BuildvanaSdkFailed,
                 $"Could not read the {target.ContentDescription} in '{path}': {e.Message}",
                 e);
         }
         catch (Exception e) when (e.IsIORelatedException)
         {
-            throw new BuildFailedException(ExitCodes.ExternalProgramFailed, $"Could not read '{path}': {e.Message}", e);
+            throw new BuildFailedException($"Could not read '{path}': {e.Message}", e);
         }
     }
 

@@ -13,11 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The args of every hook carry a [model of the solution's projects](docs/05-bv/03-hooks.md#the-solution-model) in `Solution`, with `TargetPath`, `DocumentationFile`, `PackageId`, and other evaluated MSBuild properties.
 - `bv release` runs a [`release/post-pack` hook](docs/05-bv/03-hooks.md#the-releasepost-pack-hook) after the pack step, and the files it changes join the release commit that the release tag names.
+- `bv build` builds only the target frameworks named with [`-f` or `--framework`](docs/05-bv/05-commands/build-pipeline.md#bv-build), as in `bv build --framework net10.0`.
+  `bv build` and `bv test` build a project not reached by Buildvana SDK for all its target frameworks, because `bv` cannot know them.
+- `bv test` builds and tests only the target frameworks named with [`-f` or `--framework`](docs/05-bv/05-commands/build-pipeline.md#bv-test), as in `bv test --framework net48 --framework net10.0`.
 
 ### Changes to existing features
 
 - **BREAKING CHANGE**: `bv` and Buildvana SDK read no setting from a file named `buildvana.json`, and do not take the file as a [home marker](docs/02-directory-structure.md#location-of-the-home-directory).
   To keep the settings of the file, [rename it to `buildvana.jsonc`](docs/03-configuration-file.md#migration-from-buildvanajson).
+- **BREAKING CHANGE**: `bv test` [looks for test projects](docs/05-bv/05-commands/build-pipeline.md#bv-test) only among the projects that Buildvana SDK reaches.
+  To run the tests of a test project without Buildvana SDK, [make Buildvana SDK reach the project](docs/05-bv/05-commands/build-pipeline.md#migration-of-test-projects-without-buildvana-sdk).
+- **BREAKING CHANGE**: `bv release` [stops the release](docs/05-bv/05-commands/release.md#migration-of-release-asset-lists-with-skipped-lines) with exit code 4 when a line of a release asset list is malformed or names a missing file.
+  Before, `bv release` reported a warning and published the release without that asset.
 - The header of every [transitive override file](docs/05-bv/05-commands/dependencies.md#transitive-overrides) links the documentation site, and the next apply run of `bv dependencies update` rewrites the files that exist.
 - The heading of the section of each scope in the reports of `bv dependencies` names the scope, as in `=== NuGet packages (scope "packages") ===`.
 - The reports of `bv dependencies` mark the line of each pin that `bv` can move or remove, as `>` marks a pin that changes.
@@ -29,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The report of `bv info` holds one of them, as in `(none) buildvana.jsonc states no repository.url`.
 - Where a line can name an [unmanaged version](docs/05-bv/05-commands/dependencies/01-pins-scopes-policies.md#unmanaged-versions), the reports and messages of `bv dependencies` say "version" in place of "pin".
   For example, a scope without versions reads `no version stated`, in place of `nothing pinned`.
+- `bv test` [skips each target framework of a test project that needs Windows or macOS](docs/05-bv/05-commands/build-pipeline.md#bv-test) on a host without that operating system, and reports the skip.
+  A test project for `net48` and `net10.0` needs no `$(OS)` condition, and an iOS test project no longer makes `bv test` fail on Windows.
+- `bv build` and `bv test` read `-f` and `--framework` among the [forwarded arguments](docs/05-bv/05-commands/build-pipeline.md#forwarded-arguments), and no longer pass them to `dotnet`.
+  `bv test -- -f net48` therefore equals `bv test -f net48`.
+- `bv` returns the new [exit code 4](docs/05-bv/04-diagnostics.md#exit-codes) when it cannot use the content of a file written by Buildvana SDK.
+  Exit code 3 still means that a program invoked by `bv` failed, MSBuild included.
 
 ### Bugs fixed in this release
 

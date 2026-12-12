@@ -367,15 +367,13 @@ internal sealed class ReleaseHarness : IDisposable
         // Symbols travel with the package they belong to; only one of the three has any.
         WriteArtifact($"{ProducedPackageIds[2]}.{version}.snupkg");
 
-        // A release asset list, as Buildvana SDK writes it: one valid line, one malformed line, and one
-        // line naming a file that is not there. The last two are reported and skipped.
         var setupPath = WriteArtifact("setup.exe");
-        var assetList = $"""
-            {setupPath}	application/vnd.microsoft.portable-executable	Setup program
-            this line has no tabs at all
-            {Path.Combine(ArtifactsPath, "not-there.bin")}	application/octet-stream	Missing asset
+        var assetList = $"{setupPath}\tapplication/vnd.microsoft.portable-executable\tSetup program\n";
+        if (_options.ExtraAssetListLine is { } extraLine)
+        {
+            assetList += $"{extraLine(ArtifactsPath)}\n";
+        }
 
-            """.ReplaceLineEndings("\n");
         File.WriteAllText(Path.Combine(ArtifactsPath, "Test.assets.txt"), assetList);
     }
 

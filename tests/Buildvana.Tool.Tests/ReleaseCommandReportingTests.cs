@@ -1,6 +1,8 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using Buildvana.Core;
+
 /// <summary>
 /// End-to-end tests of what a successful <c>release</c> records at notice level: the lines a run at the
 /// default verbosity shows, which are the whole account of the release a user gets.
@@ -24,7 +26,7 @@ internal sealed class ReleaseCommandReportingTests
 
         var exitCode = await harness.RunAsync().ConfigureAwait(false);
 
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
         await Assert.That(harness.Notices).Contains($"Releasing version {harness.ComputeVersion()}.");
         await Assert.That(harness.Notices.Count(x => x.StartsWith("Releasing version", StringComparison.Ordinal))).IsEqualTo(1);
     }
@@ -38,7 +40,7 @@ internal sealed class ReleaseCommandReportingTests
 
         var exitCode = await harness.RunAsync("--bump", "unstable").ConfigureAwait(false);
 
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
         await Assert.That(harness.Notices).Contains("Version spec not changed.");
         await Assert.That(harness.ReadFile("VERSION").Trim()).IsEqualTo("2.3-");
     }

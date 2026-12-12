@@ -236,6 +236,7 @@ Each entry of `Projects` states one project:
 | Member             | Type            | Content                                                                                              |
 | ------------------ | --------------- | ---------------------------------------------------------------------------------------------------- |
 | `ProjectFile`      | string          | The absolute path of the project file.                                                               |
+| `IsMultiTargeting` | boolean or null | Whether the project is multi-targeting, or `null` when the project was not evaluated.                |
 | `IsPackable`       | boolean or null | Whether the `IsPackable` property evaluates to `true`, or `null` when the project was not evaluated. |
 | `PackAsTool`       | boolean or null | Whether the `PackAsTool` property evaluates to `true`, or `null` when the project was not evaluated. |
 | `PackageId`        | string or null  | The value of the `PackageId` property, or `null` when it is empty or the project was not evaluated.  |
@@ -243,17 +244,28 @@ Each entry of `Projects` states one project:
 
 Each entry of `TargetFrameworks` states one target framework:
 
-| Member              | Type           | Content                                                                                             |
-| ------------------- | -------------- | --------------------------------------------------------------------------------------------------- |
-| `TargetFramework`   | string         | The target framework, as the project states it, such as `net10.0`.                                  |
-| `TargetPath`        | string         | The absolute path of the built assembly.                                                            |
-| `DocumentationFile` | string or null | The absolute path of the XML documentation file next to `TargetPath`, or `null` when there is none. |
-| `OutputType`        | string or null | The value of the `OutputType` property, or `null` when it is empty.                                 |
-| `IsTestProject`     | boolean        | Whether the `IsTestProject` property evaluates to `true`.                                           |
+| Member                         | Type           | Content                                                                                                              |
+| ------------------------------ | -------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `TargetFramework`              | string         | The target framework, as the project states it, such as `net10.0`.                                                   |
+| `TargetFrameworkIdentifier`    | string or null | The value of the `TargetFrameworkIdentifier` property, such as `.NETCoreApp`, or `null` when it is empty.            |
+| `TargetPlatformIdentifier`     | string or null | The value of the `TargetPlatformIdentifier` property, such as `Windows`, or `null` when it is empty.                 |
+| `TargetPath`                   | string         | The absolute path of the built assembly.                                                                             |
+| `DocumentationFile`            | string or null | The absolute path of the XML documentation file next to `TargetPath`, or `null` when there is none.                  |
+| `OutputType`                   | string or null | The value of the `OutputType` property, or `null` when it is empty.                                                  |
+| `IsTestProject`                | boolean        | Whether the `IsTestProject` property evaluates to `true`.                                                            |
+| `IsTestingPlatformApplication` | boolean        | Whether the `IsTestingPlatformApplication` property evaluates to `true`, as it does in a test project for `bv test`. |
 
 The facts of a project come from the evaluation that `dotnet pack` uses, which is the outer build of a multi-targeting project.
+A project is multi-targeting when it sets the `TargetFrameworks` property, and not the `TargetFramework` property.
+The `TargetFrameworks` property may hold one target framework alone, and the project is still multi-targeting.
+Read `IsMultiTargeting` therefore, and do not count the entries of the `TargetFrameworks` member.
+
 The facts of a target framework come from the evaluation for that target framework.
-A package can set `OutputType` or `IsTestProject` in its build files, and NuGet imports those files for one target framework at a time.
+A package can set `OutputType`, `IsTestProject`, or `IsTestingPlatformApplication` in its build files, and NuGet imports those files for one target framework at a time.
+
+`TargetPlatformIdentifier` is `null` for a target framework of .NET 5 or later that names no platform, such as `net10.0`.
+MSBuild sets it to `Windows` for every other target framework that names no platform, `net48` and `netstandard2.0` included.
+A value of `Windows` therefore does not mean that the assembly needs Windows.
 
 A project that Buildvana SDK does not reach is not evaluated.
 Its entry states the `ProjectFile`, `null` for every other fact, and no target framework.
@@ -272,8 +284,9 @@ It receives none of the arguments and environment variables of the [build pipeli
 A build argument that moves the output makes the paths wrong.
 Examples are `-p:OutputPath=...` among the forwarded arguments, or in a `dotnet.all.args` or `dotnet.<command>.args` setting of `buildvana.jsonc`.
 
-`bv` evaluates the projects at most once per command, right before the first hook whose file exists.
-A command whose hooks are all absent evaluates nothing.
+`bv` evaluates the projects at most once per command.
+`bv release` evaluates them in the test step of its [build pipeline](05-commands/build-pipeline.md#bv-test), whether or not a hook exists.
+`bv dependencies` evaluates them right before the `deps/post-update` hook, and only when the file of the hook exists.
 Every hook of the command gets the same model.
 A hook that changes a project file does not change the model the next hook gets.
 

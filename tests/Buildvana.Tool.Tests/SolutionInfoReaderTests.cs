@@ -1,7 +1,9 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Text.Json;
+using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Process;
 using Buildvana.Core.ProjectEvaluation;
@@ -123,21 +125,75 @@ internal sealed class SolutionInfoReaderTests
     }
 
     [Test]
+    [Arguments("{ not json")]
+    [Arguments("null")]
+    public async Task ReadAsync_WhenADumpIsUnusable_StatesThatBuildvanaSdkFailed(string content)
+    {
+        using var home = new TempHome();
+        home.WriteFile("Test.slnx", Solution);
+        var reader = CreateReader(home, new FakeProcessRunner { OnRun = WriteDump(content) });
+
+        var exception = await Assert.That(async () => await reader.ReadAsync("Release").ConfigureAwait(false))
+            .Throws<BuildFailedException>();
+        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.BuildvanaSdkFailed);
+    }
+
+    // The fake process locks the dump it writes, so that bv cannot open it.
+    // An I/O error is no fault of Buildvana SDK, so the run fails as for any other unreadable file.
+    [Test]
+    public async Task ReadAsync_WhenADumpCannotBeOpened_FailsOfItsOwnAccord()
+    {
+        using var home = new TempHome();
+        home.WriteFile("Test.slnx", Solution);
+        FileStream? lockedDump = null;
+        var write = WriteDump("{}");
+        var runner = new FakeProcessRunner {
+            OnRun = (executable, args) => {
+                var result = write(executable, args);
+                lockedDump = File.Open(DumpPath(args), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                return result;
+            },
+        };
+
+        var reader = CreateReader(home, runner);
+
+        try
+        {
+            var exception = await Assert.That(async () => await reader.ReadAsync("Release").ConfigureAwait(false))
+                .Throws<BuildFailedException>();
+            Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+            await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.Failure);
+        }
+        finally
+        {
+            if (lockedDump is not null)
+            {
+                await lockedDump.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+    }
+
+    [Test]
     public async Task Describe_StatesTheFactsOfAnEvaluatedProject()
     {
         var path = Path.Combine(Path.GetTempPath(), "src", "A", "A.csproj");
         var dump = new ProjectEvaluationDump {
             ProjectFullPath = path,
+            IsMultiTargeting = true,
             IsPackable = true,
             PackAsTool = false,
             PackageId = "Contoso.A",
             TargetFrameworks = [
                 new() {
-                    TargetFramework = "net10.0",
+                    TargetFramework = "net10.0-windows",
+                    TargetFrameworkIdentifier = ".NETCoreApp",
+                    TargetPlatformIdentifier = "Windows",
                     TargetPath = "A.dll",
                     DocumentationFile = "A.xml",
                     OutputType = "Exe",
                     IsTestProject = true,
+                    IsTestingPlatformApplication = true,
                 },
             ],
         };
@@ -145,15 +201,19 @@ internal sealed class SolutionInfoReaderTests
         var project = SolutionInfoReader.Describe("Test.slnx", "Release", [path], [dump]).Projects.Single();
 
         await Assert.That(project.ProjectFile).IsEqualTo(path);
+        await Assert.That(project.IsMultiTargeting).IsTrue();
         await Assert.That(project.IsPackable).IsTrue();
         await Assert.That(project.PackAsTool).IsFalse();
         await Assert.That(project.PackageId).IsEqualTo("Contoso.A");
         var targetFramework = project.TargetFrameworks.Single();
-        await Assert.That(targetFramework.TargetFramework).IsEqualTo("net10.0");
+        await Assert.That(targetFramework.TargetFramework).IsEqualTo("net10.0-windows");
+        await Assert.That(targetFramework.TargetFrameworkIdentifier).IsEqualTo(".NETCoreApp");
+        await Assert.That(targetFramework.TargetPlatformIdentifier).IsEqualTo("Windows");
         await Assert.That(targetFramework.TargetPath).IsEqualTo("A.dll");
         await Assert.That(targetFramework.DocumentationFile).IsEqualTo("A.xml");
         await Assert.That(targetFramework.OutputType).IsEqualTo("Exe");
         await Assert.That(targetFramework.IsTestProject).IsTrue();
+        await Assert.That(targetFramework.IsTestingPlatformApplication).IsTrue();
     }
 
     [Test]
@@ -164,6 +224,7 @@ internal sealed class SolutionInfoReaderTests
         var project = SolutionInfoReader.Describe("Test.slnx", "Release", [path], []).Projects.Single();
 
         await Assert.That(project.ProjectFile).IsEqualTo(path);
+        await Assert.That(project.IsMultiTargeting).IsNull();
         await Assert.That(project.IsPackable).IsNull();
         await Assert.That(project.PackAsTool).IsNull();
         await Assert.That(project.PackageId).IsNull();
@@ -206,4 +267,19 @@ internal sealed class SolutionInfoReaderTests
 
             return new ProcessResult(executable, 0, string.Empty, string.Empty, TimeSpan.Zero);
         };
+
+    private static Func<string, IReadOnlyList<string>, ProcessResult> WriteDump(string content)
+        => (executable, args) => {
+            _ = Directory.CreateDirectory(DumpDirectory(args));
+            File.WriteAllText(DumpPath(args), content);
+            return new ProcessResult(executable, 0, string.Empty, string.Empty, TimeSpan.Zero);
+        };
+
+    private static string DumpPath(IReadOnlyList<string> args) => Path.Combine(DumpDirectory(args), "A.json");
+
+    private static string DumpDirectory(IReadOnlyList<string> args)
+    {
+        var argument = args.Single(static arg => arg.StartsWith(DumpDirectoryArgumentPrefix, StringComparison.Ordinal));
+        return argument[DumpDirectoryArgumentPrefix.Length..];
+    }
 }

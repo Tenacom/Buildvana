@@ -4,6 +4,7 @@
 using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
+using Buildvana.Core;
 using Buildvana.Tool.Build;
 using Buildvana.Tool.Infrastructure.Execution;
 
@@ -16,6 +17,6 @@ internal sealed class CleanCommand(BuildPipeline pipeline) : IBvCommand
     public async Task<int> ExecuteAsync(CancellationToken cancellationToken)
     {
         await pipeline.RunThroughAsync(BuildStep.Clean, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return 0;
+        return ExitCodes.Success;
     }
 }

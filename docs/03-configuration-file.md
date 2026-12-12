@@ -35,7 +35,7 @@ Five settings also have a command-line option, and the option replaces both:
 
 A blank or all-whitespace string is not a value.
 A blank optional setting counts as not stated, so the next tier applies.
-A blank option value counts as no value, as [Options and arguments](05-bv/01-command-line.md#options-and-arguments) says.
+A blank option value is an error, as [Options and arguments](05-bv/01-command-line.md#options-and-arguments) says.
 
 Three settings fall back to another setting instead of a fixed default:
 

@@ -31,7 +31,7 @@ internal sealed class ReleaseCommandGitLabTests
 
         var exitCode = await harness.RunAsync().ConfigureAwait(false);
 
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
         var requests = api.Requests;
         await Assert.That(requests[0].Url).IsEqualTo(ReleasesUrl + "?per_page=1");
         await Assert.That(requests[1].Url).IsEqualTo(ApiUrl + "/user");
@@ -77,7 +77,7 @@ internal sealed class ReleaseCommandGitLabTests
 
         var exitCode = await harness.RunAsync().ConfigureAwait(false);
 
-        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
         await Assert.That(api.Requests.Select(static x => x.Url)).DoesNotContain(ApiUrl + "/user");
         await Assert.That(api.Requests.All(static x => x.Headers["JOB-TOKEN"] == "test-token")).IsTrue();
         await Assert.That(harness.Reporter.Messages.Select(static x => x.Message))

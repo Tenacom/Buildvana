@@ -4,18 +4,19 @@
 using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
+using Buildvana.Core;
 using Buildvana.Tool.Build;
 using Buildvana.Tool.Infrastructure.Execution;
 
 namespace Buildvana.Tool.Commands;
 
-[ImplementsCommand("restore", consumesAllArguments: true, usesSdk: true)]
+[ImplementsCommand("restore", forwardsArguments: true, usesSdk: true)]
 [Description("Clean and restore dependencies.")]
 internal sealed class RestoreCommand(BuildPipeline pipeline) : IBvCommand
 {
     public async Task<int> ExecuteAsync(CancellationToken cancellationToken)
     {
         await pipeline.RunThroughAsync(BuildStep.Restore, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return 0;
+        return ExitCodes.Success;
     }
 }

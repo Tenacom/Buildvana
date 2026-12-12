@@ -73,6 +73,6 @@ internal sealed class DependenciesUpdateCommand(
 
         renderer.WriteUpdate(resolution, scopes, settings.All, applied: !settings.Check);
         var isStale = pending || hookOutcome == HookOutcome.PendingWork;
-        return settings.Check && isStale ? BuildFailedException.DefaultExitCode : 0;
+        return settings.Check && isStale ? ExitCodes.Failure : ExitCodes.Success;
     }
 }

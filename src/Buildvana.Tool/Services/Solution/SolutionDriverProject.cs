@@ -12,17 +12,17 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Solution;
 
 /// <summary>
-/// Builds the project <c>bv</c> hands to MSBuild in order to run a target of the Buildvana SDK on every project
-/// of a solution: a project of its own that asks each of the solution's projects for the target.
+/// Creates the text of a driver project, an MSBuild project that runs one target on chosen projects of a solution.
 /// </summary>
 /// <remarks>
-/// <para>Running the target on the solution file itself would be shorter, and it would fail: MSBuild
-/// demands that every project of a solution define the target it is asked for, and a solution may well
-/// hold a project the Buildvana SDK never sees. The driver asks for the target with
-/// <c>SkipNonexistentTargets</c>, so such a project contributes nothing instead of ending the run.</para>
-/// <para>One invocation builds them all, in parallel, in one process. The alternative — one
-/// <c>dotnet msbuild</c> per project — pays the cost of loading MSBuild and the .NET SDK once per project,
-/// and would still need a second invocation per target framework of a multi-targeting one.</para>
+/// <para>A driver project takes the place of the solution file in two cases. A target of Buildvana SDK cannot run
+/// on the solution file, because MSBuild requires every project of a solution to define the target. A build of
+/// some target frameworks alone cannot run on it either, because a build of the solution builds every target
+/// framework of each project.</para>
+/// <para>The driver project asks for the target with <c>SkipNonexistentTargets</c>, so a project without the
+/// target contributes nothing instead of ending the run.</para>
+/// <para>One invocation of MSBuild runs the target on every project, in parallel, in one process. One
+/// <c>dotnet msbuild</c> per project would load MSBuild and the .NET SDK once per project.</para>
 /// </remarks>
 internal static class SolutionDriverProject
 {
@@ -36,19 +36,17 @@ internal static class SolutionDriverProject
     private const string SpecialCharacters = "%$@;*?'()";
 
     /// <summary>
-    /// Builds the driver project for the given projects.
+    /// Creates the text of a driver project that runs a target on the given projects.
     /// </summary>
-    /// <param name="projectPaths">The full paths of the projects to run the target on.</param>
-    /// <param name="projectTargetName">The name of the target to ask each project for, which the Buildvana SDK
-    /// defines.</param>
+    /// <param name="projects">The projects to run the target on.</param>
+    /// <param name="projectTargetName">The name of the target to run on each project. The driver project skips a
+    /// project that does not define the target.</param>
     /// <returns>The text of the driver project.</returns>
-    public static string Create(IReadOnlyList<string> projectPaths, string projectTargetName)
+    public static string Create(IReadOnlyList<SolutionDriverItem> projects, string projectTargetName)
     {
-        Guard.IsNotNull(projectPaths);
+        Guard.IsNotNull(projects);
         Guard.IsNotNullOrEmpty(projectTargetName);
-        var items = string.Join(
-            "\n",
-            projectPaths.Select(static path => $"""    <BV_SolutionProject Include="{Escape(path)}" />"""));
+        var items = string.Join("\n", projects.Select(static project => FormatItem(project)));
 
         return $"""
                 <Project>
@@ -69,12 +67,20 @@ internal static class SolutionDriverProject
                 """;
     }
 
-    // A path goes into the driver project through two layers, and each has its own escaping: MSBuild's,
-    // which turns a syntax character into a %XX sequence it reads back as text, and XML's.
-    private static string Escape(string path)
+    private static string FormatItem(SolutionDriverItem project)
     {
-        var builder = new StringBuilder(path.Length);
-        foreach (var c in path)
+        var include = Escape(project.ProjectPath);
+        return project.TargetFramework is { } targetFramework
+            ? $"""    <BV_SolutionProject Include="{include}" AdditionalProperties="TargetFramework={Escape(targetFramework)}" />"""
+            : $"""    <BV_SolutionProject Include="{include}" />""";
+    }
+
+    // A value goes into the driver project through two layers, and each has its own escaping: MSBuild's,
+    // which turns a syntax character into a %XX sequence it reads back as text, and XML's.
+    private static string Escape(string value)
+    {
+        var builder = new StringBuilder(value.Length);
+        foreach (var c in value)
         {
             _ = SpecialCharacters.Contains(c, StringComparison.Ordinal)
                 ? builder.Append('%').Append(((int)c).ToString("X2", CultureInfo.InvariantCulture))

@@ -65,6 +65,8 @@ A page has one "Options" table. Its columns are "Option" and "Meaning".
 
 The page of a command group has a third column, "Subcommand", before the other two. A cell of that column names each subcommand in a code span, with a comma and a space between two names. An example is `` `update`, `prune` ``.
 
+A page that documents several commands that form no group, such as `build-pipeline.md`, has a third column too, "Command", before the other two. A cell names each command in a code span, as a cell of the "Subcommand" column does.
+
 An option that several subcommands accept, with one meaning, is one row.
 
 The table holds options alone. An argument of the command gets no row.

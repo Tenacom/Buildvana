@@ -11,6 +11,8 @@ Buildvana.Runtime.PostPackHookArgs.Release.init -> void
 Buildvana.Runtime.ProjectInfo
 Buildvana.Runtime.ProjectInfo.<Clone>$() -> Buildvana.Runtime.ProjectInfo!
 Buildvana.Runtime.ProjectInfo.Equals(Buildvana.Runtime.ProjectInfo? other) -> bool
+Buildvana.Runtime.ProjectInfo.IsMultiTargeting.get -> bool?
+Buildvana.Runtime.ProjectInfo.IsMultiTargeting.init -> void
 Buildvana.Runtime.ProjectInfo.IsPackable.get -> bool?
 Buildvana.Runtime.ProjectInfo.IsPackable.init -> void
 Buildvana.Runtime.ProjectInfo.PackAsTool.get -> bool?
@@ -39,13 +41,19 @@ Buildvana.Runtime.TargetFrameworkInfo.DocumentationFile.init -> void
 Buildvana.Runtime.TargetFrameworkInfo.Equals(Buildvana.Runtime.TargetFrameworkInfo? other) -> bool
 Buildvana.Runtime.TargetFrameworkInfo.IsTestProject.get -> bool
 Buildvana.Runtime.TargetFrameworkInfo.IsTestProject.init -> void
+Buildvana.Runtime.TargetFrameworkInfo.IsTestingPlatformApplication.get -> bool
+Buildvana.Runtime.TargetFrameworkInfo.IsTestingPlatformApplication.init -> void
 Buildvana.Runtime.TargetFrameworkInfo.OutputType.get -> string?
 Buildvana.Runtime.TargetFrameworkInfo.OutputType.init -> void
 Buildvana.Runtime.TargetFrameworkInfo.TargetFramework.get -> string!
 Buildvana.Runtime.TargetFrameworkInfo.TargetFramework.init -> void
+Buildvana.Runtime.TargetFrameworkInfo.TargetFrameworkIdentifier.get -> string?
+Buildvana.Runtime.TargetFrameworkInfo.TargetFrameworkIdentifier.init -> void
 Buildvana.Runtime.TargetFrameworkInfo.TargetFrameworkInfo() -> void
 Buildvana.Runtime.TargetFrameworkInfo.TargetPath.get -> string!
 Buildvana.Runtime.TargetFrameworkInfo.TargetPath.init -> void
+Buildvana.Runtime.TargetFrameworkInfo.TargetPlatformIdentifier.get -> string?
+Buildvana.Runtime.TargetFrameworkInfo.TargetPlatformIdentifier.init -> void
 const Buildvana.Runtime.PostPackHookArgs.Context = "release" -> string!
 const Buildvana.Runtime.PostPackHookArgs.Event = "post-pack" -> string!
 override Buildvana.Runtime.PostPackHookArgs.<Clone>$() -> Buildvana.Runtime.PostPackHookArgs!

@@ -67,16 +67,20 @@ internal sealed class PostPackHookArgsTests
             Projects = [
                 new() {
                     ProjectFile = Path.Combine(home, "src", "A", "A.csproj"),
+                    IsMultiTargeting = false,
                     IsPackable = true,
                     PackAsTool = false,
                     PackageId = "A",
                     TargetFrameworks = [
                         new() {
                             TargetFramework = "net10.0",
+                            TargetFrameworkIdentifier = ".NETCoreApp",
+                            TargetPlatformIdentifier = null,
                             TargetPath = Path.Combine(home, "src", "A", "bin", "Release", "net10.0", "A.dll"),
                             DocumentationFile = Path.Combine(home, "src", "A", "bin", "Release", "net10.0", "A.xml"),
                             OutputType = "Library",
                             IsTestProject = false,
+                            IsTestingPlatformApplication = false,
                         },
                     ],
                 },

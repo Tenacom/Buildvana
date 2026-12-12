@@ -7,20 +7,19 @@ using System.Collections.Generic;
 namespace Buildvana.Tool.Infrastructure.Execution;
 
 /// <summary>
-/// A discovered <c>bv</c> command: the paths it is registered under, the class that implements it, whether
-/// it forwards all of its arguments verbatim, and its settings type (if any). Produced by
-/// <see cref="CommandRegistry"/> from <see cref="ImplementsCommandAttribute"/>.
+/// Represents a <c>bv</c> command declared with <see cref="ImplementsCommandAttribute"/>.
 /// </summary>
 /// <param name="AliasPaths">The paths the command is invoked under, each as a list of segments. The first path is canonical.</param>
 /// <param name="CommandType">The class implementing the command.</param>
-/// <param name="ConsumesAllArguments">Whether the command forwards all of its arguments verbatim.</param>
+/// <param name="ForwardsArguments"><see langword="true"/> if the command forwards the arguments after <c>--</c> to
+/// <c>dotnet</c>; otherwise, <see langword="false"/>.</param>
 /// <param name="SettingsType">The command's <c>*Settings</c> type, or <see langword="null"/> if it has none.</param>
 /// <param name="UsesSdk">Whether the command uses Buildvana SDK at the version that <c>global.json</c> states, and
 /// must therefore pass the SDK version check before running.</param>
 internal sealed record CommandRegistration(
     IReadOnlyList<IReadOnlyList<string>> AliasPaths,
     Type CommandType,
-    bool ConsumesAllArguments,
+    bool ForwardsArguments,
     Type? SettingsType,
     bool UsesSdk = false)
 {

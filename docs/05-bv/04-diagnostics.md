@@ -51,13 +51,14 @@ One run reports all of them, each naming the file that declares the pin.
 
 Every command returns one of these codes, and each one means the same thing whichever command returned it.
 
-| Code | Meaning                             |
-| ---: | ----------------------------------- |
-|    0 | The command completed.              |
-|    1 | The command ran and failed.         |
-|    2 | `bv` refused the command line.      |
-|    3 | A program `bv` invoked failed.      |
-|  130 | The run was terminated with Ctrl-C. |
+| Code | Meaning                                                         |
+| ---: | --------------------------------------------------------------- |
+|    0 | The command completed.                                          |
+|    1 | The command ran and failed.                                     |
+|    2 | `bv` refused the command line.                                  |
+|    3 | A program `bv` invoked failed.                                  |
+|    4 | `bv` cannot use the content of a file written by Buildvana SDK. |
+|  130 | The run was terminated with Ctrl-C.                             |
 
 A command that returns 0 did what it was asked.
 What it found is a matter for its report: `bv dependencies show` returns 0 whatever the report says about the pins.
@@ -82,6 +83,19 @@ Code 3 covers `dotnet`, MSBuild, hooks, and any other program `bv` starts.
 The program failed, or succeeded and produced output `bv` cannot use.
 The message names the program and reports its exit code.
 `bv` never returns that code as its own, because its meaning belongs to the program, and it would collide with the codes above.
+Buildvana SDK runs inside MSBuild, and writes files there for `bv` to read.
+Those files are the one output that code 3 does not cover, and code 4 covers them.
+
+Code 4 says that `bv` cannot use the content of a file written by Buildvana SDK.
+The files are of three kinds:
+
+- the evaluated facts of each project, written by the [`ProjectEvaluation` module](../04-sdk/05-modules/project-evaluation.md);
+- the package items of each project, written by the [`Dependencies` module](../04-sdk/05-modules/dependencies.md) for `bv dependencies`;
+- the release asset list of each project, written by the [`ReleaseAssetList` module](../04-sdk/05-modules/release-asset-list.md) for `bv release`.
+
+The message names the file.
+When Buildvana SDK itself fails, MSBuild fails with it, and `bv` returns 3.
+When `bv` cannot open one of these files, it returns 1, as for any other file.
 
 Code 130 is 128 plus SIGINT, the POSIX convention for a process terminated by a signal.
 

@@ -4,6 +4,7 @@
 using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
+using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.Versioning;
@@ -43,6 +44,6 @@ internal sealed class VersionAdvanceCommand(
             reporter.Notice("Version spec not changed.");
         }
 
-        return Task.FromResult(0);
+        return Task.FromResult(ExitCodes.Success);
     }
 }

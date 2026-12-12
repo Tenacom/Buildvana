@@ -4,19 +4,31 @@
 namespace Buildvana.Core;
 
 /// <summary>
-/// The exit codes Buildvana returns beyond the <c>0</c> of a run that did what it was asked.
+/// Defines the exit codes returned by Buildvana.
 /// </summary>
 /// <remarks>
-/// <para>These are the values a <see cref="BuildFailedException.ExitCode"/> may carry, and they mean the
-/// same thing whichever command produced them. A host that surfaces exit codes returns them as they are;
-/// a host that has no exit code to surface, such as an MSBuild task, ignores them.</para>
-/// <para>A run that failed of its own accord exits with <see cref="BuildFailedException.DefaultExitCode"/>,
-/// the exit code of a <see cref="BuildFailedException"/> that names none. A configuration file that cannot
-/// be read or validated is such a failure, and so is a file Buildvana itself could not read or write: the
-/// state of the repository, and of this process, is Buildvana's own business.</para>
+/// <para>Each exit code has the same meaning in every command. A command returns one of these exit codes, or throws a
+/// <see cref="BuildFailedException"/> that carries one.</para>
 /// </remarks>
 public static class ExitCodes
 {
+    /// <summary>
+    /// The exit code of a run that completed the requested work.
+    /// </summary>
+    public const int Success = 0;
+
+    /// <summary>
+    /// The exit code of a failed run without a more specific exit code.
+    /// </summary>
+    /// <remarks>
+    /// <para>A command run with <c>--check</c>, such as <c>bv dependencies update --check</c>, returns this exit code
+    /// when it finds a change to make.</para>
+    /// <para>A run also fails with this exit code when a file cannot be read or written, or when a configuration file
+    /// is not valid. A file produced by an invoked program other than Buildvana SDK is the exception, as
+    /// <see cref="ExternalProgramFailed"/> states.</para>
+    /// </remarks>
+    public const int Failure = 1;
+
     /// <summary>
     /// The exit code of an invocation refused before the command ran: an unknown command, subcommand, or
     /// option; an argument too many or too few; an option value that does not parse.
@@ -29,11 +41,18 @@ public static class ExitCodes
     /// after it runs.
     /// </summary>
     /// <remarks>
+    /// <para>A file written by Buildvana SDK is the exception, as <see cref="BuildvanaSdkFailed"/> and
+    /// <see cref="Failure"/> state.</para>
     /// <para>The child's own exit code is not returned in its place. It says what a program Buildvana does
     /// not own makes of a failure, which collides with the meanings stated here, and the message reports it
     /// anyway.</para>
     /// </remarks>
     public const int ExternalProgramFailed = 3;
+
+    /// <summary>
+    /// The exit code of a run stopped by unusable content in a file written by Buildvana SDK.
+    /// </summary>
+    public const int BuildvanaSdkFailed = 4;
 
     /// <summary>
     /// The exit code of a run terminated with Ctrl-C: 128 + SIGINT (2), the POSIX convention for a process

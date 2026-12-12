@@ -44,7 +44,7 @@ internal sealed class InfoCommand(
         WriteLine("Git host:", host is not null ? DescribeHost(host) : $"{None} {hostError}");
         WriteLine("Token variable:", host is not null ? DescribeToken(host) : None);
         WriteLine("Release identity:", DescribeIdentity(git));
-        return Task.FromResult(0);
+        return Task.FromResult(ExitCodes.Success);
     }
 
     private static T? TryGet<T>(Func<T> get, out string? error)

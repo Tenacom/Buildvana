@@ -9,15 +9,11 @@ using System.Linq;
 namespace Buildvana.Tool.Infrastructure.Execution;
 
 /// <summary>
-/// Declares the <c>bv</c> command implemented by the decorated class: the path(s) it is invoked under
-/// and whether it forwards all of its arguments verbatim to the underlying <c>dotnet</c> invocation(s).
+/// Declares the <c>bv</c> command implemented by the decorated class.
 /// </summary>
 /// <remarks>
-/// <para>This attribute is the single source of truth for the command path → implementing class association,
-/// the "consume all arguments" flag, and the command's settings type. <see cref="CommandRegistry"/> discovers
-/// decorated classes by reflection and arranges their paths in a tree; <c>Program</c> dispatches to them and the
-/// help renderer reflects the settings type. Command display order is a separate concern, defined by
-/// <see cref="CommandRegistry"/>.</para>
+/// <para>The attribute alone registers the class as a command, because <see cref="CommandRegistry"/> finds the
+/// decorated classes by reflection. The attribute does not set the order of the commands in the help.</para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 internal sealed class ImplementsCommandAttribute : Attribute
@@ -31,9 +27,11 @@ internal sealed class ImplementsCommandAttribute : Attribute
     /// ignored and segments are normalized to lowercase. The first alias is the canonical path, used in help
     /// and error messages; the others are dispatch-only shortcuts.
     /// </param>
-    /// <param name="consumesAllArguments">
-    /// <see langword="true"/> if the command forwards every non-global argument verbatim to its underlying
-    /// <c>dotnet</c> invocation(s); <see langword="false"/> if it binds a fixed option surface.
+    /// <param name="forwardsArguments">
+    /// <see langword="true"/> to forward the arguments after <c>--</c> to <c>dotnet</c>; otherwise,
+    /// <see langword="false"/>. The options of <paramref name="settingsType"/> go before <c>--</c> either way. On a
+    /// command that forwards arguments, an option that sets
+    /// <see cref="Buildvana.Tool.CommandLine.BvOptionAttribute.ReadFromForwardedArguments"/> may also go after it.
     /// </param>
     /// <param name="settingsType">
     /// The command's <c>*Settings</c> type, whose <see cref="Buildvana.Tool.CommandLine.BvOptionAttribute"/>- and
@@ -50,7 +48,7 @@ internal sealed class ImplementsCommandAttribute : Attribute
     [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "Lowercase is the display form of command names, not a comparison normalization.")]
     public ImplementsCommandAttribute(
         string aliases,
-        bool consumesAllArguments = false,
+        bool forwardsArguments = false,
         Type? settingsType = null,
         bool usesSdk = false)
     {
@@ -69,7 +67,7 @@ internal sealed class ImplementsCommandAttribute : Attribute
 
         Aliases = aliases;
         AliasPaths = paths;
-        ConsumesAllArguments = consumesAllArguments;
+        ForwardsArguments = forwardsArguments;
         SettingsType = settingsType;
         UsesSdk = usesSdk;
     }
@@ -85,9 +83,9 @@ internal sealed class ImplementsCommandAttribute : Attribute
     public IReadOnlyList<IReadOnlyList<string>> AliasPaths { get; }
 
     /// <summary>
-    /// Gets a value indicating whether the command forwards all of its arguments verbatim.
+    /// Gets a value indicating whether the command forwards the arguments after <c>--</c> to <c>dotnet</c>.
     /// </summary>
-    public bool ConsumesAllArguments { get; }
+    public bool ForwardsArguments { get; }
 
     /// <summary>
     /// Gets the command's <c>*Settings</c> type, or <see langword="null"/> if it has no options or arguments of its own.

@@ -96,11 +96,11 @@ internal sealed class SolutionPackageItemReaderTests
         var exception = await Assert.That(async () => await reader.ReadAsync(solution).ConfigureAwait(false))
             .Throws<BuildFailedException>();
         Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
-        await Assert.That(exception.ExitCode).IsEqualTo(3);
+        await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.ExternalProgramFailed);
     }
 
     [Test]
-    public async Task ReadAsync_WithAnUnreadableDump_ReportsAFailedStep()
+    public async Task ReadAsync_WithAnUnusableDump_StatesThatBuildvanaSdkFailed()
     {
         using var home = new TempHome();
         var runner = new FakeProcessRunner { OnRun = WriteText("broken.json", "{ not json") };
@@ -109,7 +109,7 @@ internal sealed class SolutionPackageItemReaderTests
         var exception = await Assert.That(async () => await reader.ReadAsync(solution).ConfigureAwait(false))
             .Throws<BuildFailedException>();
         Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
-        await Assert.That(exception.ExitCode).IsEqualTo(3);
+        await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.BuildvanaSdkFailed);
     }
 
     private static SolutionPackageItemReader CreateReader(TempHome home, IProcessRunner runner)

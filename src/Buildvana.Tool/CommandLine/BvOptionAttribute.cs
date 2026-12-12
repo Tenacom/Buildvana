@@ -12,11 +12,10 @@ namespace Buildvana.Tool.CommandLine;
 /// <c>"-c|--configuration &lt;NAME&gt;"</c> or <c>"--no-color"</c>.
 /// </summary>
 /// <remarks>
-/// <para>This attribute does not drive parsing — the option reader (<see cref="CliOptionReader"/>) is fed
-/// explicit names by each <c>*Settings</c> type — but it does drive validation: the argument validator reflects
-/// it to determine which options a command accepts, and whether they consume a value token, so the declared
-/// names must match the names the settings type reads. The help renderer reflects these attributes to print
-/// the OPTIONS grid.</para>
+/// <para>The attribute does not read the option. The <c>Parse</c> method of the settings type reads it, by name.
+/// The attribute decides which tokens reach that method, and what the help shows.</para>
+/// <para>Declare the names that <c>Parse</c> reads, with a value placeholder when the option takes a value. A
+/// command line with an option that the command does not declare fails with a usage error.</para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Property)]
 internal sealed class BvOptionAttribute : Attribute
@@ -89,4 +88,15 @@ internal sealed class BvOptionAttribute : Attribute
     /// Gets the value placeholder shown in help (without angle brackets), or <see langword="null"/> for a flag option.
     /// </summary>
     public string? ValueName { get; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the command also reads the option among its forwarded arguments.
+    /// </summary>
+    /// <remarks>
+    /// <para>Set the property to <see langword="true"/> to keep the option from <c>dotnet</c> when a user writes it
+    /// after <c>--</c>. The <c>Parse</c> method of the settings type then gets those occurrences after the ones
+    /// before <c>--</c>.</para>
+    /// <para>The property has no effect on a command that does not forward arguments.</para>
+    /// </remarks>
+    public bool ReadFromForwardedArguments { get; set; }
 }

@@ -45,18 +45,24 @@ internal sealed class ProjectEvaluationDumpTests
         var dump = fixture.Dump(
             """
               <PropertyGroup>
-                <TargetFramework>net10.0</TargetFramework>
+                <TargetFramework>net10.0-windows</TargetFramework>
+                <TargetFrameworkIdentifier>.NETCoreApp</TargetFrameworkIdentifier>
+                <TargetPlatformIdentifier>Windows</TargetPlatformIdentifier>
                 <TargetPath>$(MSBuildProjectDirectory)/bin/Test.dll</TargetPath>
                 <OutputType>Exe</OutputType>
                 <IsTestProject>true</IsTestProject>
+                <IsTestingPlatformApplication>true</IsTestingPlatformApplication>
               </PropertyGroup>
               <ItemGroup>
                 <FinalDocFile Include="bin/Test.xml" />
               </ItemGroup>
             """);
 
+        await Assert.That(dump.IsMultiTargeting).IsFalse();
         var targetFramework = dump.TargetFrameworks.Single();
-        await Assert.That(targetFramework.TargetFramework).IsEqualTo("net10.0");
+        await Assert.That(targetFramework.TargetFramework).IsEqualTo("net10.0-windows");
+        await Assert.That(targetFramework.TargetFrameworkIdentifier).IsEqualTo(".NETCoreApp");
+        await Assert.That(targetFramework.TargetPlatformIdentifier).IsEqualTo("Windows");
 
         // The separators of TargetPath are the ones the property states, on both platforms: MSBuild
         // normalizes a path in an import or an item, never in a property value.
@@ -64,10 +70,12 @@ internal sealed class ProjectEvaluationDumpTests
         await Assert.That(targetFramework.DocumentationFile).IsEqualTo(Path.Combine(fixture.ProjectDirectory, "bin", "Test.xml"));
         await Assert.That(targetFramework.OutputType).IsEqualTo("Exe");
         await Assert.That(targetFramework.IsTestProject).IsTrue();
+        await Assert.That(targetFramework.IsTestingPlatformApplication).IsTrue();
     }
 
-    // A package sets OutputType and IsTestProject in the evaluation of a target framework alone, as TUnit does,
-    // and dotnet pack reads IsPackable in the outer build. The conditions on TargetFramework stand for both.
+    // A package sets OutputType, IsTestProject, and IsTestingPlatformApplication in the evaluation of a target
+    // framework alone, as TUnit does, and dotnet pack reads IsPackable in the outer build. The conditions on
+    // TargetFramework stand for both.
     [Test]
     public async Task Dump_OfAMultiTargetingProject_TakesEachFactFromTheEvaluationThatStatesIt()
     {
@@ -84,9 +92,11 @@ internal sealed class ProjectEvaluationDumpTests
               <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
                 <OutputType>Exe</OutputType>
                 <IsTestProject>true</IsTestProject>
+                <IsTestingPlatformApplication>true</IsTestingPlatformApplication>
               </PropertyGroup>
             """);
 
+        await Assert.That(dump.IsMultiTargeting).IsTrue();
         await Assert.That(dump.IsPackable).IsTrue();
         await Assert.That(dump.TargetFrameworks.Count).IsEqualTo(2);
         var (first, second) = (dump.TargetFrameworks[0], dump.TargetFrameworks[1]);
@@ -94,10 +104,12 @@ internal sealed class ProjectEvaluationDumpTests
         await Assert.That(first.TargetPath).IsEqualTo(fixture.ProjectDirectory + "/bin/net9.0/Test.dll");
         await Assert.That(first.OutputType).IsNull();
         await Assert.That(first.IsTestProject).IsFalse();
+        await Assert.That(first.IsTestingPlatformApplication).IsFalse();
         await Assert.That(second.TargetFramework).IsEqualTo("net10.0");
         await Assert.That(second.TargetPath).IsEqualTo(fixture.ProjectDirectory + "/bin/net10.0/Test.dll");
         await Assert.That(second.OutputType).IsEqualTo("Exe");
         await Assert.That(second.IsTestProject).IsTrue();
+        await Assert.That(second.IsTestingPlatformApplication).IsTrue();
     }
 
     [Test]
@@ -116,8 +128,11 @@ internal sealed class ProjectEvaluationDumpTests
         await Assert.That(dump.PackAsTool).IsFalse();
         await Assert.That(dump.PackageId).IsNull();
         var targetFramework = dump.TargetFrameworks.Single();
+        await Assert.That(targetFramework.TargetFrameworkIdentifier).IsNull();
+        await Assert.That(targetFramework.TargetPlatformIdentifier).IsNull();
         await Assert.That(targetFramework.DocumentationFile).IsNull();
         await Assert.That(targetFramework.OutputType).IsNull();
         await Assert.That(targetFramework.IsTestProject).IsFalse();
+        await Assert.That(targetFramework.IsTestingPlatformApplication).IsFalse();
     }
 }

@@ -16,15 +16,8 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Solution;
 
 /// <summary>
-/// Reads the model of the solution's projects that every hook's args carry, as MSBuild evaluates the projects
-/// in a build configuration.
+/// Reads the model of the solution's projects, as MSBuild evaluates the projects in a build configuration.
 /// </summary>
-/// <remarks>
-/// <para>The reader runs the project evaluation target of Buildvana SDK on every project of the solution,
-/// through <see cref="SolutionTargetRunner"/>. It then reads the files written by the target.</para>
-/// <para>The reader keeps the model of each configuration it has read, so a command that runs several hooks
-/// evaluates the projects once.</para>
-/// </remarks>
 internal sealed class SolutionInfoReader(
     ISolutionContextFactory solutions,
     SolutionTargetRunner runner,
@@ -42,8 +35,7 @@ internal sealed class SolutionInfoReader(
     private readonly Dictionary<string, SolutionInfo> _models = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Returns the model of the solution's projects in the given build configuration, evaluating the projects
-    /// on the first call for that configuration.
+    /// Returns the model of the solution's projects in the given build configuration.
     /// </summary>
     /// <param name="configuration">The build configuration to evaluate the projects in.</param>
     /// <param name="cancellationToken">A token that, when signalled, terminates the spawned process.</param>
@@ -51,6 +43,10 @@ internal sealed class SolutionInfoReader(
     /// solution's projects.</returns>
     /// <exception cref="BuildFailedException">The solution file could not be parsed, the evaluation failed, or a
     /// file could not be read.</exception>
+    /// <remarks>
+    /// <para>Only the first call for a configuration causes an evaluation of the projects.
+    /// Subsequent calls for the same configuration get the same result, without further evaluations.</para>
+    /// </remarks>
     public async Task<SolutionInfo> ReadAsync(string configuration, CancellationToken cancellationToken = default)
     {
         Guard.IsNotNullOrEmpty(configuration);
@@ -65,7 +61,7 @@ internal sealed class SolutionInfoReader(
     }
 
     /// <summary>
-    /// Builds the model of a solution's projects from the files the project evaluation target wrote.
+    /// Builds the model of a solution's projects from the files written by the project evaluation target.
     /// </summary>
     /// <param name="solutionFile">The full path of the solution file, or <see langword="null"/> when there is
     /// none.</param>
@@ -101,16 +97,20 @@ internal sealed class SolutionInfoReader(
     private static ProjectInfo Evaluated(string path, ProjectEvaluationDump dump)
         => new() {
             ProjectFile = path,
+            IsMultiTargeting = dump.IsMultiTargeting,
             IsPackable = dump.IsPackable,
             PackAsTool = dump.PackAsTool,
             PackageId = dump.PackageId,
             TargetFrameworks = [
                 .. dump.TargetFrameworks.Select(static targetFramework => new TargetFrameworkInfo {
                     TargetFramework = targetFramework.TargetFramework,
+                    TargetFrameworkIdentifier = targetFramework.TargetFrameworkIdentifier,
+                    TargetPlatformIdentifier = targetFramework.TargetPlatformIdentifier,
                     TargetPath = targetFramework.TargetPath,
                     DocumentationFile = targetFramework.DocumentationFile,
                     OutputType = targetFramework.OutputType,
                     IsTestProject = targetFramework.IsTestProject,
+                    IsTestingPlatformApplication = targetFramework.IsTestingPlatformApplication,
                 }),
             ],
         };
@@ -118,6 +118,7 @@ internal sealed class SolutionInfoReader(
     private static ProjectInfo NotEvaluated(string path)
         => new() {
             ProjectFile = path,
+            IsMultiTargeting = null,
             IsPackable = null,
             PackAsTool = null,
             PackageId = null,
@@ -142,13 +143,11 @@ internal sealed class SolutionInfoReader(
         var properties = new Dictionary<string, string> { ["Configuration"] = configuration };
         var dumps = await runner.RunAsync(Target, solution, properties, cancellationToken).ConfigureAwait(false);
 
-        // A project whose SDK does not define the target is skipped rather than fatal, which is what lets a
-        // solution hold projects the Buildvana SDK never sees. When no project at all answered, every entry
-        // states nothing but its path, and the silence is worth a word.
         if (dumps.Count == 0)
         {
             reporter.Warning(
-                "No project of the solution answered the project evaluation, so hooks get no evaluated facts. "
+                "No project of the solution answered the project evaluation, so bv test finds no test projects, "
+                + "and hooks get no evaluated facts. "
                 + "Buildvana SDK may reach none of the projects.");
         }
 

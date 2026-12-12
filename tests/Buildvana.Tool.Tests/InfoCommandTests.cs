@@ -1,6 +1,7 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.Testing;
@@ -156,7 +157,7 @@ internal sealed class InfoCommandTests
         {
             var exitCode = await services.GetRequiredService<InfoCommand>().ExecuteAsync(CancellationToken.None).ConfigureAwait(false);
 
-            await Assert.That(exitCode).IsEqualTo(0);
+            await Assert.That(exitCode).IsEqualTo(ExitCodes.Success);
             return console.Output.ReplaceLineEndings("\n").TrimEnd('\n');
         }
     }

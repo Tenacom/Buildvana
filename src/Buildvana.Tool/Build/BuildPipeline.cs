@@ -1,8 +1,11 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Buildvana.Core.ConsoleOutput;
@@ -24,6 +27,7 @@ namespace Buildvana.Tool.Build;
 internal sealed class BuildPipeline
 {
     private readonly SolutionContext _solution;
+    private readonly SolutionInfoReader _solutionInfo;
     private readonly DotNetService _dotnet;
     private readonly IReporter _reporter;
     private readonly HookRunner _hookRunner;
@@ -34,17 +38,20 @@ internal sealed class BuildPipeline
     /// </summary>
     public BuildPipeline(
         SolutionContext solution,
+        SolutionInfoReader solutionInfo,
         DotNetService dotnet,
         IReporter reporter,
         HookRunner hookRunner,
         BuildvanaConfig config)
     {
         Guard.IsNotNull(solution);
+        Guard.IsNotNull(solutionInfo);
         Guard.IsNotNull(dotnet);
         Guard.IsNotNull(reporter);
         Guard.IsNotNull(hookRunner);
         Guard.IsNotNull(config);
         _solution = solution;
+        _solutionInfo = solutionInfo;
         _dotnet = dotnet;
         _reporter = reporter;
         _hookRunner = hookRunner;
@@ -58,14 +65,19 @@ internal sealed class BuildPipeline
     /// <param name="configuration">The MSBuild configuration to build, or <see langword="null"/> for the
     /// resolved default (<c>dotnet.configuration</c>); ignored by <see cref="BuildStep.Clean"/> and
     /// <see cref="BuildStep.Restore"/>.</param>
+    /// <param name="targetFrameworks">The target frameworks to build and test, or <see langword="null"/> or an
+    /// empty collection for every target framework. Only <see cref="BuildStep.Build"/> and
+    /// <see cref="BuildStep.Test"/> read it. With a target framework, <see cref="BuildStep.Build"/> builds every
+    /// project not reached by Buildvana SDK for all its target frameworks.</param>
     /// <param name="cancellationToken">A token to observe while running the pipeline. When signalled, the
     /// pipeline stops launching further steps and the running <c>dotnet</c> child process is terminated.</param>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
     public Task RunThroughAsync(
         BuildStep last,
         string? configuration = null,
+        IReadOnlyCollection<string>? targetFrameworks = null,
         CancellationToken cancellationToken = default)
-        => RunRangeAsync(BuildStep.Clean, last, configuration, cancellationToken);
+        => RunRangeAsync(BuildStep.Clean, last, configuration, targetFrameworks, cancellationToken);
 
     /// <summary>
     /// Runs the pipeline from <paramref name="first"/> through <paramref name="last"/>, inclusive.
@@ -75,6 +87,10 @@ internal sealed class BuildPipeline
     /// <param name="configuration">The MSBuild configuration to build, or <see langword="null"/> for the
     /// resolved default (<c>dotnet.configuration</c>); ignored by <see cref="BuildStep.Clean"/> and
     /// <see cref="BuildStep.Restore"/>.</param>
+    /// <param name="targetFrameworks">The target frameworks to build and test, or <see langword="null"/> or an
+    /// empty collection for every target framework. Only <see cref="BuildStep.Build"/> and
+    /// <see cref="BuildStep.Test"/> read it. With a target framework, <see cref="BuildStep.Build"/> builds every
+    /// project not reached by Buildvana SDK for all its target frameworks.</param>
     /// <param name="cancellationToken">A token to observe while running the pipeline. When signalled, the
     /// pipeline stops launching further steps and the running <c>dotnet</c> child process is terminated.</param>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
@@ -82,13 +98,14 @@ internal sealed class BuildPipeline
         BuildStep first,
         BuildStep last,
         string? configuration = null,
+        IReadOnlyCollection<string>? targetFrameworks = null,
         CancellationToken cancellationToken = default)
     {
         Guard.IsLessThanOrEqualTo((int)first, (int)last, nameof(first));
         for (var step = first; step <= last; step++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            await RunAsync(step, configuration, cancellationToken).ConfigureAwait(false);
+            await RunAsync(step, configuration, targetFrameworks, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -99,12 +116,17 @@ internal sealed class BuildPipeline
     /// <param name="configuration">The MSBuild configuration to build, or <see langword="null"/> for the
     /// resolved default (<c>dotnet.configuration</c>); ignored by <see cref="BuildStep.Clean"/> and
     /// <see cref="BuildStep.Restore"/>.</param>
+    /// <param name="targetFrameworks">The target frameworks to build and test, or <see langword="null"/> or an
+    /// empty collection for every target framework. Only <see cref="BuildStep.Build"/> and
+    /// <see cref="BuildStep.Test"/> read it. With a target framework, <see cref="BuildStep.Build"/> builds every
+    /// project not reached by Buildvana SDK for all its target frameworks.</param>
     /// <param name="cancellationToken">A token to observe while running the step. When signalled, the
     /// running <c>dotnet</c> child process is terminated.</param>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
     public async Task RunAsync(
         BuildStep step,
         string? configuration = null,
+        IReadOnlyCollection<string>? targetFrameworks = null,
         CancellationToken cancellationToken = default)
     {
         // The pipeline resolves the default itself, so that a caller with nothing to say about the
@@ -116,8 +138,8 @@ internal sealed class BuildPipeline
         var task = step switch {
             BuildStep.Clean => CleanAsync(cancellationToken),
             BuildStep.Restore => RestoreAsync(cancellationToken),
-            BuildStep.Build => BuildAsync(configuration, cancellationToken),
-            BuildStep.Test => TestAsync(configuration, cancellationToken),
+            BuildStep.Build => BuildAsync(configuration, targetFrameworks ?? [], cancellationToken),
+            BuildStep.Test => TestAsync(configuration, targetFrameworks ?? [], cancellationToken),
             BuildStep.Pack => PackAsync(configuration, cancellationToken),
             _ => ThrowHelper.ThrowArgumentOutOfRangeException<Task>(nameof(step), step, "Unknown build step."),
         };
@@ -149,11 +171,121 @@ internal sealed class BuildPipeline
     private Task RestoreAsync(CancellationToken cancellationToken)
         => _dotnet.RestoreSolutionAsync(_solution, cancellationToken);
 
-    private Task BuildAsync(string configuration, CancellationToken cancellationToken)
-        => _dotnet.BuildSolutionAsync(_solution, configuration, restore: false, cancellationToken);
+    private async Task BuildAsync(
+        string configuration,
+        IReadOnlyCollection<string> targetFrameworks,
+        CancellationToken cancellationToken)
+    {
+        if (targetFrameworks.Count == 0)
+        {
+            await _dotnet.BuildSolutionAsync(_solution, configuration, restore: false, cancellationToken).ConfigureAwait(false);
+            return;
+        }
 
-    private Task TestAsync(string configuration, CancellationToken cancellationToken)
-        => _dotnet.TestSolutionAsync(_solution, configuration, restore: false, build: false, cancellationToken);
+        var solutionInfo = await _solutionInfo.ReadAsync(configuration, cancellationToken).ConfigureAwait(false);
+        var selection = BuildSelection.Create(solutionInfo, targetFrameworks);
+        ReportBuildSelection(selection);
+        if (selection.Builds.Count == 0 && selection.UnreachedProjects.Count == 0)
+        {
+            _reporter.Notice("No project targets a framework that --framework names, so nothing is built.");
+            return;
+        }
+
+        // `dotnet test` runs a test project that Buildvana SDK does not reach in every target framework,
+        // so such a project builds in full.
+        await _dotnet.BuildProjectsAsync(
+            _solution,
+            [
+                .. selection.Builds.Select(static build => build.ToDriverItem()),
+                .. selection.UnreachedProjects.Select(static projectFile => new SolutionDriverItem(projectFile)),
+            ],
+            configuration,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private void ReportBuildSelection(BuildSelection selection)
+    {
+        foreach (var build in selection.Builds)
+        {
+            _reporter.Detail($"Building {Path.GetFileName(build.ProjectFile)} for {build.TargetFramework}.");
+        }
+
+        foreach (var projectFile in selection.UnmatchedProjects)
+        {
+            var project = Path.GetFileName(projectFile);
+            _reporter.Info($"Skipping the build of {project}: --framework names none of its target frameworks.");
+        }
+
+        foreach (var projectFile in selection.UnreachedProjects)
+        {
+            var project = Path.GetFileName(projectFile);
+            _reporter.Notice($"Building {project} for every target framework: Buildvana SDK does not reach it, so its target frameworks are unknown.");
+        }
+
+        foreach (var targetFramework in selection.UnmatchedFrameworks)
+        {
+            _reporter.Notice($"No project targets {targetFramework}.");
+        }
+    }
+
+    private async Task TestAsync(
+        string configuration,
+        IReadOnlyCollection<string> targetFrameworks,
+        CancellationToken cancellationToken)
+    {
+        var solutionInfo = await _solutionInfo.ReadAsync(configuration, cancellationToken).ConfigureAwait(false);
+        var selection = TestSelection.Create(solutionInfo, OperatingSystem.IsOSPlatform, targetFrameworks);
+        if (selection.Applications.Count == 0)
+        {
+            _reporter.Notice("No test projects found, skipping tests.");
+            return;
+        }
+
+        foreach (var application in selection.Applications)
+        {
+            ReportSelection(application);
+        }
+
+        foreach (var targetFramework in selection.UnmatchedFrameworks)
+        {
+            _reporter.Notice($"No test project targets {targetFramework}.");
+        }
+
+        if (!selection.HasTestsToRun)
+        {
+            _reporter.Notice("Every test application was skipped, so no tests run.");
+            return;
+        }
+
+        await _dotnet.TestSolutionAsync(
+            _solution,
+            configuration,
+            restore: false,
+            build: false,
+            selection.TargetFrameworkFilter,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private void ReportSelection(TestApplication application)
+    {
+        var project = Path.GetFileName(application.ProjectFile);
+        var targetFramework = application.TargetFramework;
+        switch (application.SkipReason)
+        {
+            case null:
+                _reporter.Detail($"Running the {targetFramework} tests of {project}.");
+                break;
+            case TestSkipReason.UnsupportedHost:
+                _reporter.Notice($"Skipping the {targetFramework} tests of {project}: they run on {application.RequiredOperatingSystem} alone.");
+                break;
+            case TestSkipReason.NotRequested:
+                _reporter.Info($"Skipping the {targetFramework} tests of {project}: --framework does not name {targetFramework}.");
+                break;
+            default:
+                ThrowHelper.ThrowArgumentOutOfRangeException(nameof(application), application.SkipReason, "Unknown skip reason.");
+                break;
+        }
+    }
 
     private Task PackAsync(string configuration, CancellationToken cancellationToken)
         => _dotnet.PackSolutionAsync(_solution, configuration, restore: false, build: false, cancellationToken);

@@ -4,18 +4,19 @@
 using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
+using Buildvana.Core;
 using Buildvana.Tool.Build;
 using Buildvana.Tool.Infrastructure.Execution;
 
 namespace Buildvana.Tool.Commands;
 
-[ImplementsCommand("pack", consumesAllArguments: true, usesSdk: true)]
+[ImplementsCommand("pack", forwardsArguments: true, usesSdk: true)]
 [Description("Clean, restore, build all projects, run tests, and prepare build artifacts.")]
 internal sealed class PackCommand(BuildPipeline pipeline) : IBvCommand
 {
     public async Task<int> ExecuteAsync(CancellationToken cancellationToken)
     {
         await pipeline.RunThroughAsync(BuildStep.Pack, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return 0;
+        return ExitCodes.Success;
     }
 }

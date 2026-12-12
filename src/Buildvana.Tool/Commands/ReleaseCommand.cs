@@ -218,7 +218,7 @@ internal sealed class ReleaseCommand(
             var releasedVersion = version.CurrentStr;
             reporter.Notice($"Releasing version {releasedVersion}.");
 
-            await pipeline.RunThroughAsync(BuildStep.Pack, configuration, cancellationToken).ConfigureAwait(false);
+            await pipeline.RunThroughAsync(BuildStep.Pack, configuration, cancellationToken: cancellationToken).ConfigureAwait(false);
 
             if (changelogUpdated)
             {
@@ -335,18 +335,20 @@ internal sealed class ReleaseCommand(
                     var parts = line.Split('\t');
                     if (parts.Length != 3)
                     {
-                        reporter.Warning(string.Create(
-                            CultureInfo.InvariantCulture,
-                            $"Release asset list {path}, line #{i}: invalid line '{line}'"));
-                        continue;
+                        throw new BuildFailedException(
+                            ExitCodes.BuildvanaSdkFailed,
+                            string.Create(
+                                CultureInfo.InvariantCulture,
+                                $"Release asset list {path}, line {i}: invalid line '{line}'."));
                     }
 
                     if (!File.Exists(parts[0]))
                     {
-                        reporter.Warning(string.Create(
-                            CultureInfo.InvariantCulture,
-                            $"Release asset list {path}, line #{i}: asset not found '{parts[0]}'"));
-                        continue;
+                        throw new BuildFailedException(
+                            ExitCodes.BuildvanaSdkFailed,
+                            string.Create(
+                                CultureInfo.InvariantCulture,
+                                $"Release asset list {path}, line {i}: asset '{parts[0]}' not found."));
                     }
 
                     release.AddAsset(path: parts[0], description: parts[2], mimeType: parts[1]);
@@ -371,7 +373,7 @@ internal sealed class ReleaseCommand(
         }
 
         activity.Complete();
-        return 0;
+        return ExitCodes.Success;
     }
 
     // The count is never 1, because a transfer modifies both files of a pair.

@@ -56,7 +56,7 @@ For a command group, `bv <group> --help` lists the subcommands, and marks the de
 
 An option name is matched without regard to case, so `--Check` and `--check` are one option.
 An option that takes a value accepts it as the next token or after `=`, so `--to 2.1.0` and `--to=2.1.0` are equivalent.
-A blank value counts as no value.
+A blank or all-whitespace value is a value that does not parse, for every option.
 An argument may come before or after the options, so `bv deps update --check Serilog` names the same pin as `bv deps update Serilog --check`.
 
 `bv` refuses a command line before running anything, with exit code 2, when it holds one of these:
@@ -65,7 +65,8 @@ An argument may come before or after the options, so `bv deps update --check Ser
 - an argument too many or too few;
 - an option value that does not parse.
 
-`bv restore`, `bv build`, `bv test`, and `bv pack` take no options of their own, and pass everything after `--` to `dotnet`, as [Forwarded arguments](05-commands/build-pipeline.md#forwarded-arguments) says.
+`bv restore`, `bv build`, `bv test`, and `bv pack` pass what follows `--` to `dotnet`, except the options that `bv` reads there itself.
+[Forwarded arguments](05-commands/build-pipeline.md#forwarded-arguments) names those options.
 Every other command, `bv clean` included, refuses a `--` separator and everything after it, because it has nothing to forward to.
 
 ## Global options

@@ -11,23 +11,8 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Infrastructure.Execution;
 
 /// <summary>
-/// Enforces the argument contract for a dispatched command, and completes the split that
-/// <see cref="CliArgSplitter"/> leaves unfinished.
+/// Checks the command line of a command against the options and arguments the command declares.
 /// </summary>
-/// <remarks>
-/// <para>A forwarding command takes no tokens before <c>--</c>: everything to forward goes after it. A
-/// non-forwarding command has nowhere to forward, so it rejects anything after <c>--</c>. It accepts as many
-/// positionals as its settings type declares through <see cref="BvArgumentAttribute"/>, and only the options that
-/// type declares through <see cref="BvOptionAttribute"/>. A command with no settings type declares neither, so it
-/// takes no options at all. A command whose last declared argument is variadic has no upper bound: that argument
-/// takes every positional the ones before it left.</para>
-/// <para>The splitter stops collecting positionals at the first option token, so an operand written after an
-/// option arrives here among the option tokens. The declared options are read out of those tokens with their
-/// arity, and every non-option token left over is a positional. <c>bv deps update --check Serilog</c> therefore
-/// names the same pin as <c>bv deps update Serilog --check</c>. A leftover token that starts with <c>-</c> is an
-/// option the command does not declare, and is an error. The settings type's <c>Parse</c> can assume that every
-/// option token it receives is one the command declares.</para>
-/// </remarks>
 internal static class CommandArgumentValidator
 {
     /// <summary>
@@ -36,7 +21,8 @@ internal static class CommandArgumentValidator
     /// <param name="command">The command being dispatched.</param>
     /// <param name="parsed">The parsed command line.</param>
     /// <param name="positionals">The positional tokens left over after command resolution.</param>
-    /// <returns>The tokens the command receives: its options, its positionals, and the forwarded tokens.</returns>
+    /// <returns>The tokens for the command: its options, its positionals, and its forwarded arguments. Each option
+    /// read by the command among its forwarded arguments moves to the end of the options.</returns>
     /// <exception cref="BuildFailedException">An argument is not valid for the command.</exception>
     public static CommandParameters Validate(
         CommandRegistration command,
@@ -46,20 +32,7 @@ internal static class CommandArgumentValidator
         Guard.IsNotNull(command);
         Guard.IsNotNull(parsed);
         Guard.IsNotNull(positionals);
-        if (command.ConsumesAllArguments)
-        {
-            if (parsed.OptionTokens.Count > 0 || positionals.Count > 0)
-            {
-                var offending = parsed.OptionTokens.Count > 0 ? parsed.OptionTokens[0] : positionals[0];
-                var message = $"Unexpected argument '{offending}' for command '{command.Name}'. "
-                    + $"Forward arguments to dotnet after '--', e.g. 'bv {command.Name} -- {offending}'.";
-                throw new BuildFailedException(ExitCodes.Usage, message);
-            }
-
-            return new CommandParameters(parsed.OptionTokens, positionals, parsed.Forwarded);
-        }
-
-        if (parsed.Forwarded.Count > 0)
+        if (parsed.Forwarded.Count > 0 && !command.ForwardsArguments)
         {
             throw new BuildFailedException(
                 ExitCodes.Usage,
@@ -67,8 +40,9 @@ internal static class CommandArgumentValidator
         }
 
         var arguments = DeclaredArguments(command);
+        var options = DeclaredOptions(command).ToList();
         var reader = new CliOptionReader(parsed.OptionTokens);
-        ConsumeDeclaredOptions(reader, command);
+        ConsumeOptions(reader, options);
         var strays = reader.Remaining;
         var bound = BindPositionals(command, arguments, positionals, strays);
         for (var i = bound.Count; i < arguments.Count; i++)
@@ -81,7 +55,14 @@ internal static class CommandArgumentValidator
             }
         }
 
-        return new CommandParameters(WithoutStrays(parsed.OptionTokens, reader.RemainingIndices), bound, parsed.Forwarded);
+        var forwardedReader = new CliOptionReader(parsed.Forwarded);
+        ConsumeOptions(forwardedReader, options.Where(static option => option.ReadFromForwardedArguments));
+        string[] optionTokens = [
+            .. WithoutIndices(parsed.OptionTokens, reader.RemainingIndices),
+            .. WithoutIndices(parsed.Forwarded, forwardedReader.RemainingIndices),
+        ];
+
+        return new CommandParameters(optionTokens, bound, forwardedReader.Remaining);
     }
 
     private static IReadOnlyList<BvArgumentAttribute> DeclaredArguments(CommandRegistration command)
@@ -99,9 +80,22 @@ internal static class CommandArgumentValidator
         ];
     }
 
-    private static void ConsumeDeclaredOptions(CliOptionReader reader, CommandRegistration command)
+    private static IEnumerable<BvOptionAttribute> DeclaredOptions(CommandRegistration command)
     {
-        foreach (var option in DeclaredOptions(command))
+        if (command.SettingsType is null)
+        {
+            return [];
+        }
+
+        return command.SettingsType
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Select(static p => p.GetCustomAttribute<BvOptionAttribute>())
+            .OfType<BvOptionAttribute>();
+    }
+
+    private static void ConsumeOptions(CliOptionReader reader, IEnumerable<BvOptionAttribute> options)
+    {
+        foreach (var option in options)
         {
             foreach (var name in option.LongNames.Concat(option.ShortNames))
             {
@@ -115,19 +109,6 @@ internal static class CommandArgumentValidator
                 }
             }
         }
-    }
-
-    private static IEnumerable<BvOptionAttribute> DeclaredOptions(CommandRegistration command)
-    {
-        if (command.SettingsType is null)
-        {
-            return [];
-        }
-
-        return command.SettingsType
-            .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Select(static p => p.GetCustomAttribute<BvOptionAttribute>())
-            .OfType<BvOptionAttribute>();
     }
 
     // A stray is a token no declared option consumed: either an operand written after an option, or an option
@@ -152,9 +133,7 @@ internal static class CommandArgumentValidator
         {
             if (CliArgSplitter.IsOption(stray))
             {
-                throw new BuildFailedException(
-                    ExitCodes.Usage,
-                    $"Unknown option '{stray}' for command '{command.Name}'.");
+                throw UsageError($"Unknown option '{stray}' for command '{command.Name}'.", stray, command);
             }
 
             if (bounded && bound.Count == arguments.Count)
@@ -169,26 +148,35 @@ internal static class CommandArgumentValidator
     }
 
     private static BuildFailedException UnexpectedArgument(string token, CommandRegistration command)
-        => new(ExitCodes.Usage, $"Unexpected argument '{token}' for command '{command.Name}'.");
+        => UsageError($"Unexpected argument '{token}' for command '{command.Name}'.", token, command);
 
-    // The option tokens the command receives: the given tokens minus the strays, which by this point are all
-    // operands. A stray goes by its position in the token list, because the same text can be both a stray and
-    // the value a declared option consumed: in `--to V --check V` the first `V` belongs to `--to`, and dropping
-    // it instead of the second would leave `--to --check V` for the command's own `Parse` to misread.
-    private static IReadOnlyList<string> WithoutStrays(IReadOnlyList<string> tokens, IReadOnlyList<int> strayIndices)
+    // A command that forwards arguments suggests forwarding the token, because a user who writes a `dotnet`
+    // option before `--` most likely meant it for `dotnet`.
+    private static BuildFailedException UsageError(string message, string token, CommandRegistration command)
     {
-        if (strayIndices.Count == 0)
+        var fullMessage = command.ForwardsArguments
+            ? $"{message} Forward arguments to dotnet after '--', e.g. 'bv {command.Name} -- {token}'."
+            : message;
+        return new(ExitCodes.Usage, fullMessage);
+    }
+
+    // A token goes by its position in the token list, because the same text can be both a stray and the value
+    // a declared option consumed: in `--to V --check V` the first `V` belongs to `--to`, and dropping it instead
+    // of the second would leave `--to --check V` for the command's own `Parse` to misread.
+    private static IReadOnlyList<string> WithoutIndices(IReadOnlyList<string> tokens, IReadOnlyList<int> indices)
+    {
+        if (indices.Count == 0)
         {
             return tokens;
         }
 
-        var result = new List<string>(tokens.Count - strayIndices.Count);
-        var strayIndex = 0;
+        var result = new List<string>(tokens.Count - indices.Count);
+        var index = 0;
         for (var i = 0; i < tokens.Count; i++)
         {
-            if (strayIndex < strayIndices.Count && strayIndices[strayIndex] == i)
+            if (index < indices.Count && indices[index] == i)
             {
-                strayIndex++;
+                index++;
                 continue;
             }
 

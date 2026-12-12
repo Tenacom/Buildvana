@@ -10,8 +10,6 @@ namespace Buildvana.Runtime;
 /// Describes one project of a <see cref="SolutionInfo"/>, as MSBuild evaluates it.
 /// </summary>
 /// <remarks>
-/// <para>The members of this type come from the evaluation <c>dotnet pack</c> uses, which for a
-/// multi-targeting project is the outer build.</para>
 /// <para>A project that Buildvana SDK does not reach is not evaluated. Its entry states
 /// <see cref="ProjectFile"/>, <see langword="null"/> for every evaluated fact, and no target framework.</para>
 /// </remarks>
@@ -22,20 +20,31 @@ public sealed record ProjectInfo
     public required string ProjectFile { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the <c>IsPackable</c> property evaluates to <c>true</c>, or
-    /// <see langword="null"/> when the project was not evaluated.
+    /// Gets a value indicating whether the project builds through an outer build that runs one inner build per
+    /// target framework, or <see langword="null"/> when the project was not evaluated.
+    /// </summary>
+    /// <remarks>
+    /// <para>A project that states <c>TargetFrameworks</c> and no <c>TargetFramework</c> is multi-targeting, even
+    /// when <c>TargetFrameworks</c> holds a single target framework. The count of <see cref="TargetFrameworks"/>
+    /// therefore does not tell whether a project is multi-targeting.</para>
+    /// </remarks>
+    public required bool? IsMultiTargeting { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the <c>IsPackable</c> property evaluates to <c>true</c>,
+    /// or <see langword="null"/> when the project was not evaluated.
     /// </summary>
     public required bool? IsPackable { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the <c>PackAsTool</c> property evaluates to <c>true</c>, or
-    /// <see langword="null"/> when the project was not evaluated.
+    /// Gets a value indicating whether the <c>PackAsTool</c> property evaluates to <c>true</c>,
+    /// or <see langword="null"/> when the project was not evaluated.
     /// </summary>
     public required bool? PackAsTool { get; init; }
 
     /// <summary>
-    /// Gets the evaluated value of the <c>PackageId</c> property, or <see langword="null"/> when it is empty or
-    /// the project was not evaluated.
+    /// Gets the evaluated value of the <c>PackageId</c> property,
+    /// or <see langword="null"/> when it is empty or the project was not evaluated.
     /// </summary>
     public required string? PackageId { get; init; }
 
