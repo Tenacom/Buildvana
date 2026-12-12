@@ -59,6 +59,30 @@ internal sealed class CommandArgumentValidatorTests
     }
 
     [Test]
+    [Arguments("build")]
+    [Arguments("test")]
+    public async Task ForwardingCommand_TakesFrameworkFromTheForwardedArguments(string name)
+    {
+        var command = await Assert.That(CommandRegistry.Find(name)).IsNotNull();
+        var parsed = CliArgSplitter.Split([name, "-f", "net48", "--", "-p:Foo=Bar", "--framework", "net10.0", "-f=net8.0", "-bl"]);
+        var parameters = CommandArgumentValidator.Validate(command, parsed, parsed.Positionals);
+        await Assert.That(Join(parameters.Options)).IsEqualTo("-f|net48|--framework|net10.0|-f=net8.0");
+        await Assert.That(Join(parameters.Forwarded)).IsEqualTo("-p:Foo=Bar|-bl");
+    }
+
+    [Test]
+    [Arguments("restore")]
+    [Arguments("pack")]
+    public async Task ForwardingCommandWithoutSettings_ForwardsFramework(string name)
+    {
+        var command = await Assert.That(CommandRegistry.Find(name)).IsNotNull();
+        var parsed = CliArgSplitter.Split([name, "--", "--framework", "net48"]);
+        var parameters = CommandArgumentValidator.Validate(command, parsed, parsed.Positionals);
+        await Assert.That(parameters.Options).IsEmpty();
+        await Assert.That(Join(parameters.Forwarded)).IsEqualTo("--framework|net48");
+    }
+
+    [Test]
     [Arguments("restore")]
     [Arguments("pack")]
     public async Task ForwardingCommandWithoutSettings_RejectsFramework(string name)

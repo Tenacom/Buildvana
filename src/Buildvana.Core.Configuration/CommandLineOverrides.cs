@@ -39,10 +39,11 @@ public sealed record CommandLineOverrides
     /// of the build pipeline, and never to <c>dotnet nuget push</c>.
     /// </summary>
     /// <remarks>
-    /// <para>The list carries no <c>-c</c> or <c>--configuration</c> token. The code that composes the overrides
-    /// moves the configuration into <see cref="Configuration"/>, because the list reaches each <c>dotnet</c>
-    /// invocation of the build pipeline verbatim. One of them is <c>dotnet restore</c>, which rejects the
-    /// option.</para>
+    /// <para>The list carries no <c>-c</c> or <c>--configuration</c> token. The list reaches each <c>dotnet</c>
+    /// invocation of the build pipeline verbatim, and <c>dotnet restore</c> rejects the option. The configuration
+    /// goes to <see cref="Configuration"/> instead.</para>
+    /// <para>The list also leaves out each option read by the command among its forwarded arguments, such as
+    /// <c>-f</c> of <c>bv build</c>.</para>
     /// </remarks>
     public IReadOnlyList<string>? ForwardedArgs { get; init; }
 }

@@ -29,7 +29,9 @@ internal sealed class ImplementsCommandAttribute : Attribute
     /// </param>
     /// <param name="forwardsArguments">
     /// <see langword="true"/> to forward the arguments after <c>--</c> to <c>dotnet</c>; otherwise,
-    /// <see langword="false"/>. The options of <paramref name="settingsType"/> go before <c>--</c> either way.
+    /// <see langword="false"/>. The options of <paramref name="settingsType"/> go before <c>--</c> either way. On a
+    /// command that forwards arguments, an option that sets
+    /// <see cref="Buildvana.Tool.CommandLine.BvOptionAttribute.ReadFromForwardedArguments"/> may also go after it.
     /// </param>
     /// <param name="settingsType">
     /// The command's <c>*Settings</c> type, whose <see cref="Buildvana.Tool.CommandLine.BvOptionAttribute"/>- and

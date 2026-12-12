@@ -9,13 +9,16 @@ using Buildvana.Tool.Infrastructure.Execution;
 
 namespace Buildvana.Tool.Commands;
 
-[ImplementsCommand("build", forwardsArguments: true, usesSdk: true)]
+[ImplementsCommand("build", forwardsArguments: true, settingsType: typeof(BuildSettings), usesSdk: true)]
 [Description("Clean, restore, and build all projects.")]
-internal sealed class BuildCommand(BuildPipeline pipeline) : IBvCommand
+internal sealed class BuildCommand(BuildPipeline pipeline, BuildSettings settings) : IBvCommand
 {
     public async Task<int> ExecuteAsync(CancellationToken cancellationToken)
     {
-        await pipeline.RunThroughAsync(BuildStep.Build, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await pipeline.RunThroughAsync(
+            BuildStep.Build,
+            targetFrameworks: settings.Frameworks,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
         return 0;
     }
 }

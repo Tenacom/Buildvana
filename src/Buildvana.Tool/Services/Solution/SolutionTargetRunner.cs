@@ -68,10 +68,11 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
         var directory = home.GetFullPath(target.OutputDirectory);
         var driverPath = Path.Combine(directory, DriverProjectFileName);
         PrepareDirectory(directory);
-        WriteFile(driverPath, SolutionDriverProject.Create(projectPaths, target.Name));
+        SolutionDriverItem[] projects = [.. projectPaths.Select(static path => new SolutionDriverItem(path))];
+        WriteFile(driverPath, SolutionDriverProject.Create(projects, target.Name));
         string[] propertyArgs = [
             $"-property:{target.OutputDirectoryProperty}={directory}",
-            .. SolutionProperties(solution).Select(static pair => $"-property:{pair.Key}={pair.Value}"),
+            .. solution.SolutionBuildProperties.Select(static pair => $"-property:{pair.Key}={pair.Value}"),
             .. properties.Select(static pair => $"-property:{pair.Key}={pair.Value}"),
         ];
 
@@ -108,22 +109,6 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
         {
             throw new BuildFailedException($"Could not write '{path}': {e.Message}", e);
         }
-    }
-
-    // A solution build gives every project these global properties, and a project may derive its output paths
-    // from them, as in `$(SolutionDir)bin/`. Without them, the evaluation would state paths the build never
-    // wrote. Names and values follow AddGlobalProperties in MSBuild's SolutionProjectGenerator, where
-    // SolutionDir ends with a directory separator.
-    private static Dictionary<string, string> SolutionProperties(SolutionContext solution)
-    {
-        var directory = solution.SolutionDirectory;
-        return new() {
-            ["SolutionDir"] = Path.EndsInDirectorySeparator(directory) ? directory : directory + Path.DirectorySeparatorChar,
-            ["SolutionExt"] = Path.GetExtension(solution.SolutionPath),
-            ["SolutionFileName"] = Path.GetFileName(solution.SolutionPath),
-            ["SolutionName"] = Path.GetFileNameWithoutExtension(solution.SolutionPath),
-            ["SolutionPath"] = solution.SolutionPath,
-        };
     }
 
     private static List<T> ReadFiles<T>(string directory, SolutionTarget<T> target)

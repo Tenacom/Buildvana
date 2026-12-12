@@ -3,7 +3,6 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
 using Buildvana.Core;
 using Buildvana.Tool.CommandLine;
 using CommunityToolkit.Diagnostics;
@@ -16,11 +15,11 @@ namespace Buildvana.Tool.Commands;
 internal sealed class TestSettings
 {
     /// <summary>
-    /// Gets the target frameworks whose tests to run, in command-line order, or an empty list to run the tests of
+    /// Gets the target frameworks to build and test, in command-line order, or an empty list to build and test
     /// every target framework.
     /// </summary>
-    [BvOption("-f|--framework <FRAMEWORK>")]
-    [Description("Run the tests of this target framework alone. Repeat the option to name more than one.")]
+    [BvOption("-f|--framework <FRAMEWORK>", ReadFromForwardedArguments = true)]
+    [Description("Build and test this target framework alone. Repeat the option to name more than one.")]
     public IReadOnlyList<string> Frameworks { get; init; } = [];
 
     /// <summary>
@@ -29,10 +28,10 @@ internal sealed class TestSettings
     /// <remarks>
     /// <para>The method ignores a token that names no option of the command.</para>
     /// </remarks>
-    /// <param name="options">The option tokens before <c>--</c>.</param>
+    /// <param name="options">The option tokens of the command.</param>
     /// <returns>The options.</returns>
     /// <exception cref="BuildFailedException">
-    /// <para>An occurrence of <c>-f</c> or <c>--framework</c> has no value.</para>
+    /// <para>The last token of <paramref name="options"/> is <c>-f</c> or <c>--framework</c>, with no value after it.</para>
     /// <para>- or -</para>
     /// <para>An occurrence of <c>-f</c> or <c>--framework</c> has a blank value.</para>
     /// </exception>
@@ -40,16 +39,8 @@ internal sealed class TestSettings
     {
         Guard.IsNotNull(options);
         var reader = new CliOptionReader(options);
-        var frameworks = reader.ReadValues("--framework", "-f");
-        if (frameworks.FirstOrDefault(string.IsNullOrWhiteSpace) is { } blank)
-        {
-            throw new BuildFailedException(
-                ExitCodes.Usage,
-                $"Invalid value '{blank}' for --framework. Expected a target framework, such as 'net10.0'.");
-        }
-
         return new TestSettings {
-            Frameworks = frameworks,
+            Frameworks = TargetFrameworkOption.Read(reader),
         };
     }
 }

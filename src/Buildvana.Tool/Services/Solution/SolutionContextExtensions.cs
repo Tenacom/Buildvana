@@ -1,6 +1,7 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -36,6 +37,31 @@ internal static class SolutionContextExtensions
         /// Gets the absolute paths of the solution's project files, in the order the solution file states them.
         /// </summary>
         public IReadOnlyList<string> ProjectPaths => [.. @this.Model.SolutionProjects.Select(@this.ResolveProjectPath)];
+
+        /// <summary>
+        /// Gets the global properties given to every project by a build of the solution, such as <c>SolutionDir</c>.
+        /// </summary>
+        /// <remarks>
+        /// <para>Give these properties to an MSBuild invocation that builds or evaluates projects of the solution
+        /// without the solution file. Each project then resolves the same paths as in a build of the solution.</para>
+        /// </remarks>
+        public IReadOnlyDictionary<string, string> SolutionBuildProperties
+        {
+            get
+            {
+                // A project may derive its output paths from these properties, as in `$(SolutionDir)bin/`.
+                // Names and values follow AddGlobalProperties in MSBuild's SolutionProjectGenerator, where
+                // SolutionDir ends with a directory separator.
+                var directory = @this.SolutionDirectory;
+                return new Dictionary<string, string>(StringComparer.Ordinal) {
+                    ["SolutionDir"] = Path.EndsInDirectorySeparator(directory) ? directory : $"{directory}{Path.DirectorySeparatorChar}",
+                    ["SolutionExt"] = Path.GetExtension(@this.SolutionPath),
+                    ["SolutionFileName"] = Path.GetFileName(@this.SolutionPath),
+                    ["SolutionName"] = Path.GetFileNameWithoutExtension(@this.SolutionPath),
+                    ["SolutionPath"] = @this.SolutionPath,
+                };
+            }
+        }
 
         /// <summary>
         /// Resolves a path that is relative to <see cref="SolutionDirectory"/> into an absolute path,

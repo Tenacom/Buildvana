@@ -11,7 +11,7 @@ namespace Buildvana.Tool.CommandLine;
 
 /// <summary>
 /// Splits a raw <c>bv</c> command line into its parts (see <see cref="ParsedCommandLine"/>). The pipeline is:
-/// find the first <c>--</c> (everything after it is forwarded verbatim); strip globals and <c>--help</c>/<c>-h</c>
+/// find the first <c>--</c> (every token after it is a forwarded argument); strip globals and <c>--help</c>/<c>-h</c>
 /// from the tokens before it; then classify the residue — the first non-option token is the command, the
 /// non-option tokens immediately following it are positionals, and everything else is left for the command to parse.
 /// </summary>

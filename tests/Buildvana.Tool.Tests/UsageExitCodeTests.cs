@@ -19,6 +19,7 @@ internal sealed class UsageExitCodeTests
     [Arguments("release extra")] // a positional on a command that declares none
     [Arguments("clean --bogus")] // unknown option
     [Arguments("release --bump")] // a value option with nothing after it
+    [Arguments("build -- -f")] // a value option that bv reads after --, with nothing after it
     public Task RejectedCommandLine_ExitsWithUsageCode(string commandLine)
         => AssertUsageExitCode(() => ParseCommandLine(commandLine));
 

@@ -13,8 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The args of every hook carry a [model of the solution's projects](docs/05-bv/03-hooks.md#the-solution-model) in `Solution`, with `TargetPath`, `DocumentationFile`, `PackageId`, and other evaluated MSBuild properties.
 - `bv release` runs a [`release/post-pack` hook](docs/05-bv/03-hooks.md#the-releasepost-pack-hook) after the pack step, and the files it changes join the release commit that the release tag names.
-- `bv test` runs the tests of the target frameworks named with [`-f` or `--framework`](docs/05-bv/05-commands/build-pipeline.md#bv-test), as in `bv test --framework net48 --framework net10.0`.
-  The option filters the test run alone, so `bv test` still builds the whole solution.
+- `bv build` builds only the target frameworks named with [`-f` or `--framework`](docs/05-bv/05-commands/build-pipeline.md#bv-build), as in `bv build --framework net10.0`.
+  A project not reached by Buildvana SDK is not built, because `bv` cannot know its target frameworks.
+- `bv test` builds and tests only the target frameworks named with [`-f` or `--framework`](docs/05-bv/05-commands/build-pipeline.md#bv-test), as in `bv test --framework net48 --framework net10.0`.
 
 ### Changes to existing features
 
@@ -35,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   For example, a scope without versions reads `no version stated`, in place of `nothing pinned`.
 - `bv test` [skips each target framework of a test project that needs Windows or macOS](docs/05-bv/05-commands/build-pipeline.md#bv-test) on a host without that operating system, and reports the skip.
   A test project for `net48` and `net10.0` needs no `$(OS)` condition, and an iOS test project no longer makes `bv test` fail on Windows.
+- `bv build` and `bv test` read `-f` and `--framework` among the [forwarded arguments](docs/05-bv/05-commands/build-pipeline.md#forwarded-arguments), and no longer pass them to `dotnet`.
+  `bv test -- -f net48` therefore equals `bv test -f net48`.
 
 ### Bugs fixed in this release
 

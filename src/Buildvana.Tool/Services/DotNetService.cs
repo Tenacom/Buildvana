@@ -3,11 +3,14 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
+using Buildvana.Core.Diagnostics;
 using Buildvana.Core.IO;
 using Buildvana.Core.Process;
 using Buildvana.Runtime;
@@ -160,6 +163,55 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
             "-nologo",
             $"-p:Configuration={configuration}",
             .. restore ? Array.Empty<string>() : ["--no-restore"],
+        ];
+
+        return RunDotNetAsync(
+            args,
+            invocation: _config.DotNet.Build,
+            trailingArgs: [ContinuousIntegrationBuildArg(asMSBuildPassthrough: true)],
+            appendVerbosity: true,
+            outputStreaming: OutputStreaming.Unconditional,
+            cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
+    /// Asynchronously builds the given projects of a solution, without restoring NuGet packages.
+    /// </summary>
+    /// <remarks>
+    /// <para>Each project gets the same global properties as in a build of the solution.</para>
+    /// </remarks>
+    /// <param name="solution">The solution that holds the projects.</param>
+    /// <param name="projects">The projects to build.</param>
+    /// <param name="configuration">The MSBuild configuration to build.</param>
+    /// <param name="cancellationToken">A token that, when signalled, terminates the spawned <c>dotnet</c> child process.</param>
+    /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
+    /// <exception cref="BuildFailedException">
+    /// <para>The driver project could not be written to <see cref="CommonPaths.BuildDriverProject"/>.</para>
+    /// <para>- or -</para>
+    /// <para><c>dotnet build</c> exited with a nonzero exit code.</para>
+    /// </exception>
+    public Task BuildProjectsAsync(
+        SolutionContext solution,
+        IReadOnlyList<SolutionDriverItem> projects,
+        string configuration,
+        CancellationToken cancellationToken = default)
+    {
+        Guard.IsNotNull(solution);
+        Guard.IsNotNull(projects);
+        Guard.IsNotNullOrEmpty(configuration);
+        _reporter.Info("Building the selected target frameworks...");
+        var driverPath = solution.ResolvePath(CommonPaths.BuildDriverProject);
+        WriteDriverProject(driverPath, SolutionDriverProject.Create(projects, "Build"));
+
+        // The driver project has no Restore target, so the build cannot restore.
+        string[] args = [
+            "build",
+            driverPath,
+            "-nologo",
+            $"-target:{SolutionDriverProject.TargetName}",
+            $"-p:Configuration={configuration}",
+            "--no-restore",
+            .. solution.SolutionBuildProperties.Select(static pair => $"-p:{pair.Key}={pair.Value}"),
         ];
 
         return RunDotNetAsync(
@@ -401,6 +453,21 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
         }
 
         return result;
+    }
+
+    private static void WriteDriverProject(string path, string content)
+    {
+        try
+        {
+            var directory = Path.GetDirectoryName(path);
+            Debug.Assert(directory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
+            _ = Directory.CreateDirectory(directory);
+            File.WriteAllText(path, content);
+        }
+        catch (Exception e) when (e.IsIORelatedException)
+        {
+            throw new BuildFailedException($"Could not write '{path}': {e.Message}", e);
+        }
     }
 
     /// <summary>

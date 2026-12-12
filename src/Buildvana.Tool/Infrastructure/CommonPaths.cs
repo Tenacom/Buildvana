@@ -31,6 +31,11 @@ internal static class CommonPaths
     public const string ProjectEvaluationDump = Scratch + "/project-evaluation";
 
     /// <summary>
+    /// The path of the driver project built in place of the solution, to build some target frameworks alone.
+    /// </summary>
+    public const string BuildDriverProject = Scratch + "/build/driver.proj";
+
+    /// <summary>
     /// The path of the directory where build artifacts for all configurations are stored.
     /// </summary>
     public const string AllArtifacts = "artifacts";

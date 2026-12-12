@@ -171,7 +171,7 @@ internal sealed class BvHelpRenderer(IAnsiConsole console)
         WriteGlobalOptions();
         if (command.ForwardsArguments)
         {
-            WriteForwardedArguments();
+            WriteForwardedArguments(command.SettingsType);
         }
     }
 
@@ -238,10 +238,25 @@ internal sealed class BvHelpRenderer(IAnsiConsole console)
         console.Write(grid);
     }
 
-    private void WriteForwardedArguments()
+    private void WriteForwardedArguments(Type? settingsType)
     {
+        // CommandLineOverridesParser reads -c among the forwarded arguments of every command.
+        string[] ownOptions = [
+            "-c|--configuration",
+            .. settingsType is null
+                ? Array.Empty<string>()
+                : settingsType
+                    .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                    .Select(static property => property.GetCustomAttribute<BvOptionAttribute>())
+                    .OfType<BvOptionAttribute>()
+                    .Where(static option => option.ReadFromForwardedArguments)
+                    .Select(static option => string.Join('|', option.ShortNames.Concat(option.LongNames))),
+        ];
+
         console.Markup("\nFORWARDED ARGUMENTS:\n");
-        console.Markup("    Any arguments after the [grey]--[/] separator are forwarded verbatim to the dotnet invocation(s) this command performs.\n");
+        console.Markup(
+            "    Any arguments after the [grey]--[/] separator are forwarded to the dotnet invocation(s) this command performs.\n");
+        console.MarkupInterpolated($"    bv reads these options itself, and does not forward them: {string.Join(", ", ownOptions)}.\n");
     }
 
     private void WriteOptionGrid(string header, IEnumerable<(string Names, string? Description)> options)
