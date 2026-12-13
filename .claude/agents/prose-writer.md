@@ -51,4 +51,4 @@ Your final message is a report. It states:
 - each text you wrote, with its file and its lines;
 - each fact of the brief that the code does not hold;
 - each statement you could not verify;
-- each member that seems to need more than a short comment, with the reason.
+- each member that seems to need more than the rules allow, with the reason.
