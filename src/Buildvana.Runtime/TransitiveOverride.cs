@@ -7,6 +7,7 @@ namespace Buildvana.Runtime;
 
 /// <summary>
 /// Represents a transitive override, as one transitive override file states it.
+/// This class cannot be inherited.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record TransitiveOverride

@@ -7,6 +7,7 @@ namespace Buildvana.Runtime;
 
 /// <summary>
 /// Represents what a run of <c>bv dependencies</c> made of one version declaration.
+/// This class cannot be inherited.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record DependencyResult

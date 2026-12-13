@@ -7,7 +7,7 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// Represents the args of the <c>release/post-release</c> hook.
+/// Represents the args of the <c>release/post-release</c> hook. This class cannot be inherited.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record PostReleaseHookArgs : HookArgs, IHookEvent

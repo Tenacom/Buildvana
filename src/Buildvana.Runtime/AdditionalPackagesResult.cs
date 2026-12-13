@@ -8,6 +8,7 @@ namespace Buildvana.Runtime;
 
 /// <summary>
 /// Represents the results for the version declarations of an additional package group.
+/// This class cannot be inherited.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record AdditionalPackagesResult
