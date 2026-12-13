@@ -216,3 +216,9 @@ Each entry says what changed on its date.
   - each fact in the element that describes its subject, and in no other;
   - the names of `terminology.md`, one per thing;
   - in `workflow.md`, a search for the comments that a change of behavior makes false.
+
+  We also swept the comments of one namespace, `Buildvana.Tool.CommandLine`, as a first test of the rules.
+  Three more changes came out of the sweep:
+  - a paragraph about the reader of a comment, who may work on another program, and has the type alone;
+  - a section that says which members get a comment: an internal member needs none, unless its code may move to a library;
+  - a list of the namespaces whose code may move to a library, in `architecture.md`.
