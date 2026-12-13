@@ -44,4 +44,5 @@ Every file under `hosts/` is portable. "Host files" in `rules/common/git-host.md
 
 - `tools/ProjectFacts.cs`: the facts the tools read. The platform of the Git host sits at the top. `Documentation` holds the URL of the documentation site, for `lint-docs.cs`. `CommitMessages` holds the words `lint-commit.cs` rejects on top of its own lists. Entirely about this repo.
 - `doc-instructions/`: the instruction files that the front matter of a page names, as "Instruction files" in `skills/docs/pages.md` says. The directory exists once a page needs one. Entirely about this repo.
+- `working-notes/`: the working notes. A working note describes a problem of the work in this repository, and lists the actions taken on it. Entirely about this repo. Delete the directory from a copy.
 - this file.
