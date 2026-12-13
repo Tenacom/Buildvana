@@ -101,7 +101,8 @@ An extension block carries the comment of its receiver. "Extension blocks" in `c
 
 The rules below limit what each element of a comment holds. A caller does not need a full account of what the member does, even when every sentence of the account says what and not how.
 
-- A `<summary>` says what the type is, or what the member does. Every other fact goes in another element. The guidelines add a fixed sentence to some summaries, in the same paragraph. "The most frequent shapes" below lists them.
+- A `<summary>` says what the type is, or what the member does. Every other fact goes in another element.
+- The guidelines add a fixed sentence to some summaries. The sentence ends the first paragraph of the summary, and gets no paragraph of its own. "The most frequent shapes" below lists the fixed sentences.
 - Most members need no `<remarks>` element. Write one for a fact that changes how a caller uses the member, and that fits no other element. The thread safety of a type is an example.
 - A paragraph states one fact, in every element. A reader who skims a comment reads the start of each paragraph, and misses a second fact in the same paragraph.
 - A statement that holds under two conditions is two facts, and takes two paragraphs. Write "The method skips a hidden file." and "The method also skips a file whose name starts with a dot.", each in its paragraph. Do not write "The method skips a file when it is hidden, or when its name starts with a dot."
