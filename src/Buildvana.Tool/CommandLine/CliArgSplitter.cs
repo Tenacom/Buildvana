@@ -53,7 +53,8 @@ internal static class CliArgSplitter
         return token.StartsWith('-');
     }
 
-    private static (IReadOnlyList<string> Working, IReadOnlyList<string> Forwarded) SplitOnSeparator(IReadOnlyList<string> args)
+    private static (IReadOnlyList<string> Working, IReadOnlyList<string> Forwarded) SplitOnSeparator(
+        IReadOnlyList<string> args)
     {
         var separatorIndex = -1;
         for (var i = 0; i < args.Count; i++)
@@ -85,7 +86,8 @@ internal static class CliArgSplitter
         return (working, forwarded);
     }
 
-    private static (string? Command, IReadOnlyList<string> Positionals, IReadOnlyList<string> OptionTokens) Classify(IReadOnlyList<string> residue)
+    private static (string? Command, IReadOnlyList<string> Positionals, IReadOnlyList<string> OptionTokens) Classify(
+        IReadOnlyList<string> residue)
     {
         var commandIndex = -1;
         for (var i = 0; i < residue.Count; i++)
