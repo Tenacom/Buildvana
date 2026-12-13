@@ -9,17 +9,17 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.CommandLine;
 
 /// <summary>
-/// Parses the value of the <c>--verbosity</c> global option.
+/// Provides a method that reads the value of the <c>--verbosity</c> global option.
 /// </summary>
 internal static class VerbosityParser
 {
     /// <summary>
-    /// Parses a raw <c>--verbosity</c> value into a <see cref="Verbosity"/>.
+    /// Converts a value of the <c>--verbosity</c> global option to a verbosity level.
     /// </summary>
-    /// <param name="raw">The raw option value, in any casing.</param>
-    /// <returns>The corresponding <see cref="Verbosity"/>.</returns>
+    /// <param name="raw">The value of the option, such as <c>minimal</c> or <c>m</c>, in any casing.</param>
+    /// <returns>The verbosity level named by <paramref name="raw"/>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="raw"/> is <see langword="null"/>.</exception>
-    /// <exception cref="BuildFailedException"><paramref name="raw"/> is not a recognized verbosity level.</exception>
+    /// <exception cref="BuildFailedException"><paramref name="raw"/> names no verbosity level.</exception>
     public static Verbosity Parse(string raw)
     {
         Guard.IsNotNull(raw);

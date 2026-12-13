@@ -8,21 +8,15 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.CommandLine;
 
 /// <summary>
-/// Parses the configuration overrides out of a run's command-line parameters: the one mapping from
-/// command-line flags to <see cref="CommandLineOverrides"/>.
+/// Provides a method that reads the configuration overrides stated on a <c>bv</c> command line.
 /// </summary>
-/// <remarks>
-/// <para>Reading is generic rather than per-command: by the time overrides are composed,
-/// <c>CommandArgumentValidator</c> has already rejected any of these flags on a command that does not
-/// declare them, so a token can only be present when the executed command accepts it.</para>
-/// </remarks>
 internal static class CommandLineOverridesParser
 {
     /// <summary>
-    /// Parses the configuration overrides from a command's option tokens.
+    /// Reads the configuration overrides out of the option tokens and the forwarded arguments of a command.
     /// </summary>
-    /// <param name="parameters">The command-line parameters of the run.</param>
-    /// <returns>The parsed overrides.</returns>
+    /// <param name="parameters">The tokens of the command line for its command.</param>
+    /// <returns>The configuration overrides stated in <paramref name="parameters"/>.</returns>
     /// <exception cref="BuildFailedException">
     /// <para>The last option token, or the last forwarded argument, is <c>-c</c> or <c>--configuration</c>, with no value
     /// after it.</para>

@@ -10,18 +10,11 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.CommandLine;
 
 /// <summary>
-/// Reads named options out of a flat token list. Each <c>ReadXxx</c> call pulls the matching tokens out of the
-/// working set, so after a command has read every option it recognizes, <see cref="Remaining"/> holds whatever
-/// was not consumed — empty for a clean parse, non-empty when the user passed something the command does not
-/// understand.
+/// Reads options out of a list of tokens, and removes each token it reads.
 /// </summary>
 /// <remarks>
-/// <para>Matching is case-insensitive across long and short names.</para>
-/// <para>Value options accept both the inline <c>--name=value</c> form and the space-separated <c>--name value</c> form.</para>
-/// <para><see cref="ReadValue"/> and <see cref="ReadValues"/> return a blank value as given. Where an option does not
-/// accept a blank value, the caller rejects it.</para>
-/// <para>A value option may appear more than once. <see cref="ReadValue"/> and <see cref="ReadBoolValue"/> return
-/// the last value, and <see cref="ReadValues"/> returns every value.</para>
+/// <para>The name of an option matches in any casing. The value of an option may follow its name in the same token,
+/// as in <c>--name=value</c>, or in the next token, as in <c>--name value</c>.</para>
 /// </remarks>
 internal sealed class CliOptionReader
 {
@@ -29,9 +22,10 @@ internal sealed class CliOptionReader
     private readonly List<int> _indices;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="CliOptionReader"/> class over a copy of the given tokens.
+    /// Initializes a new instance of the <see cref="CliOptionReader"/> class with the specified tokens.
     /// </summary>
-    /// <param name="tokens">The tokens to read from.</param>
+    /// <param name="tokens">The tokens to read options from. The reader removes tokens from a copy, and leaves the list
+    /// unchanged.</param>
     public CliOptionReader(IReadOnlyList<string> tokens)
     {
         Guard.IsNotNull(tokens);
@@ -40,22 +34,22 @@ internal sealed class CliOptionReader
     }
 
     /// <summary>
-    /// Gets the tokens not yet consumed by a <c>ReadXxx</c> call, in their original order.
+    /// Gets the tokens not read yet, in their original order.
     /// </summary>
     public IReadOnlyList<string> Remaining => _tokens;
 
     /// <summary>
-    /// Gets the positions, in the token list given to the constructor, of the tokens <see cref="Remaining"/>
-    /// holds, in ascending order.
+    /// Gets the position of each token of <see cref="Remaining"/> in the list passed to the constructor, in ascending order.
     /// </summary>
     public IReadOnlyList<int> RemainingIndices => _indices;
 
     /// <summary>
-    /// Reads a boolean flag, removing every occurrence from the working set.
+    /// Reads an option that takes no value, and removes each of its occurrences from <see cref="Remaining"/>.
     /// </summary>
-    /// <param name="longName">The long name, including the leading <c>"--"</c>.</param>
-    /// <param name="shortName">The short name, including the leading <c>'-'</c>, or <see langword="null"/>.</param>
-    /// <returns><see langword="true"/> if the flag was present; otherwise, <see langword="false"/>.</returns>
+    /// <param name="longName">The long name of the option, with its leading <c>--</c>.</param>
+    /// <param name="shortName">The short name of the option, with its leading <c>-</c>, or <see langword="null"/> when the
+    /// option has none.</param>
+    /// <returns><see langword="true"/> if the option occurs at least once; otherwise, <see langword="false"/>.</returns>
     public bool ReadFlag(string longName, string? shortName = null)
     {
         Guard.IsNotNullOrEmpty(longName);
@@ -77,17 +71,16 @@ internal sealed class CliOptionReader
     }
 
     /// <summary>
-    /// Reads a value option and interprets it as a boolean, removing every occurrence (and the consumed value
-    /// for the space-separated form) from the working set.
+    /// Reads an option that takes a Boolean value, and removes each occurrence and its value from <see cref="Remaining"/>.
     /// </summary>
-    /// <param name="longName">The long name, including the leading <c>"--"</c>.</param>
-    /// <param name="shortName">The short name, including the leading <c>'-'</c>, or <see langword="null"/>.</param>
-    /// <returns>The parsed value of the last occurrence of the option, or <see langword="null"/> if it was
-    /// absent.</returns>
+    /// <param name="longName">The long name of the option, with its leading <c>--</c>.</param>
+    /// <param name="shortName">The short name of the option, with its leading <c>-</c>, or <see langword="null"/> when the
+    /// option has none.</param>
+    /// <returns>The last value of the option, or <see langword="null"/> if the option is absent.</returns>
     /// <exception cref="BuildFailedException">
-    /// <para>The option was given in space-separated form with no following value.</para>
+    /// <para>The last token is the option, with no value after it.</para>
     /// <para>- or -</para>
-    /// <para>The value of the option is neither <c>true</c> nor <c>false</c>.</para>
+    /// <para>The last value of the option is neither <c>true</c> nor <c>false</c>.</para>
     /// </exception>
     public bool? ReadBoolValue(string longName, string? shortName = null)
     {
@@ -98,24 +91,27 @@ internal sealed class CliOptionReader
     }
 
     /// <summary>
-    /// Reads a value option, removing every occurrence (and the consumed value for the space-separated form)
-    /// from the working set.
+    /// Reads an option that takes a value, and removes each occurrence and its value from <see cref="Remaining"/>.
     /// </summary>
-    /// <param name="longName">The long name, including the leading <c>"--"</c>.</param>
-    /// <param name="shortName">The short name, including the leading <c>'-'</c>, or <see langword="null"/>.</param>
-    /// <returns>The last value supplied for the option, or <see langword="null"/> if it was absent.</returns>
-    /// <exception cref="BuildFailedException">The option was given in space-separated form with no following value.</exception>
+    /// <param name="longName">The long name of the option, with its leading <c>--</c>.</param>
+    /// <param name="shortName">The short name of the option, with its leading <c>-</c>, or <see langword="null"/> when the
+    /// option has none.</param>
+    /// <returns>The last value of the option as given, even when blank, or <see langword="null"/> if the option is
+    /// absent.</returns>
+    /// <exception cref="BuildFailedException">The last token is the option, with no value after it.</exception>
     public string? ReadValue(string longName, string? shortName = null)
         => ReadValues(longName, shortName) is [.., var last] ? last : null;
 
     /// <summary>
-    /// Reads every value of a value option, and removes each occurrence and its value from the working set.
+    /// Reads every value of an option that takes a value, and removes each occurrence and its value from
+    /// <see cref="Remaining"/>.
     /// </summary>
-    /// <param name="longName">The long name, including the leading <c>"--"</c>.</param>
-    /// <param name="shortName">The short name, including the leading <c>'-'</c>, or <see langword="null"/>.</param>
-    /// <returns>The values of the option under either name, in command-line order, or an empty list if the option
-    /// is absent.</returns>
-    /// <exception cref="BuildFailedException">An occurrence in space-separated form has no token after it.</exception>
+    /// <param name="longName">The long name of the option, with its leading <c>--</c>.</param>
+    /// <param name="shortName">The short name of the option, with its leading <c>-</c>, or <see langword="null"/> when the
+    /// option has none.</param>
+    /// <returns>The values of the option as given, even when blank, in command-line order. The list is empty if the
+    /// option is absent.</returns>
+    /// <exception cref="BuildFailedException">The last token is the option, with no value after it.</exception>
     public IReadOnlyList<string> ReadValues(string longName, string? shortName = null)
     {
         Guard.IsNotNullOrEmpty(longName);

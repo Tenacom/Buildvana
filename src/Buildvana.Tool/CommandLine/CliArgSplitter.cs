@@ -10,25 +10,17 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.CommandLine;
 
 /// <summary>
-/// Splits a raw <c>bv</c> command line into its parts (see <see cref="ParsedCommandLine"/>). The pipeline is:
-/// find the first <c>--</c> (every token after it is a forwarded argument); strip globals and <c>--help</c>/<c>-h</c>
-/// from the tokens before it; then classify the residue — the first non-option token is the command, the
-/// non-option tokens immediately following it are positionals, and everything else is left for the command to parse.
+/// Provides methods that split a raw <c>bv</c> command line into its parts.
 /// </summary>
-/// <remarks>
-/// <para>An operand written after an option therefore starts out among the option tokens. Which options take a
-/// value is declared on the dispatched command's settings type, which is not known here, so
-/// <see cref="Buildvana.Tool.Infrastructure.Execution.CommandArgumentValidator"/> completes the split once the
-/// command is resolved.</para>
-/// </remarks>
 internal static class CliArgSplitter
 {
     /// <summary>
-    /// Splits the given raw arguments.
+    /// Splits a raw <c>bv</c> command line into its parts.
     /// </summary>
-    /// <param name="args">The raw command-line arguments, as received by <c>Main</c>.</param>
-    /// <returns>The structured <see cref="ParsedCommandLine"/>.</returns>
-    /// <exception cref="BuildFailedException">A value-bearing global was given with no following value.</exception>
+    /// <param name="args">The arguments of the command line, as <c>Main</c> receives them.</param>
+    /// <returns>The command line, split into its parts.</returns>
+    /// <exception cref="BuildFailedException">The last token before <c>--</c> is <c>-v</c> or <c>--verbosity</c>, with no
+    /// value after it.</exception>
     public static ParsedCommandLine Split(IReadOnlyList<string> args)
     {
         Guard.IsNotNull(args);
@@ -51,10 +43,10 @@ internal static class CliArgSplitter
     }
 
     /// <summary>
-    /// Tells whether a token has the shape of an option, that is, whether it starts with <c>'-'</c>.
+    /// Determines whether a token has the form of an option.
     /// </summary>
     /// <param name="token">The token to examine.</param>
-    /// <returns><see langword="true"/> if the token starts with <c>'-'</c>; otherwise, <see langword="false"/>.</returns>
+    /// <returns><see langword="true"/> if <paramref name="token"/> starts with <c>-</c>; otherwise, <see langword="false"/>.</returns>
     public static bool IsOption(string token)
     {
         Guard.IsNotNull(token);

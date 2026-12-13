@@ -6,17 +6,14 @@ using System.Collections.Generic;
 namespace Buildvana.Tool.CommandLine;
 
 /// <summary>
-/// DI singleton holding the non-global command-line tokens for the dispatched command: the options it should
-/// parse, its positional parameters, and the tokens given after the <c>--</c> separator. <see cref="CliArgSplitter"/>
-/// splits the command line, and <see cref="Buildvana.Tool.Infrastructure.Execution.CommandArgumentValidator"/>
-/// tells the command's options from its positionals, which takes the command's own declarations.
+/// Represents the tokens of a command line for its command, checked against the options and arguments declared by the
+/// command.
 /// </summary>
-/// <param name="Options">The option tokens to parse: the non-global, non-positional tokens before <c>--</c>, then
-/// each option read by the command among its forwarded arguments. Empty when none were given.</param>
-/// <param name="Positionals">The positional tokens for the command to bind: those left over after command
-/// resolution, plus every operand written after an option. Empty when none were given.</param>
-/// <param name="Forwarded">The forwarded arguments, as typed, less the options read by the command among them.
-/// Empty when none were given.</param>
+/// <param name="Options">The tokens of the options of the command, with their values, in command-line order. Each
+/// occurrence after <c>--</c> of an option read by the command among its forwarded arguments comes last.</param>
+/// <param name="Positionals">The positional tokens of the command line, in command-line order, without the names of the
+/// command and its subcommand.</param>
+/// <param name="Forwarded">The forwarded arguments, as typed, without the options read by the command among them.</param>
 internal sealed record CommandParameters(
     IReadOnlyList<string> Options,
     IReadOnlyList<string> Positionals,

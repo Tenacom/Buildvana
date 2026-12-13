@@ -6,35 +6,29 @@ using System;
 namespace Buildvana.Tool.CommandLine;
 
 /// <summary>
-/// Declares a <c>bv</c> positional command-line argument on a <c>*Settings</c> property: its name, whether it
-/// is required, and whether it takes every remaining positional. Parsed from a template such as
-/// <c>"&lt;NAME&gt;"</c> (required) or <c>"[NAME]"</c> (optional), with a <c>"..."</c> before the closing
-/// bracket for a variadic argument.
+/// Declares a positional argument of a <c>bv</c> command, on a public property of the settings type of the command.
 /// </summary>
 /// <remarks>
-/// <para>This attribute carries help and validation metadata only. It does not drive parsing: each
-/// <c>*Settings</c> type binds its positionals explicitly. The help renderer reflects these attributes to print
-/// the usage line and the ARGUMENTS grid; the argument validator reflects them to bound the number of
-/// positionals a command accepts. Multiple arguments bind in property declaration order, which must list the
-/// required ones first; <see cref="Infrastructure.Execution.CommandRegistry"/> fails fast at discovery time
-/// when a required argument follows an optional one.</para>
-/// <para>A variadic argument takes every positional the ones before it left, so a command declaring one
-/// accepts any number of them. It must be the last argument declared, and the registry fails fast at
-/// discovery time on an argument declared after it. A required variadic argument takes at least one
-/// positional, an optional one any number including none.</para>
+/// <para>The command accepts a positional token only for an argument that it declares. A command line with an extra
+/// positional token, or without a required argument, fails with a usage error. The help of the command shows the
+/// template of each argument. The attribute does not assign the property. The settings type must assign it.</para>
+/// <para>The arguments take the positional tokens in the order of their declaration. Declare each required
+/// argument before every optional one, and a variadic argument last. Otherwise, <c>bv</c> fails before it runs
+/// any command.</para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Property)]
 internal sealed class BvArgumentAttribute : Attribute
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="BvArgumentAttribute"/> class from an argument template.
+    /// Initializes a new instance of the <see cref="BvArgumentAttribute"/> class with the specified template.
     /// </summary>
     /// <param name="template">
-    /// The argument template: the argument name in angle brackets (<c>"&lt;NAME&gt;"</c>) for a required
-    /// argument, or in square brackets (<c>"[NAME]"</c>) for an optional one. A <c>"..."</c> after the name
-    /// (<c>"[NAME...]"</c>) declares the argument variadic.
+    /// The template of the argument, such as <c>"&lt;NAME&gt;"</c> or <c>"[NAME]"</c>. Angle brackets make the
+    /// argument required, and square brackets make it optional. A <c>...</c> after the name, as in
+    /// <c>"[NAME...]"</c>, makes the argument variadic.
     /// </param>
-    /// <exception cref="ArgumentException"><paramref name="template"/> is empty, malformed, or declares an empty name.</exception>
+    /// <exception cref="ArgumentException"><paramref name="template"/> does not enclose a name in angle brackets or in square
+    /// brackets.</exception>
     public BvArgumentAttribute(string template)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(template);
@@ -60,22 +54,22 @@ internal sealed class BvArgumentAttribute : Attribute
     }
 
     /// <summary>
-    /// Gets the original argument template the attribute was constructed from.
+    /// Gets the template passed to the constructor.
     /// </summary>
     public string Template { get; }
 
     /// <summary>
-    /// Gets the argument name shown in help (without brackets).
+    /// Gets the name of the argument, without brackets and without <c>...</c>.
     /// </summary>
     public string Name { get; }
 
     /// <summary>
-    /// Gets a value indicating whether the argument is required.
+    /// Gets a value indicating whether a command line must give the argument.
     /// </summary>
     public bool Required { get; }
 
     /// <summary>
-    /// Gets a value indicating whether the argument takes every positional the arguments before it left.
+    /// Gets a value indicating whether the argument takes every positional token left by the arguments before it.
     /// </summary>
     public bool Variadic { get; }
 }
