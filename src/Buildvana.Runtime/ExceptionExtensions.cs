@@ -7,22 +7,12 @@ using System.Security;
 
 namespace Buildvana.Runtime;
 
-/// <summary>
-/// Provides extension members for <see cref="Exception"/> instances.
-/// </summary>
 internal static class ExceptionExtensions
 {
     extension(Exception @this)
     {
-        /// <summary>
-        /// Gets a value indicating whether the exception is one the environment raises when it denies
-        /// or fails an I/O operation, including the malformed-path family.
-        /// </summary>
-        /// <remarks>
-        /// <para>Kept in sync by hand with <c>Buildvana.Core.Diagnostics.ExceptionExtensions.IsIORelatedException</c>,
-        /// the source of truth for this classification; it cannot be referenced here because
-        /// <c>Buildvana.Runtime</c>'s dependency closure must stay BCL-only.</para>
-        /// </remarks>
+        // Keep in sync with ExceptionExtensions.IsIORelatedException in Buildvana.Core.Abstractions.
+        // Buildvana.Runtime cannot reference that project, because its dependency closure is BCL-only.
         public bool IsIORelatedException
             => @this is UnauthorizedAccessException
                 or NotSupportedException

@@ -4,60 +4,57 @@
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// Provides the well-known paths that make up the contract between <c>bv</c>, Buildvana SDK, and repository-owned hooks.
-/// All paths are relative to the home directory and use forward slashes.
+/// Provides the paths of the directories and files of Buildvana, relative to the home directory.
 /// </summary>
+/// <remarks>
+/// <para>A path uses <c>/</c> as the separator, on every operating system.</para>
+/// </remarks>
 public static class WellKnownPaths
 {
     /// <summary>
-    /// The path of bv's scratch directory, holding machine-generated temporary files.
-    /// Repositories are expected to gitignore it; <c>bv</c> never considers its contents when detecting
-    /// working-tree changes, whether or not they do, and <c>bv clean</c> deletes it.
+    /// Represents the path of the scratch directory of <c>bv</c>.
     /// </summary>
+    /// <remarks>
+    /// <para>A file written by a hook in the directory joins neither the release commit nor the post-release commit.</para>
+    /// <para><c>bv</c> deletes the directory at the start of every run of a release or build pipeline command.</para>
+    /// </remarks>
     public const string ScratchDirectory = ".buildvana-temp";
 
     /// <summary>
-    /// The path of the optional grouping directory for Buildvana files: the hooks directory
-    /// (<see cref="HooksDirectory"/>) lives here. The configuration file does not — it sits in the home
-    /// directory itself, because a home marker recognized under this directory would make every hook,
-    /// each of which is a project living here, discover this directory as its own home.
-    /// The scratch directory (<see cref="ScratchDirectory"/>) is deliberately a sibling, not a child:
-    /// this directory is checked in, while the scratch directory is gitignored.
+    /// Represents the path of the directory that groups the Buildvana files of the home directory, such as the hooks.
     /// </summary>
     public const string BuildvanaDirectory = ".buildvana";
 
     /// <summary>
-    /// The path of the directory holding hook files, one per hook, at <c>{context}/{event}.cs</c>
-    /// paths (see <see cref="GetHookFile"/>).
+    /// Represents the path of the directory that holds the hooks.
     /// </summary>
     public const string HooksDirectory = BuildvanaDirectory + "/hooks";
 
     /// <summary>
-    /// The path of the directory holding hook args files, one per hook, at
-    /// <c>{context}/{event}.json</c> paths mirroring the hook file convention under
-    /// <see cref="HooksDirectory"/>.
+    /// Represents the path of the directory that holds the args files of hooks.
     /// </summary>
     public const string HookArgsDirectory = ScratchDirectory + "/hook-args";
 
     /// <summary>
-    /// Gets the path of the hook file for a context and event.
-    /// This is the file <c>bv</c> looks for when the event occurs: the hook runs if the file
-    /// exists, and is skipped otherwise.
+    /// Returns the path of the hook for a context and an event.
     /// </summary>
-    /// <param name="context">The name of the context the hook's event belongs to.</param>
-    /// <param name="event">The name of the event that triggers the hook.</param>
-    /// <returns>The path of the hook file, relative to the home directory.</returns>
+    /// <param name="context">The context of the hook, such as <c>release</c>.</param>
+    /// <param name="event">The event of the hook, such as <c>post-pack</c>.</param>
+    /// <returns>The path of the hook, such as <c>.buildvana/hooks/release/post-pack.cs</c>.</returns>
+    /// <seealso cref="IHookEvent"/>
     public static string GetHookFile(string context, string @event)
         => $"{HooksDirectory}/{context}/{@event}.cs";
 
     /// <summary>
-    /// Gets the path of the args file for the hook of a context and event.
-    /// The file is (re)written by <c>bv</c> before each run of that hook and left in place afterwards,
-    /// so a hook can be re-run by hand against the args of the last run.
+    /// Returns the path of the args file for the hook of a context and an event.
     /// </summary>
-    /// <param name="context">The name of the context the hook's event belongs to.</param>
-    /// <param name="event">The name of the event that triggers the hook.</param>
-    /// <returns>The path of the hook's args file, relative to the home directory.</returns>
+    /// <param name="context">The context of the hook, such as <c>release</c>.</param>
+    /// <param name="event">The event of the hook, such as <c>post-pack</c>.</param>
+    /// <returns>The path of the args file, such as <c>.buildvana-temp/hook-args/release/post-pack.json</c>.</returns>
+    /// <remarks>
+    /// <para><c>bv</c> writes the file before each run of the hook, and leaves it in place after the run.</para>
+    /// </remarks>
+    /// <seealso cref="IHookEvent"/>
     public static string GetHookArgsFile(string context, string @event)
         => $"{HookArgsDirectory}/{context}/{@event}.json";
 }

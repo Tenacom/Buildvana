@@ -8,18 +8,15 @@ using System.Text.Json.Serialization;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// The source-generated serializer context for the JSON documents exchanged between <c>bv</c> and
-/// repository-owned hooks: hook args files, and the resolved configuration
-/// (<see cref="BuildvanaConfig"/>) they carry.
+/// Provides the metadata to serialize and deserialize the configuration of Buildvana and the args of hooks
+/// with System.Text.Json. This class cannot be inherited.
 /// </summary>
 /// <remarks>
-/// <para>Being source-generated, the context works in every host, including file-based apps, which run with
-/// reflection-based serialization disabled.</para>
-/// <para>Reading is strict: comments and trailing commas are allowed, but unknown object members are rejected,
-/// as are <see langword="null"/> values for non-nullable properties (although not for collection elements,
-/// a known limitation of nullability enforcement in System.Text.Json).
-/// Hook args files are written by the same <c>bv</c> version that runs the hook, so a strict read can only
-/// fail on files edited by hand after the fact.</para>
+/// <para>Deserialization accepts comments in JSON files.</para>
+/// <para>Deserialization throws a <see cref="JsonException"/> for a JSON member that matches no property.</para>
+/// <para>Deserialization throws a <see cref="JsonException"/> for a <see langword="null"/> value of a property
+/// that does not accept <see langword="null"/>.</para>
+/// <para>Deserialization does not throw for a <see langword="null"/> inside an array.</para>
 /// </remarks>
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,

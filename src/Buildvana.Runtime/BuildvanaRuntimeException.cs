@@ -6,7 +6,8 @@ using System;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// The exception thrown when Buildvana configuration or run-time information cannot be loaded.
+/// The exception that is thrown when <c>Buildvana.Runtime</c> cannot read the args file of a hook,
+/// or an environment variable named in the configuration. This class cannot be inherited.
 /// </summary>
 public sealed class BuildvanaRuntimeException : Exception
 {
@@ -18,7 +19,7 @@ public sealed class BuildvanaRuntimeException : Exception
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="BuildvanaRuntimeException"/> class with a message.
+    /// Initializes a new instance of the <see cref="BuildvanaRuntimeException"/> class with an error message.
     /// </summary>
     /// <param name="message">The message that describes the error.</param>
     public BuildvanaRuntimeException(string message)
@@ -27,11 +28,12 @@ public sealed class BuildvanaRuntimeException : Exception
     }
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="BuildvanaRuntimeException"/> class with a message
-    /// and a reference to the exception that caused it.
+    /// Initializes a new instance of the <see cref="BuildvanaRuntimeException"/> class with an error message
+    /// and the exception that caused the error.
     /// </summary>
     /// <param name="message">The message that describes the error.</param>
-    /// <param name="innerException">The exception that caused this exception.</param>
+    /// <param name="innerException">The exception that caused the error, or <see langword="null"/> when there is
+    /// none.</param>
     public BuildvanaRuntimeException(string message, Exception? innerException)
         : base(message, innerException)
     {
