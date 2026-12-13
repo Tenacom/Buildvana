@@ -295,6 +295,8 @@ The reader has the file and nothing else. A comment about code that is not in th
 
 An XML comment is documentation. Its reader is a programmer who uses a type or a member, and who does not have its code in view.
 
+The reader may work on another program. A type may move to a library, or serve a task it was not written for. So write for a reader who has the type, and nothing else of the program it was written in.
+
 The reader meets the comment in the editor, at the place where the member is used, or on a page of an API reference. The comment is there so that the reader need not open the file of the member.
 
 The same holds for an internal type or member. Its reader can open the code, and still reads the comment at the place of use.
