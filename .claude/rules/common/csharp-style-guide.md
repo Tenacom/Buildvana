@@ -381,7 +381,7 @@ The rule starts no sweep. A comment written before the rule keeps its order unti
 
 An XML comment is short. A caller does not need a full account of what the member does, even when every sentence of the account says what and not how.
 
-- A `<summary>` is one sentence.
+- A `<summary>` says what the type is, or what the member does. Every other fact goes in another element. The guidelines add a fixed sentence to some summaries, and "The most frequent shapes" below lists them.
 - Most members need no `<remarks>` element. Write one for a fact that changes how a caller uses the member, and that fits no other element. The thread safety of a type is an example.
 - A `<remarks>` element holds one or two short paragraphs.
 - For each sentence of a comment, name what a caller would get wrong without it. Delete a sentence that has no answer.
@@ -395,6 +395,7 @@ The most frequent shapes:
 
 - A summary starts with a verb in the present tense and the third person, as in "Determines whether ...". It does not restate the name of the member.
 - The summary of a constructor is "Initializes a new instance of the `<see cref="..."/>` class."
+- The summary of a sealed class ends with "This class cannot be inherited." A sealed record is a sealed class. A static class does not get the sentence.
 - The summary of a property starts with "Gets or sets", or with "Gets" when the property has no setter. For a Boolean property, "a value indicating whether ..." follows. StyleCop SA1623 requires these words, and every warning is an error here. The guidelines have "a value that indicates whether", which SA1623 rejects.
 - The summary of a method that returns a task starts with "Asynchronously", then the verb.
 - A parameter and a return value are noun phrases that start with an article and leave out the type.
