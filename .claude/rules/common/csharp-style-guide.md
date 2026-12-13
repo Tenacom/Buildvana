@@ -299,6 +299,18 @@ The reader meets the comment in the editor, at the place where the member is use
 
 The same holds for an internal type or member. Its reader can open the code, and still reads the comment at the place of use.
 
+#### Which members get a comment
+
+A public or protected member of a public type gets a comment.
+
+An internal member needs none, and a private member gets none.
+
+A candidate for a library is the exception. It is code that may move to a library one day, and its internal types get comments as public types do.
+
+`architecture.md` names the candidates of the repository. When it names none, the repository has none.
+
+When an internal member has a comment, the comment follows every rule of "XML comments".
+
 #### What a comment holds
 
 A comment answers the questions of a caller, and holds nothing else. The questions are these:
