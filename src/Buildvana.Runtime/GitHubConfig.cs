@@ -6,14 +6,14 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// The resolved configuration of the GitHub host, from the <c>hosts.github</c> section.
+/// Represents the settings of GitHub as a Git host. This class cannot be inherited.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record GitHubConfig
 {
     /// <summary>
-    /// Gets the name of the environment variable holding the GitHub access token.
-    /// The token itself is read on demand through the <c>GetToken</c> extension method, never stored.
+    /// Gets the name of the environment variable that holds the access token for GitHub.
     /// </summary>
+    /// <seealso cref="GitHubConfigExtensions.GetToken"/>
     public string TokenEnv { get; init; } = "GITHUB_TOKEN";
 }

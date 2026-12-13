@@ -8,19 +8,22 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// The resolved arguments and environment variables for one kind of <c>dotnet</c> invocation.
+/// Represents the arguments and environment variables of a <c>dotnet</c> command that <c>bv</c> runs.
+/// This class cannot be inherited.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record DotNetInvocationConfig
 {
     /// <summary>
-    /// Gets the arguments passed to <c>dotnet</c>.
+    /// Gets the arguments that <c>bv</c> adds to the command line of <c>dotnet</c>.
     /// </summary>
     public IReadOnlyList<string> Args { get; init; } = [];
 
     /// <summary>
-    /// Gets environment variables set for <c>dotnet</c>, keyed by variable name.
-    /// A <see langword="null"/> value removes the variable from the child environment.
+    /// Gets the environment variables that <c>bv</c> sets for <c>dotnet</c>, keyed by name.
     /// </summary>
+    /// <remarks>
+    /// <para>A <see langword="null"/> value removes the variable from the environment of <c>dotnet</c>.</para>
+    /// </remarks>
     public IReadOnlyDictionary<string, string?> Env { get; init; } = ReadOnlyDictionary<string, string?>.Empty;
 }

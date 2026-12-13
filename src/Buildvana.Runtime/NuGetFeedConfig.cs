@@ -6,18 +6,19 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// A resolved NuGet push feed. The configuration schema requires both members whenever a feed is stated,
-/// so a resolved feed always carries them.
+/// Represents a NuGet feed that <c>bv release</c> pushes packages to. This class cannot be inherited.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record NuGetFeedConfig
 {
-    /// <summary>Gets the source URL of the NuGet feed.</summary>
+    /// <summary>
+    /// Gets the URL of the feed, such as <c>https://api.nuget.org/v3/index.json</c>.
+    /// </summary>
     public required string Source { get; init; }
 
     /// <summary>
-    /// Gets the name of the environment variable holding the feed API key.
-    /// The key itself is read on demand through the <c>GetApiKey</c> extension method, never stored.
+    /// Gets the name of the environment variable that holds the API key of the feed.
     /// </summary>
+    /// <seealso cref="NuGetFeedConfigExtensions.GetApiKey"/>
     public required string ApiKeyEnv { get; init; }
 }

@@ -6,19 +6,19 @@ using System.Text.Json.Serialization;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// Specifies how many components of the computed version are carried into the assembly version.
+/// Specifies how many components of the version the assembly version carries.
 /// </summary>
 public enum AssemblyVersionPrecision
 {
-    /// <summary>Only the major component is significant (<c>major.0.0.0</c>).</summary>
+    /// <summary>The assembly version carries the major component alone, as in <c>2.0.0.0</c>.</summary>
     [JsonStringEnumMemberName("major")]
     Major,
 
-    /// <summary>The major and minor components are significant (<c>major.minor.0.0</c>).</summary>
+    /// <summary>The assembly version carries the major and minor components, as in <c>2.1.0.0</c>.</summary>
     [JsonStringEnumMemberName("minor")]
     Minor,
 
-    /// <summary>The major, minor, and build components are significant (<c>major.minor.build.0</c>).</summary>
+    /// <summary>The assembly version carries the major, minor, and patch components, as in <c>2.1.5.0</c>.</summary>
     [JsonStringEnumMemberName("build")]
     Build,
 }

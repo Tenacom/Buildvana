@@ -6,19 +6,19 @@ using System.Text.Json.Serialization;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// Specifies which releases require an entry in the changelog.
+/// Specifies which releases of <c>bv release</c> update <c>CHANGELOG.md</c>.
 /// </summary>
 public enum ChangelogUpdates
 {
-    /// <summary>The changelog is never required to be updated.</summary>
+    /// <summary>No release updates the changelog.</summary>
     [JsonStringEnumMemberName("none")]
     None,
 
-    /// <summary>The changelog must be updated for stable releases only.</summary>
+    /// <summary>A release of a stable version updates the changelog, and a release of a prerelease version does not.</summary>
     [JsonStringEnumMemberName("stable")]
     Stable,
 
-    /// <summary>The changelog must be updated for every release, including prereleases.</summary>
+    /// <summary>Every release updates the changelog.</summary>
     [JsonStringEnumMemberName("all")]
     All,
 }

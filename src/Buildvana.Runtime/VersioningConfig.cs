@@ -6,17 +6,22 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// The resolved version-computation configuration.
+/// Represents the settings of the version computation. This class cannot be inherited.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record VersioningConfig
 {
     /// <summary>
-    /// Gets the prerelease tag applied to prerelease versions, or <see langword="null"/> when prerelease
-    /// versions are not allowed.
+    /// Gets the prerelease tag of a prerelease version, such as <c>preview</c>, or <see langword="null"/> when none
+    /// is configured.
     /// </summary>
+    /// <remarks>
+    /// <para>When the value is <see langword="null"/>, the computation of a prerelease version fails.</para>
+    /// </remarks>
     public string? PrereleaseTag { get; init; }
 
-    /// <summary>Gets how many version components are carried into the assembly version.</summary>
+    /// <summary>
+    /// Gets a value that specifies how many components of the version the assembly version carries.
+    /// </summary>
     public AssemblyVersionPrecision AssemblyVersionPrecision { get; init; } = AssemblyVersionPrecision.Major;
 }

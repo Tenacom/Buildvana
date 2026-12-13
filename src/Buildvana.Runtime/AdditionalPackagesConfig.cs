@@ -6,41 +6,40 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// Represents an additional package group, a set of package versions declared as MSBuild items in files of
-/// their own.
+/// Represents an additional package group, a set of package version declarations in files of their own.
+/// This class cannot be inherited.
 /// </summary>
-/// <remarks>
-/// <para>An item of the group states its version in <c>Version</c> metadata, as a <c>PackageVersion</c> item
-/// does. The item may also have <c>UpdatePolicy</c> metadata.</para>
-/// </remarks>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record AdditionalPackagesConfig
 {
     /// <summary>
-    /// Gets the caption of the group, unique among the groups.
+    /// Gets the caption that names the group in reports.
     /// </summary>
     /// <remarks>
-    /// <para>The caption is the name of the member of <c>dependencies.additionalPackages</c> that states the
-    /// group.</para>
+    /// <para>No two groups of a configuration have the same caption.</para>
     /// </remarks>
     public required string Caption { get; init; }
 
     /// <summary>
-    /// Gets the glob of the files of the group, relative to the home directory.
+    /// Gets the gitignore-syntax pattern of the files that declare the versions of the group.
     /// </summary>
+    /// <value>A pattern relative to the home directory, such as <c>path/to/MyPackages.props</c>.</value>
     public required string Files { get; init; }
 
-    /// <summary>Gets the MSBuild item type of the versions of the group, such as <c>BV_PackageVersion</c>.</summary>
+    /// <summary>
+    /// Gets the name of the MSBuild items that declare the versions of the group, such as <c>MyPackageVersion</c>.
+    /// </summary>
     public required string Items { get; init; }
 
     /// <summary>
-    /// Gets the update policy of the group, as a policy string (see <see cref="DependencyScopesConfig"/>).
+    /// Gets the policy string of the group.
     /// </summary>
-    /// <remarks>
+    /// <value>
+    /// <para>A policy string, such as <c>minor</c>.</para>
+    /// <para>A trailing <c>-</c>, as in <c>minor-</c>, allows prerelease versions.</para>
     /// <para>When <c>buildvana.jsonc</c> states no policy for the group, the value is the policy of the
     /// <c>packages</c> scope.</para>
-    /// <para>A matching <see cref="UpdatePolicyRule"/> outranks the policy of the group for a package. So does
-    /// <c>UpdatePolicy</c> metadata on an item.</para>
-    /// </remarks>
+    /// </value>
+    /// <seealso cref="DependenciesConfig"/>
     public required string Policy { get; init; }
 }

@@ -6,11 +6,13 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// The resolved NuGet package-publishing configuration.
+/// Represents the NuGet settings of <c>bv release</c>. This class cannot be inherited.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record NuGetConfig
 {
-    /// <summary>Gets the resolved push feeds, one per channel.</summary>
+    /// <summary>
+    /// Gets the feeds that <c>bv release</c> pushes packages to.
+    /// </summary>
     public NuGetFeedsConfig Feeds { get; init; } = new();
 }

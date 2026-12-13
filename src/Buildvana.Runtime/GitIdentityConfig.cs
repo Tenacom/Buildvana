@@ -6,15 +6,18 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// The resolved Git author/committer identity used by automated commits. The configuration schema requires
-/// both members whenever <c>git.identity</c> is stated, so a resolved identity always carries them.
+/// Represents the identity of the commits of <c>bv release</c>. This class cannot be inherited.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record GitIdentityConfig
 {
-    /// <summary>Gets the display name of the Git identity.</summary>
+    /// <summary>
+    /// Gets the name of the author and committer of the commits.
+    /// </summary>
     public required string Name { get; init; }
 
-    /// <summary>Gets the email address of the Git identity.</summary>
+    /// <summary>
+    /// Gets the email address of the author and committer of the commits.
+    /// </summary>
     public required string Email { get; init; }
 }

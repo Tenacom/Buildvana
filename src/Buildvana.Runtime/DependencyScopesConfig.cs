@@ -7,30 +7,34 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// Represents the update policy of each dependency scope, as a policy string.
+/// Represents the update policy of each scope of <c>bv dependencies</c>. This class cannot be inherited.
 /// </summary>
 /// <remarks>
-/// <para>A policy string names the furthest an automatic update may move a version. A trailing <c>-</c>
-/// allows prerelease versions, as in <c>minor-</c>.</para>
-/// <para>The <c>netsdk</c> scope accepts <c>disable</c>, <c>patch</c>, <c>feature</c>, <c>minor</c>,
-/// <c>major</c>, and <c>lts</c>. Every other scope accepts <c>disable</c>, <c>exact</c>, <c>revision</c>,
-/// <c>patch</c>, <c>minor</c>, and <c>major</c>. Each property holds a policy string valid for its scope.</para>
+/// <para>Each value is a policy string, such as <c>minor</c>.</para>
+/// <para>A trailing <c>-</c>, as in <c>minor-</c>, allows prerelease versions.</para>
+/// <para>A scope whose policy is <c>disable</c> is not managed.</para>
 /// </remarks>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record DependencyScopesConfig
 {
     /// <summary>
-    /// Gets the policy of the <c>netsdk</c> scope, for the .NET SDK version stated in <c>global.json</c>.
+    /// Gets the policy string of the <c>netsdk</c> scope, the .NET SDK version stated in <c>global.json</c>.
     /// </summary>
     [JsonPropertyName("netsdk")]
     public string NetSdk { get; init; } = "major";
 
-    /// <summary>Gets the policy of the <c>sdks</c> scope, for the MSBuild project SDKs.</summary>
+    /// <summary>
+    /// Gets the policy string of the <c>sdks</c> scope, the pins of MSBuild project SDKs.
+    /// </summary>
     public string Sdks { get; init; } = "minor";
 
-    /// <summary>Gets the policy of the <c>tools</c> scope, for the .NET local tools.</summary>
+    /// <summary>
+    /// Gets the policy string of the <c>tools</c> scope, the pins of .NET local tools.
+    /// </summary>
     public string Tools { get; init; } = "minor";
 
-    /// <summary>Gets the policy of the <c>packages</c> scope, for the NuGet packages.</summary>
+    /// <summary>
+    /// Gets the policy string of the <c>packages</c> scope, the pins of NuGet packages.
+    /// </summary>
     public string Packages { get; init; } = "minor";
 }

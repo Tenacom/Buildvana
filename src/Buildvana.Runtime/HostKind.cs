@@ -6,29 +6,27 @@ using System.Text.Json.Serialization;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// Specifies the kind of Git host that the releases of a repository go to.
+/// Specifies the kind of Git host of a repository.
 /// </summary>
 public enum HostKind
 {
-    /// <summary>The kind of host is detected from the repository URL and from the CI platform.</summary>
+    /// <summary><c>bv</c> detects the kind of Git host.</summary>
     [JsonStringEnumMemberName("auto")]
     Auto,
 
-    /// <summary>
-    /// The host is GitHub: <c>github.com</c>, GitHub Enterprise Cloud with data residency, or a GitHub Enterprise Server.
-    /// </summary>
+    /// <summary>The Git host is GitHub.</summary>
     [JsonStringEnumMemberName("github")]
     GitHub,
 
-    /// <summary>The host is GitLab: <c>gitlab.com</c>, or a self-managed GitLab instance.</summary>
+    /// <summary>The Git host is GitLab.</summary>
     [JsonStringEnumMemberName("gitlab")]
     GitLab,
 
-    /// <summary>The host is Gitea: <c>gitea.com</c>, or a self-hosted Gitea instance.</summary>
+    /// <summary>The Git host is Gitea.</summary>
     [JsonStringEnumMemberName("gitea")]
     Gitea,
 
-    /// <summary>The host is Forgejo: <c>codeberg.org</c>, or a self-hosted Forgejo instance.</summary>
+    /// <summary>The Git host is Forgejo.</summary>
     [JsonStringEnumMemberName("forgejo")]
     Forgejo,
 }

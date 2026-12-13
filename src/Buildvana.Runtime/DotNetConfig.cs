@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// The resolved configuration for invocations of the <c>dotnet</c> CLI.
+/// Represents the settings of the <c>dotnet</c> commands that <c>bv</c> runs. This class cannot be inherited.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record DotNetConfig
@@ -16,43 +16,70 @@ public sealed record DotNetConfig
     internal const string DefaultConfiguration = "Release";
 
     /// <summary>
-    /// Gets the default build configuration passed to <c>dotnet</c>.
+    /// Gets the build configuration of every command except <c>bv release</c>, such as <c>Release</c>.
     /// </summary>
     public string Configuration { get; init; } = DefaultConfiguration;
 
     /// <summary>
-    /// Gets the invocation configuration common to all <c>dotnet</c> commands (<c>dotnet.all</c>), as
-    /// written; the per-command members below already include it.
+    /// Gets the arguments and environment variables common to every <c>dotnet</c> command of the build pipeline,
+    /// and to <c>dotnet nuget push</c>.
     /// </summary>
+    /// <remarks>
+    /// <para>The property of each command already holds these arguments and variables.</para>
+    /// </remarks>
     public DotNetInvocationConfig All { get; init; } = new();
 
     /// <summary>
-    /// Gets the fully resolved invocation configuration for the <c>dotnet restore</c> command:
-    /// the common tier, the command's own configuration, and any arguments forwarded after <c>--</c>.
+    /// Gets the arguments and environment variables of <c>dotnet restore</c>.
     /// </summary>
+    /// <value>
+    /// <para>The arguments of <see cref="All"/>, then the arguments stated for <c>dotnet restore</c>, then the
+    /// forwarded arguments.</para>
+    /// <para>A variable stated for <c>dotnet restore</c> replaces the variable of the same name in
+    /// <see cref="All"/>.</para>
+    /// </value>
     public DotNetInvocationConfig Restore { get; init; } = new();
 
     /// <summary>
-    /// Gets the fully resolved invocation configuration for the <c>dotnet build</c> command:
-    /// the common tier, the command's own configuration, and any arguments forwarded after <c>--</c>.
+    /// Gets the arguments and environment variables of <c>dotnet build</c>.
     /// </summary>
+    /// <value>
+    /// <para>The arguments of <see cref="All"/>, then the arguments stated for <c>dotnet build</c>, then the
+    /// forwarded arguments.</para>
+    /// <para>A variable stated for <c>dotnet build</c> replaces the variable of the same name in
+    /// <see cref="All"/>.</para>
+    /// </value>
     public DotNetInvocationConfig Build { get; init; } = new();
 
     /// <summary>
-    /// Gets the fully resolved invocation configuration for the <c>dotnet test</c> command:
-    /// the common tier, the command's own configuration, and any arguments forwarded after <c>--</c>.
+    /// Gets the arguments and environment variables of <c>dotnet test</c>.
     /// </summary>
+    /// <value>
+    /// <para>The arguments of <see cref="All"/>, then the arguments stated for <c>dotnet test</c>, then the
+    /// forwarded arguments.</para>
+    /// <para>A variable stated for <c>dotnet test</c> replaces the variable of the same name in
+    /// <see cref="All"/>.</para>
+    /// </value>
     public DotNetInvocationConfig Test { get; init; } = new();
 
     /// <summary>
-    /// Gets the fully resolved invocation configuration for the <c>dotnet pack</c> command:
-    /// the common tier, the command's own configuration, and any arguments forwarded after <c>--</c>.
+    /// Gets the arguments and environment variables of <c>dotnet pack</c>.
     /// </summary>
+    /// <value>
+    /// <para>The arguments of <see cref="All"/>, then the arguments stated for <c>dotnet pack</c>, then the
+    /// forwarded arguments.</para>
+    /// <para>A variable stated for <c>dotnet pack</c> replaces the variable of the same name in
+    /// <see cref="All"/>.</para>
+    /// </value>
     public DotNetInvocationConfig Pack { get; init; } = new();
 
     /// <summary>
-    /// Gets the fully resolved invocation configuration for the <c>dotnet nuget push</c> command:
-    /// the common tier and the command's own configuration. Forwarded arguments never reach it.
+    /// Gets the arguments and environment variables of <c>dotnet nuget push</c>.
     /// </summary>
+    /// <value>
+    /// <para>The arguments of <see cref="All"/>, then the arguments stated for <c>dotnet nuget push</c>.</para>
+    /// <para>A variable stated for <c>dotnet nuget push</c> replaces the variable of the same name in
+    /// <see cref="All"/>.</para>
+    /// </value>
     public DotNetInvocationConfig NugetPush { get; init; } = new();
 }

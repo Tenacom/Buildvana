@@ -6,8 +6,7 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// Represents an entry of <see cref="DependenciesConfig.Policies"/>, an update policy for the package ids
-/// matching a pattern.
+/// Represents a rule that binds a package id pattern to an update policy. This class cannot be inherited.
 /// </summary>
 /// <remarks>
 /// <para>A rule does not apply to the .NET SDK version.</para>
@@ -16,17 +15,20 @@ namespace Buildvana.Runtime;
 public sealed record UpdatePolicyRule
 {
     /// <summary>
-    /// Gets the pattern matched against a package id.
+    /// Gets the package id pattern, such as <c>Some.Package.*</c>.
     /// </summary>
     /// <remarks>
-    /// <para>A <c>*</c> matches any run of characters, an empty one included. Any other character matches
-    /// itself, in any case. The pattern must match the whole id.</para>
+    /// <para>The pattern must match a whole package id, without regard to case.</para>
+    /// <para>A <c>*</c> matches any run of characters, and any other character matches itself.</para>
     /// </remarks>
     public required string Pattern { get; init; }
 
     /// <summary>
-    /// Gets the update policy of a matching package, as a policy string (see
-    /// <see cref="DependencyScopesConfig"/>).
+    /// Gets the policy string of the packages whose id matches <see cref="Pattern"/>.
     /// </summary>
+    /// <value>
+    /// <para>A policy string, such as <c>patch</c>.</para>
+    /// <para>A trailing <c>-</c>, as in <c>patch-</c>, allows prerelease versions.</para>
+    /// </value>
     public required string Policy { get; init; }
 }

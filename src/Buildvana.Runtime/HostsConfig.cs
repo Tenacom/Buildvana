@@ -7,27 +7,32 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// The resolved configuration of the Git hosts, one section per kind of host.
+/// Represents the settings of each kind of Git host. This class cannot be inherited.
 /// </summary>
-/// <remarks>
-/// <para>Each host reads its own section alone, so a configuration can state the sections of several hosts.</para>
-/// </remarks>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record HostsConfig
 {
-    /// <summary>Gets the resolved GitHub configuration.</summary>
+    /// <summary>
+    /// Gets the settings of GitHub.
+    /// </summary>
     [JsonPropertyName("github")]
     public GitHubConfig GitHub { get; init; } = new();
 
-    /// <summary>Gets the resolved GitLab configuration.</summary>
+    /// <summary>
+    /// Gets the settings of GitLab.
+    /// </summary>
     [JsonPropertyName("gitlab")]
     public GitLabConfig GitLab { get; init; } = new();
 
-    /// <summary>Gets the resolved Gitea configuration.</summary>
+    /// <summary>
+    /// Gets the settings of Gitea.
+    /// </summary>
     [JsonPropertyName("gitea")]
     public GiteaConfig Gitea { get; init; } = new();
 
-    /// <summary>Gets the resolved Forgejo configuration.</summary>
+    /// <summary>
+    /// Gets the settings of Forgejo.
+    /// </summary>
     [JsonPropertyName("forgejo")]
     public ForgejoConfig Forgejo { get; init; } = new();
 }

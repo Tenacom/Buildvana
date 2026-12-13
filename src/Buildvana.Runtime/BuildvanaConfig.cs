@@ -8,49 +8,66 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// The resolved Buildvana configuration of a run: every setting at its effective value, with the
-/// configuration file, the command line, and the built-in defaults already composed.
+/// Represents the configuration of a run of <c>bv</c>. This class cannot be inherited.
 /// </summary>
 /// <remarks>
-/// <para>Every default lives here, as a property initializer on the record that owns the setting: a bare
-/// <c>new BuildvanaConfig()</c> is the effective configuration of a repository that configures nothing.</para>
-/// <para>In this model, a nullable member is a domain option whose <see langword="null"/> has exactly one,
-/// documented meaning — never "unspecified". Resolution has already happened; no consumer falls back to
-/// anything.</para>
+/// <para>A hook gets the configuration of its run from <see cref="RuntimeInfo.Configuration"/>.</para>
+/// <para>Do not deserialize <c>buildvana.jsonc</c> into this type, because the file and the type differ in shape.</para>
 /// </remarks>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record BuildvanaConfig
 {
-    /// <summary>Gets the resolved configuration of the repository that the releases go to.</summary>
+    /// <summary>
+    /// Gets the settings of the repository that <c>bv release</c> publishes to.
+    /// </summary>
     public RepositoryConfig Repository { get; init; } = new();
 
-    /// <summary>Gets the resolved release-workflow configuration.</summary>
+    /// <summary>
+    /// Gets the settings of the releases of the repository.
+    /// </summary>
     public ReleaseConfig Release { get; init; } = new();
 
-    /// <summary>Gets the resolved version-computation configuration.</summary>
+    /// <summary>
+    /// Gets the settings of the version computation.
+    /// </summary>
     public VersioningConfig Versioning { get; init; } = new();
 
-    /// <summary>Gets the resolved dotnet CLI configuration.</summary>
+    /// <summary>
+    /// Gets the settings of the <c>dotnet</c> commands that <c>bv</c> runs.
+    /// </summary>
     [JsonPropertyName("dotnet")]
     public DotNetConfig DotNet { get; init; } = new();
 
-    /// <summary>Gets the resolved NuGet publishing configuration.</summary>
+    /// <summary>
+    /// Gets the settings of the NuGet feeds that <c>bv release</c> pushes packages to.
+    /// </summary>
     [JsonPropertyName("nuget")]
     public NuGetConfig NuGet { get; init; } = new();
 
-    /// <summary>Gets the resolved configuration of the Git hosts.</summary>
+    /// <summary>
+    /// Gets the settings of each kind of Git host.
+    /// </summary>
     public HostsConfig Hosts { get; init; } = new();
 
-    /// <summary>Gets the resolved Git configuration.</summary>
+    /// <summary>
+    /// Gets the settings of the commits of <c>bv release</c>.
+    /// </summary>
     public GitConfig Git { get; init; } = new();
 
-    /// <summary>Gets the resolved dependency-management configuration.</summary>
+    /// <summary>
+    /// Gets the settings of <c>bv dependencies</c>.
+    /// </summary>
     public DependenciesConfig Dependencies { get; init; } = new();
 
     /// <summary>
-    /// Gets the gitignore-syntax patterns selecting the files and directories that hold file-based C# apps:
-    /// the built-in hooks directory, plus the patterns the configuration file adds. Commands that scan for
-    /// <c>#:</c> directives read only <c>.cs</c> files within this scope.
+    /// Gets the gitignore-syntax patterns of the file-based apps of the repository.
     /// </summary>
+    /// <value>
+    /// <para>The patterns, relative to the home directory.</para>
+    /// <para>A <c>.cs</c> file is a file-based app when the patterns select it.</para>
+    /// </value>
+    /// <remarks>
+    /// <para>The last pattern always selects the directory of the hooks, so every hook is a file-based app.</para>
+    /// </remarks>
     public IReadOnlyList<string> FileBasedApps { get; init; } = [WellKnownPaths.HooksDirectory + "/"];
 }
