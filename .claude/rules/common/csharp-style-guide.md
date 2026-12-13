@@ -348,6 +348,19 @@ A fact goes in the element that describes its subject, and in no other element.
 - An `<exception>` element lists each case a caller can produce, in the caller's terms.
 - One check in the code may cover several cases. `length > text.Length - start` rejects a `start` after the end of the text, and a range that ends after it. The comment lists both.
 
+#### A fact that belongs elsewhere
+
+A caller may need a fact that no element of the comment can hold, because the fact is about another type or member.
+
+The comment does not state such a fact. A `<seealso>` element sends the reader to the comment that states it.
+
+- `<seealso cref="..."/>` names the type or the member.
+- A `<seealso>` element comes after every other element of the comment.
+
+Before you add an element, name the question of the caller that its target answers. An element without such a question is a name that sends the reader away for nothing.
+
+"What a comment holds" decides for an element as it does for a sentence. A type that the caller does not need gets no element, and neither do the callers of the member.
+
 #### The length of a comment
 
 An XML comment is short. A caller does not need a full account of what the member does, even when every sentence of the account says what and not how.
