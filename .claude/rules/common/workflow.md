@@ -159,7 +159,7 @@ A code change needs prose outside `docs/` too. This section says who writes that
 
 The prose is of three kinds:
 
-- the XML comments of the code, which "XML comments" in `csharp-style-guide.md` governs;
+- the XML comments of the code, which `xml-comments.md` governs;
 - the bullets of the changelog, which `changelog-bullets.md` governs;
 - the documentation files outside `docs/`, such as a `README.md`, which `documentation.md` governs.
 

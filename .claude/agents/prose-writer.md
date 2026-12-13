@@ -25,8 +25,9 @@ You write the prose that a code change needs outside `docs/`, and you report wha
 
 ## An XML comment
 
-- Read "Comments" and "Line length" in `.claude/rules/common/csharp-style-guide.md`. Read no other section of that file.
-- "Which members get a comment" there sends you to `architecture.md` for the candidates for a library. Read "Candidates for a library" in `.claude/rules/project/architecture.md`, and no other section of that file. When the file has no such section, the repository has no candidate.
+- Read `.claude/rules/common/xml-comments.md` in full.
+- Read "Line length" in `.claude/rules/common/csharp-style-guide.md`. Read no other section of that file.
+- "Which members get a comment" in `xml-comments.md` sends you to `architecture.md` for the candidates for a library. Read "Candidates for a library" in `.claude/rules/project/architecture.md`, and no other section of that file. When the file has no such section, the repository has no candidate.
 - Read the member, and the code it calls, until you can answer the questions of a caller that "What a comment holds" lists. Write the answers, and nothing else.
 - A member may already have a comment that the session wrote as a draft. Replace it.
 - Do not build. The session that started you builds after you end.

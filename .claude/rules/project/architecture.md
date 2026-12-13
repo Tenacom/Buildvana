@@ -58,7 +58,7 @@ Until one of these holds, the area's contracts live in `Buildvana.Core.Abstracti
 
 ## Candidates for a library
 
-A candidate for a library is a namespace of `Buildvana.Tool` whose code may move to a library one day. "Which members get a comment" in `csharp-style-guide.md` says what follows for its XML comments.
+A candidate for a library is a namespace of `Buildvana.Tool` whose code may move to a library one day. "Which members get a comment" in `xml-comments.md` says what follows for its XML comments.
 
 The candidates are:
 

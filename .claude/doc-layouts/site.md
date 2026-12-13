@@ -65,7 +65,7 @@ A package that `packages` does not name gets no page.
 
 Nothing edits a page of the API reference by hand. A fix goes in the XML comment that the page comes from.
 
-"XML comments" in `csharp-style-guide.md` governs the text of a page. `skills/docs/pages.md` does not apply, and neither do the sentence rules.
+`xml-comments.md` governs the text of a page. `skills/docs/pages.md` does not apply, and neither do the sentence rules.
 
 ## Structure of `docs/`
 

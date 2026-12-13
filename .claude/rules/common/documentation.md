@@ -49,7 +49,7 @@ Each kind of file has its own rules. Find the file you write in the table, and f
 | The root `README.md`                        | "The root README" and "Rules for every file"                                                                  |
 | A `NuGet-README.md`, or another `README.md` | "Rules for every file"                                                                                        |
 | A bullet of `CHANGELOG.md`                  | `changelog-bullets.md` and "Rules for every file"                                                             |
-| An XML comment                              | "XML comments" in `csharp-style-guide.md`. No section of this file applies.                                   |
+| An XML comment                              | `xml-comments.md`. No section of this file applies.                                                           |
 
 Two sections serve every row. "Git hosts" says where the platforms render a file differently. "Checks" names the tools to run before a push.
 
