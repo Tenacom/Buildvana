@@ -20,7 +20,7 @@ namespace Buildvana.Tool.CommandLine;
 internal sealed class BvArgumentAttribute : Attribute
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="BvArgumentAttribute"/> class with the specified template.
+    /// Initializes a new instance of the <see cref="BvArgumentAttribute"/> class.
     /// </summary>
     /// <param name="template">
     /// The template of the argument, such as <c>"&lt;NAME&gt;"</c> or <c>"[NAME]"</c>. Angle brackets make the

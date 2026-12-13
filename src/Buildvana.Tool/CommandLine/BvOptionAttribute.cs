@@ -13,19 +13,18 @@ namespace Buildvana.Tool.CommandLine;
 /// <para>The command accepts the option on its command line. A command line with an option that the command does not
 /// declare fails with a usage error. The help of the command lists the option. The attribute does not assign the
 /// property. The settings type must assign it.</para>
-/// <para>Declare a value placeholder when the option takes a value. Otherwise, the command reads the value as a
-/// positional token, or fails with a usage error.</para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Property)]
 internal sealed class BvOptionAttribute : Attribute
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="BvOptionAttribute"/> class with the specified template.
+    /// Initializes a new instance of the <see cref="BvOptionAttribute"/> class.
     /// </summary>
     /// <param name="template">
     /// The template of the option, such as <c>"-c|--configuration &lt;NAME&gt;"</c>. It lists the names of the option,
-    /// separated by <c>|</c>. A short name starts with <c>-</c>, and a long name starts with <c>--</c>. A value
-    /// placeholder in angle brackets follows the names when the option takes a value.
+    /// separated by <c>|</c>. A short name starts with <c>-</c>, and a long name starts with <c>--</c>. When the option
+    /// takes a value, a value placeholder in angle brackets follows the names. Without the placeholder, the command
+    /// reads a value of the option as a positional token, or fails with a usage error.
     /// </param>
     /// <exception cref="ArgumentException"><paramref name="template"/> holds no name that starts with <c>-</c>.</exception>
     public BvOptionAttribute(string template)
