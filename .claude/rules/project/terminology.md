@@ -4,7 +4,7 @@ This file is specific to this repository. Rewrite it when `.claude` is copied to
 
 One name per thing, in every kind of prose: documentation, chat, commit messages, issues, and code comments. `output-styles/simple-tech.md` states the rule. This file holds the names. When a thing has no name here, add one before using it in a second place.
 
-A change of this file starts no sweep. A text written after the change follows it. A text written before the change keeps its words until work touches its file, and takes the names of this file then.
+A text written after a change of this file follows the change. A text written before the change keeps its words. Do not edit a file for its names alone. When you edit the file for another reason, give its texts the names of this file in the same edit.
 
 | Thing                                                                                              | Name                | Not                                                |
 | -------------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------- |
