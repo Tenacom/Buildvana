@@ -188,6 +188,13 @@ A project that generates a documentation file does not build while a public memb
 
 The subagent replaces the draft. It takes facts from a draft, and no wording.
 
+### A comment that a change makes false
+
+A change to one member can make the comment of another member false. The comment of a method may say what a second method does, and the change then alters the second method.
+
+- When a change alters what a member does for its caller, search the XML comments of the solution for the old behavior. Search for the name of the member, and for the words that describe the behavior.
+- Name each comment that the search finds in the brief, as a text to write.
+
 ## Self-review cycles
 
 A PR goes through three reviews, in this order: the code review cycle, the documentation review cycle, and my own review. I review the PR myself after the two cycles, on the PR page, and I merge.

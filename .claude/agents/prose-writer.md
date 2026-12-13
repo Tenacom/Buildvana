@@ -26,7 +26,7 @@ You write the prose that a code change needs outside `docs/`, and you report wha
 ## An XML comment
 
 - Read "Comments" and "Line length" in `.claude/rules/common/csharp-style-guide.md`. Read no other section of that file.
-- Read the member, and the code it calls, until you know what a caller passes, gets back, and can get wrong. Write that, for the caller.
+- Read the member, and the code it calls, until you can answer the questions of a caller that "What a comment holds" lists. Write the answers, and nothing else.
 - A member may already have a comment that the session wrote as a draft. Replace it.
 - Do not build. The session that started you builds after you end.
 
