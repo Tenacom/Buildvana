@@ -354,12 +354,28 @@ A caller may need a fact that no element of the comment can hold, because the fa
 
 The comment does not state such a fact. A `<seealso>` element sends the reader to the comment that states it.
 
-- `<seealso cref="..."/>` names the type or the member.
-- A `<seealso>` element comes after every other element of the comment.
+The element has the form `<seealso cref="..."/>`, and names the type or the member.
 
 Before you add an element, name the question of the caller that its target answers. An element without such a question is a name that sends the reader away for nothing.
 
 "What a comment holds" decides for an element as it does for a sentence. A type that the caller does not need gets no element, and neither do the callers of the member.
+
+#### The order of the elements
+
+The elements of a comment come in one order, for a type and for a member alike:
+
+1. `<summary>`
+2. `<typeparam>`
+3. `<param>`
+4. `<returns>`, or `<value>` for a property
+5. `<exception>`
+6. `<remarks>`
+7. `<example>`
+8. `<seealso>`
+
+The generator of the API reference shows the elements in this order, whatever their order in the comment. A comment in the same order reads the same in the code and on its page.
+
+The rule starts no sweep. A comment written before the rule keeps its order until work rewrites the comment.
 
 #### The length of a comment
 
