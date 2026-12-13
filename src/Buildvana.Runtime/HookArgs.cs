@@ -11,53 +11,40 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// The base type for hook args: the properties shared by the args of every hook, plus the loading
-/// plumbing shared by the <c>Load</c> methods of concrete args types.
+/// Provides the base class for the args of a hook.
 /// </summary>
-/// <remarks>
-/// <para>Every hook's args type derives from this record and implements <see cref="IHookEvent"/>,
-/// naming the hook it belongs to.</para>
-/// <para>A later version of <c>bv</c> may add a property to an args type, but does not remove a property or
-/// change its meaning. An added property may be required. An args file written by an earlier version then fails
-/// to load, until <c>bv</c> runs the hook again and rewrites the file.</para>
-/// </remarks>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public abstract record HookArgs
 {
     /// <summary>
-    /// Gets run-time information about the bv run: the running version, how the run was launched, and the
-    /// absolute paths of the run's well-known directories.
+    /// Gets the facts about the run of <c>bv</c> that started the hook.
     /// </summary>
-    /// <remarks>
-    /// <para>Serialized first in every args file, before the properties of the concrete args type,
-    /// for the benefit of humans inspecting the file.</para>
-    /// </remarks>
     [JsonPropertyOrder(-1)]
     public required RuntimeInfo RuntimeInfo { get; init; }
 
     /// <summary>
-    /// Gets the projects of the solution in the home directory, as MSBuild evaluates them in the build
-    /// configuration of the command.
+    /// Gets the projects of the solution file in the home directory, as MSBuild evaluates them.
     /// </summary>
-    /// <remarks>
-    /// <para>Serialized last in every args file, after the properties of the concrete args type, which
-    /// a human inspecting the file reads first.</para>
-    /// </remarks>
     [JsonPropertyOrder(1)]
     public required SolutionInfo Solution { get; init; }
 
     /// <summary>
-    /// Loads the args of the current run of the hook identified by <typeparamref name="TArgs"/>
-    /// from the hook's args file.
+    /// Reads the args that <c>bv</c> wrote for a hook.
     /// </summary>
-    /// <typeparam name="TArgs">The type of the hook's args, identifying the hook.</typeparam>
-    /// <param name="jsonTypeInfo">The source-generated serialization metadata for <typeparamref name="TArgs"/>.</param>
-    /// <param name="homeDirectory">The home directory the args file path is resolved against;
-    /// the current directory when omitted (hooks run from the home directory).</param>
-    /// <returns>The deserialized hook args.</returns>
+    /// <typeparam name="TArgs">The type of the args to read.</typeparam>
+    /// <param name="jsonTypeInfo">The metadata to deserialize the args with.</param>
+    /// <param name="homeDirectory">The path of the home directory, or <see langword="null"/> or the empty string
+    /// to use the current directory.</param>
+    /// <returns>The args of the hook.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="jsonTypeInfo"/> is <see langword="null"/>.</exception>
     /// <exception cref="BuildvanaRuntimeException">
-    /// The args file does not exist (<c>bv</c> has never run this hook in this repository, or the current
-    /// directory is not the home directory), cannot be read, or does not contain valid args.
+    /// <para>The args file does not exist.</para>
+    /// <para>- or -</para>
+    /// <para>The args file could not be read.</para>
+    /// <para>- or -</para>
+    /// <para>The args file does not hold a JSON object.</para>
+    /// <para>- or -</para>
+    /// <para>The JSON object does not match the members of <typeparamref name="TArgs"/>.</para>
     /// </exception>
     protected static TArgs Load<TArgs>(JsonTypeInfo<TArgs> jsonTypeInfo, string? homeDirectory)
         where TArgs : HookArgs, IHookEvent

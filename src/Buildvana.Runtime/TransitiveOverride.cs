@@ -6,21 +6,19 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// Represents one entry of a transitive override file.
+/// Represents a transitive override, as one transitive override file states it.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record TransitiveOverride
 {
-    /// <summary>Gets the package id.</summary>
+    /// <summary>
+    /// Gets the package id.
+    /// </summary>
     public required string PackageId { get; init; }
 
     /// <summary>
-    /// Gets the version stated by the entry, or <see langword="null"/> for none.
+    /// Gets the version stated in the file, or <see langword="null"/> for an entry without a version.
     /// </summary>
-    /// <remarks>
-    /// <para>An entry without a version takes its version from a <c>PackageVersion</c> item of the
-    /// repository.</para>
-    /// </remarks>
     public string? Version { get; init; }
 
     /// <summary>

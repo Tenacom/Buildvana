@@ -6,30 +6,26 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// Specifies the result of a <c>bv dependencies</c> run for one version declaration.
+/// Specifies what a run of <c>bv dependencies</c> made of a version declaration.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public enum DependencyResultState
 {
-    /// <summary>The pin already has the version selected by the run.</summary>
+    /// <summary>The pin is already at the version selected for it.</summary>
     UpToDate,
 
-    /// <summary>The pin has a target version, which an apply run writes.</summary>
+    /// <summary>The pin has a new version, which an apply run writes.</summary>
     Updated,
 
-    /// <summary>The effective policy is <c>disable</c>, and the run resolved no version.</summary>
+    /// <summary>The policy of the pin is <c>disable</c>.</summary>
     Disabled,
 
-    /// <summary>The version declaration is an unmanaged version, and the run resolved no version.</summary>
+    /// <summary>The version declaration is an unmanaged version.</summary>
     Unmanaged,
 
-    /// <summary>The run did not resolve the version declaration.</summary>
-    /// <remarks>
-    /// <para>A run of <c>bv dependencies update</c> skips a package not named on its command line. A run of
-    /// <c>bv dependencies prune</c> skips every version declaration.</para>
-    /// </remarks>
+    /// <summary>The run did not resolve the version declaration, as for a pin not named on the command line.</summary>
     Skipped,
 
-    /// <summary>The effective policy allows no available version at or above the pin, so the pin keeps its version.</summary>
+    /// <summary>The policy allows no available version at or above the pin, so the pin keeps its version.</summary>
     Held,
 }

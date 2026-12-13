@@ -5,24 +5,23 @@ using JetBrains.Annotations;
 
 namespace Buildvana.Runtime;
 
+// 'Event' is reserved in Visual Basic, but hooks are C# file-based apps by construction,
+// so no other-language implementation of this interface can exist.
+#pragma warning disable CA1716 // Identifiers should not match keywords
+
 /// <summary>
-/// Names the hook an args type belongs to: the context and event that select the hook file
-/// (see <see cref="WellKnownPaths.GetHookFile"/>) and its args file
-/// (see <see cref="WellKnownPaths.GetHookArgsFile"/>).
-/// Implemented by every hook's args type, so that a hook's identity travels with its args type
-/// and the two can never be mismatched.
+/// Defines the context and the event that name a hook.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-#pragma warning disable CA1716 // Identifiers should not match keywords — 'Event' is reserved in Visual Basic, but hooks are C# file-based apps by construction, so no other-language implementation of this interface can exist
 public interface IHookEvent
 {
     /// <summary>
-    /// Gets the name of the context the hook's event belongs to.
+    /// Gets the context of the hook, such as <c>release</c>.
     /// </summary>
     static abstract string Context { get; }
 
     /// <summary>
-    /// Gets the name of the event that triggers the hook.
+    /// Gets the event of the hook, such as <c>post-pack</c>.
     /// </summary>
     static abstract string Event { get; }
 }

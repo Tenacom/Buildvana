@@ -7,16 +7,19 @@ using JetBrains.Annotations;
 namespace Buildvana.Runtime;
 
 /// <summary>
-/// The args handed to the <c>release/post-release</c> hook: serialized by <c>bv</c> to the hook's args
-/// file before the hook runs, deserialized by the hook via <see cref="Load(string)"/>.
+/// Represents the args of the <c>release/post-release</c> hook.
 /// </summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record PostReleaseHookArgs : HookArgs, IHookEvent
 {
-    /// <summary>The name of the context this hook's event belongs to.</summary>
+    /// <summary>
+    /// Represents the context of the hook.
+    /// </summary>
     public const string Context = "release";
 
-    /// <summary>The name of the event that triggers this hook.</summary>
+    /// <summary>
+    /// Represents the event of the hook.
+    /// </summary>
     public const string Event = "post-release";
 
     /// <inheritdoc/>
@@ -26,34 +29,34 @@ public sealed record PostReleaseHookArgs : HookArgs, IHookEvent
     static string IHookEvent.Event => Event;
 
     /// <summary>
-    /// Gets the description of the version being released.
+    /// Gets information about the versions of the release.
     /// </summary>
     public required ReleaseInfo Release { get; init; }
 
     /// <summary>
-    /// Gets the packages produced by the release, as a map from package ID to version.
+    /// Gets the packages produced by the release, from package id to version.
     /// </summary>
     public required IReadOnlyDictionary<string, string> ProducedPackages { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the built-in self-reference rewrites will run in this release.
+    /// Gets a value indicating whether the release rewrites the references to the produced packages, after the hook ends.
     /// </summary>
-    /// <remarks>
-    /// <para>The resolved outcome of the <c>release.dogfood</c> option, which the <c>--dogfood</c> command-line
-    /// option may have overridden away from the configured value. The rewrites run right after the hook, so this
-    /// is what is about to happen, not what has already happened.</para>
-    /// </remarks>
     public required bool Dogfooding { get; init; }
 
     /// <summary>
-    /// Loads the args of the current hook run from the hook's args file.
+    /// Reads the args that <c>bv</c> wrote for the hook.
     /// </summary>
-    /// <param name="homeDirectory">The home directory the args file path is resolved against;
-    /// the current directory when omitted (hooks run from the home directory).</param>
-    /// <returns>The deserialized hook args.</returns>
+    /// <param name="homeDirectory">The path of the home directory, or <see langword="null"/> or the empty string
+    /// to use the current directory.</param>
+    /// <returns>The args of the hook.</returns>
     /// <exception cref="BuildvanaRuntimeException">
-    /// The args file does not exist (<c>bv</c> has never run this hook in this repository, or the current
-    /// directory is not the home directory), cannot be read, or does not contain valid args.
+    /// <para>The args file does not exist.</para>
+    /// <para>- or -</para>
+    /// <para>The args file could not be read.</para>
+    /// <para>- or -</para>
+    /// <para>The args file does not hold a JSON object.</para>
+    /// <para>- or -</para>
+    /// <para>The JSON object does not match the members of <see cref="PostReleaseHookArgs"/>.</para>
     /// </exception>
     public static PostReleaseHookArgs Load(string? homeDirectory = null)
         => Load(BuildvanaJsonContext.Default.PostReleaseHookArgs, homeDirectory);
