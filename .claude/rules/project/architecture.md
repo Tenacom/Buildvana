@@ -56,6 +56,16 @@ Until one of these holds, the area's contracts live in `Buildvana.Core.Abstracti
 - Null and no-op stubs go in `Buildvana.Core.Abstractions`, as `NullLogger` does in `Microsoft.Extensions.*`.
 - Capture and recording test doubles go in `Buildvana.Core.Testing`, never in an abstractions library.
 
+## Candidates for a library
+
+A candidate for a library is a namespace of `Buildvana.Tool` whose code may move to a library one day. "Which members get a comment" in `csharp-style-guide.md` says what follows for its XML comments.
+
+The candidates are:
+
+- `Buildvana.Tool.CommandLine`, whose destination is a `Buildvana.Core` library or Louis.
+- `Buildvana.Tool.Infrastructure.Execution`, which goes where `Buildvana.Tool.CommandLine` goes.
+- `Buildvana.Tool.Infrastructure.DependencyInjection`, for `LazyResolver` and `AddLazySupport` alone, probably to Louis.
+
 ## Target platforms
 
 `Buildvana.Sdk.SourceGenerators` targets `$(SourceGeneratorsTfm)`, which is `netstandard2.0`, as Roslyn requires of an analyzer. `Buildvana.Sdk` does the same, because its package contains the source generators of that project.
