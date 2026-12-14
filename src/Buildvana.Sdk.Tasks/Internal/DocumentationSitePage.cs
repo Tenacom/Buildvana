@@ -6,4 +6,5 @@ using System.Collections.Frozen;
 namespace Buildvana.Sdk.Internal;
 
 // Route is the path of the page relative to the site, such as "bv/commands/build.html", or the empty string for the home page.
-internal sealed record DocumentationSitePage(string Route, FrozenSet<string> Anchors);
+// RemovedAnchor is the id of the heading that the generator removes from the page, if any.
+internal sealed record DocumentationSitePage(string Route, FrozenSet<string> Anchors, string? RemovedAnchor);

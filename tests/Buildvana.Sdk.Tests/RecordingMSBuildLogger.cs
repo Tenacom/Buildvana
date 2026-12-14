@@ -7,16 +7,18 @@ using Microsoft.Build.Framework;
 // instead of only that the build failed.
 internal sealed class RecordingMSBuildLogger : ILogger
 {
-    private readonly List<string> _errors = [];
+    private readonly List<BuildErrorEventArgs> _errorEvents = [];
 
     public LoggerVerbosity Verbosity { get; set; } = LoggerVerbosity.Quiet;
 
     public string? Parameters { get; set; }
 
-    public IReadOnlyList<string> Errors => _errors;
+    public IReadOnlyList<string> Errors => [.. _errorEvents.Select(e => $"{e.Code}: {e.Message}")];
+
+    public IReadOnlyList<BuildErrorEventArgs> ErrorEvents => _errorEvents;
 
     public void Initialize(IEventSource eventSource)
-        => eventSource.ErrorRaised += (_, e) => _errors.Add($"{e.Code}: {e.Message}");
+        => eventSource.ErrorRaised += (_, e) => _errorEvents.Add(e);
 
     public void Shutdown()
     {

@@ -17,7 +17,8 @@ namespace Buildvana.Sdk.Internal;
 // The facts about a Markdown page that its URL and its anchors depend on, read as MarkdownRenderer of
 // Meziantou.DocumentationGenerator reads them:
 // https://github.com/meziantou/Meziantou.DocumentationGenerator/blob/main/src/Meziantou.DocumentationGenerator/Content/MarkdownRenderer.cs
-internal sealed record DocumentationMarkdownPage(string? Title, string? Slug, FrozenSet<string> Anchors)
+// RemovedAnchor is the id of a leading level-1 heading, which the generator removes from the page.
+internal sealed record DocumentationMarkdownPage(string? Title, string? Slug, FrozenSet<string> Anchors, string? RemovedAnchor)
 {
     // The extensions of the generator's pipeline, but for its component extension, which is internal to the generator.
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
@@ -32,17 +33,18 @@ internal sealed record DocumentationMarkdownPage(string? Title, string? Slug, Fr
         .UsePreciseSourceLocation()
         .Build();
 
-    // Throws YamlException when the front matter is not valid YAML.
+    // When the front matter is not valid YAML, throws DocumentationDiagnosticException, as DocumentationYaml.LoadMapping does.
     // The title is the one of the front matter, then the text of a leading level-1 heading.
     // The generator removes the leading heading from the page, so its anchor is not one of the page.
-    public static DocumentationMarkdownPage Parse(string text)
+    public static DocumentationMarkdownPage Parse(string text, Func<string, DocumentationDiagnostic> createDiagnostic)
     {
         var document = MarkdownConverter.Parse(text, Pipeline);
         string? frontMatterTitle = null;
         string? slug = null;
         if (document.Descendants<YamlFrontMatterBlock>().FirstOrDefault() is { } frontMatter)
         {
-            var mapping = DocumentationYaml.LoadMapping(frontMatter.Lines.ToString());
+            // Line counts from 0, and is the line of the opening "---", which Lines does not hold.
+            var mapping = DocumentationYaml.LoadMapping(frontMatter.Lines.ToString(), frontMatter.Line + 2, createDiagnostic);
             if (mapping is not null)
             {
                 frontMatterTitle = DocumentationYaml.GetString(mapping, "title");
@@ -58,7 +60,7 @@ internal sealed record DocumentationMarkdownPage(string? Title, string? Slug, Fr
             .OfType<string>()
             .ToFrozenSet(StringComparer.Ordinal);
 
-        return new(title, slug, anchors);
+        return new(title, slug, anchors, leadingHeading?.GetAttributes().Id);
     }
 
     // A leading heading is a level-1 heading that comes first, after the front matter and the link reference definitions.

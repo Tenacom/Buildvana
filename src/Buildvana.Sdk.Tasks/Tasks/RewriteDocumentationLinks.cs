@@ -2,8 +2,10 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -20,13 +22,6 @@ namespace Buildvana.Sdk.Tasks;
 /// Replaces the path of a page of the documentation site with the absolute URL of the page, in an XML documentation file.
 /// This class cannot be inherited.
 /// </summary>
-/// <remarks>
-/// <para>The task fails when a link names no page of the documentation site, or no heading of its page.</para>
-/// <para>The task also fails when it cannot read <c>docgen.json</c>, or when <c>docgen.json</c> states no absolute URL in
-/// <c>site.url</c>.</para>
-/// <para>The task also fails when it cannot read the front matter of a linked page, or a <c>_folder.yml</c> file above
-/// the page.</para>
-/// </remarks>
 public sealed class RewriteDocumentationLinks : BuildvanaSdkTask
 {
     /// <summary>
@@ -71,6 +66,16 @@ public sealed class RewriteDocumentationLinks : BuildvanaSdkTask
     /// </value>
     public bool IsPrerelease { get; set; }
 
+    /// <summary>
+    /// Gets or sets the source files to search for each link that fails.
+    /// </summary>
+    /// <value>
+    /// <para>The source files to search.</para>
+    /// </value>
+#pragma warning disable CA1819 // Properties should not return arrays - ITaskItem[] properties of MSBuild tasks are a known exception
+    public ITaskItem[] SourceFiles { get; set; } = [];
+#pragma warning restore CA1819
+
     protected override Undefined Run()
     {
         ThrowIfMissing(HomeDirectory, nameof(HomeDirectory));
@@ -79,17 +84,25 @@ public sealed class RewriteDocumentationLinks : BuildvanaSdkTask
 
         var source = ReadDocumentationFile();
         var document = ParseDocumentationFile(source);
-        var (rewrittenCount, errors) = new DocumentationLinkRewriter(HomeDirectory, GetPreviewPath).Rewrite(document);
-        foreach (var error in errors)
+        int rewrittenCount;
+        IReadOnlyList<(XAttribute Link, DocumentationDiagnostic Diagnostic)> failures;
+        try
         {
-            Log.LogError("{0}", error);
+            (rewrittenCount, failures) = new DocumentationLinkRewriter(HomeDirectory, GetPreviewPath).Rewrite(document);
+        }
+        catch (DocumentationDiagnosticException e)
+        {
+            LogDiagnostic(e.Diagnostic);
+            return Undefined.Value;
         }
 
-        if (errors.Count == 0)
+        if (failures.Count > 0)
         {
-            WriteOutputFile(rewrittenCount > 0 ? Serialize(document) : source);
+            LogFailures(failures);
+            return Undefined.Value;
         }
 
+        WriteOutputFile(rewrittenCount > 0 ? Serialize(document) : source);
         return Undefined.Value;
     }
 
@@ -129,7 +142,7 @@ public sealed class RewriteDocumentationLinks : BuildvanaSdkTask
         try
         {
             using var stream = new MemoryStream(source);
-            return XDocument.Load(stream, LoadOptions.PreserveWhitespace);
+            return XDocument.Load(stream, LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo);
         }
         catch (XmlException e)
         {
@@ -150,6 +163,46 @@ public sealed class RewriteDocumentationLinks : BuildvanaSdkTask
         var provider = new BuildvanaJsonConfigProvider(new FixedHomeDirectoryProvider(HomeDirectory));
         return BuildvanaConfigFactory.Create(provider.Config, null).Documentation.PreviewPath;
     }
+
+    // Links with the same href fail for the same reason, so the diagnostic goes to each place of the href in the source files.
+    // Without such a place, it goes to each failing link in the XML documentation file.
+    private void LogFailures(IReadOnlyList<(XAttribute Link, DocumentationDiagnostic Diagnostic)> failures)
+    {
+        var locator = new DocumentationLinkLocator([.. SourceFiles.Select(item => item.GetMetadata("FullPath"))]);
+        foreach (var group in failures.GroupBy(failure => failure.Link.Value, StringComparer.Ordinal))
+        {
+            var diagnostic = group.First().Diagnostic;
+            var locations = locator.Locate(group.Key);
+            if (locations.Count > 0)
+            {
+                foreach (var (file, line, column) in locations)
+                {
+                    LogDiagnostic(diagnostic with { File = file, Line = line, Column = column });
+                }
+
+                continue;
+            }
+
+            foreach (var (link, _) in group)
+            {
+                IXmlLineInfo lineInfo = link;
+                LogDiagnostic(diagnostic with { File = DocumentationFile, Line = lineInfo.LineNumber, Column = lineInfo.LinePosition });
+            }
+        }
+    }
+
+    private void LogDiagnostic(DocumentationDiagnostic diagnostic)
+        => Log.LogError(
+            subcategory: null,
+            errorCode: diagnostic.Code,
+            helpKeyword: null,
+            file: diagnostic.File,
+            lineNumber: diagnostic.Line,
+            columnNumber: diagnostic.Column,
+            endLineNumber: 0,
+            endColumnNumber: 0,
+            message: "{0}",
+            messageArgs: diagnostic.Message);
 
     // The output file keeps its time stamp when its content does not change, so that the copy to the output directory
     // is skipped.
