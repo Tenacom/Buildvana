@@ -49,8 +49,8 @@ public sealed record RuntimeInfo
     /// Gets the configuration of the run, with every setting at its effective value.
     /// </summary>
     /// <remarks>
-    /// <para>A value stated on the command line of <c>bv</c> overrides <c>buildvana.jsonc</c>.
-    /// A setting stated in neither place has its default value.</para>
+    /// <para>A value stated on the command line of <c>bv</c> overrides <c>buildvana.jsonc</c>.</para>
+    /// <para>A setting stated in neither place has its default value.</para>
     /// <para>The value is a copy taken by <c>bv</c> at the start of the run.
     /// A change to <c>buildvana.jsonc</c> after that does not show in the value.</para>
     /// </remarks>

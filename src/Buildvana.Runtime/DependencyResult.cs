@@ -42,8 +42,8 @@ public sealed record DependencyResult
     /// Gets the highest stable version available, or <see langword="null"/> for none.
     /// </summary>
     /// <remarks>
-    /// <para>The value is also <see langword="null"/> when the run looked up no version, as for an unmanaged version.
-    /// The policy may not allow this version.</para>
+    /// <para>The value is also <see langword="null"/> when the run looked up no version, as for an unmanaged version.</para>
+    /// <para>The policy may not allow this version.</para>
     /// </remarks>
     public string? LatestStable { get; init; }
 
@@ -52,13 +52,14 @@ public sealed record DependencyResult
     /// for none.
     /// </summary>
     /// <remarks>
-    /// <para>The value is also <see langword="null"/> when the run looked up no version, as for an unmanaged version.
-    /// The policy may not allow this version.</para>
+    /// <para>The value is also <see langword="null"/> when the run looked up no version, as for an unmanaged version.</para>
+    /// <para>The policy may not allow this version.</para>
     /// </remarks>
     public string? LatestPreview { get; init; }
 
     /// <summary>
     /// Gets the policy of the version declaration, as a policy string such as <c>minor-</c>.
     /// </summary>
+    /// <seealso cref="DependencyScopesConfig"/>
     public required string Policy { get; init; }
 }

@@ -41,8 +41,8 @@ public sealed record PostUpdateHookArgs : HookArgs, IHookEvent
     /// Gets the result for the .NET SDK version stated in <c>global.json</c>, or <see langword="null"/> for none.
     /// </summary>
     /// <remarks>
-    /// <para>The value is <see langword="null"/> when the run did not select the <c>netsdk</c> scope. It is also
-    /// <see langword="null"/> when <c>global.json</c> states no .NET SDK version.</para>
+    /// <para>The value is <see langword="null"/> when the run did not select the <c>netsdk</c> scope.</para>
+    /// <para>The value is also <see langword="null"/> when <c>global.json</c> states no .NET SDK version.</para>
     /// </remarks>
     public DependencyResult? NetSdk { get; init; }
 
@@ -69,8 +69,9 @@ public sealed record PostUpdateHookArgs : HookArgs, IHookEvent
     /// <c>packages</c> scope.
     /// </summary>
     /// <remarks>
-    /// <para>A group without a version declaration has no entry. The order of the entries may differ from the order
-    /// of the groups in the configuration file, so find a group by its caption.</para>
+    /// <para>A group without a version declaration has no entry.</para>
+    /// <para>The order of the entries may differ from the order of the groups in the configuration file, so find a group
+    /// by its caption.</para>
     /// </remarks>
     public required IReadOnlyList<AdditionalPackagesResult> AdditionalPackages { get; init; }
 

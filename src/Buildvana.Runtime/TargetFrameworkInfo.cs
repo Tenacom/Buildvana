@@ -33,9 +33,10 @@ public sealed record TargetFrameworkInfo
     /// </summary>
     /// <remarks>
     /// <para>The property is empty for a target framework of .NET 5 or later that names no platform, such as
-    /// <c>net10.0</c>. For any other target framework that names no platform, MSBuild sets the property to
-    /// <c>Windows</c>, as for <c>netstandard2.0</c>. A value of <c>Windows</c> therefore does not mean that the
-    /// assembly needs Windows.</para>
+    /// <c>net10.0</c>.</para>
+    /// <para>For any other target framework that names no platform, MSBuild sets the property to <c>Windows</c>,
+    /// as for <c>netstandard2.0</c>. A value of <c>Windows</c> therefore does not mean that the assembly needs
+    /// Windows.</para>
     /// </remarks>
     public required string? TargetPlatformIdentifier { get; init; }
 

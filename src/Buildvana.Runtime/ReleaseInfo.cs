@@ -29,7 +29,8 @@ public sealed record ReleaseInfo
     /// or <see langword="null"/> for none.
     /// </summary>
     /// <remarks>
-    /// <para>The last release is the nearest release tag in the Git history. It may be a prerelease.</para>
+    /// <para>The last release is the nearest release tag in the Git history.</para>
+    /// <para>The last release may be a prerelease.</para>
     /// </remarks>
     public required string? PreviousVersion { get; init; }
 
