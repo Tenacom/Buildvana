@@ -26,7 +26,10 @@ internal sealed record DocumentationSiteConfiguration(
 {
     public const string FileName = "docgen.json";
 
-    private static readonly JsonDocumentOptions JsonOptions = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+    private static readonly JsonDocumentOptions JsonOptions = new() {
+        CommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+    };
 
     public static DocumentationSiteConfiguration Load(string homeDirectory)
     {
