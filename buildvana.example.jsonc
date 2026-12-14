@@ -219,7 +219,7 @@
   // Configuration for the documentation site.
   "documentation": {
     // Path of the preview part of the documentation site, relative to the
-    // site. Empty for a site with no preview part.
+    // site. A final slash is optional. Empty for a site with no preview part.
     "previewPath": "preview",
   },
 
