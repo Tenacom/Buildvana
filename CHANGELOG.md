@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `bv build` builds only the target frameworks named with [`-f` or `--framework`](docs/05-bv/05-commands/build-pipeline.md#bv-build), as in `bv build --framework net10.0`.
   `bv build` and `bv test` build a project not reached by Buildvana SDK for all its target frameworks, because `bv` cannot know them.
 - `bv test` builds and tests only the target frameworks named with [`-f` or `--framework`](docs/05-bv/05-commands/build-pipeline.md#bv-test), as in `bv test --framework net48 --framework net10.0`.
+- In an XML comment, the `href` of `<see>` or `<seealso>` may hold the path of [a page of the documentation site](docs/04-sdk/05-modules/xml-documentation.md) of the repository.
+  Buildvana SDK replaces the path with the URL of the page in the XML documentation file, for a site built by Meziantou.DocumentationGenerator.
+- The setting [`documentation.previewPath`](docs/04-sdk/05-modules/xml-documentation.md) of `buildvana.jsonc` states the path of the preview part of the documentation site, `preview` by default.
+  Unless the setting is an empty string, a prerelease build links pages of the preview part in its XML documentation file.
+- Buildvana SDK fails the build with [BVSDK1800 to BVSDK1805](docs/04-sdk/04-diagnostics.md#xmldocumentation-module-1800-1899) when it cannot replace the path of a page with its URL.
+  BVSDK1800 reports a path that names no page, and BVSDK1801 reports an anchor that names no heading.
+- The record `Buildvana.Runtime.DocumentationConfig`, in the package `Buildvana.Runtime`, holds the settings of the `documentation` section of `buildvana.jsonc`.
+  A hook reads them from [its configuration](docs/05-bv/03-hooks.md#the-repository-configuration), as in `hookArgs.RuntimeInfo.Configuration.Documentation.PreviewPath`.
 
 ### Changes to existing features
 
