@@ -4,6 +4,8 @@
 using System.Xml.Linq;
 using Buildvana.Core.Testing;
 using Buildvana.Sdk.Tasks;
+using Microsoft.Build.Framework;
+using TaskItem = Microsoft.Build.Utilities.TaskItem;
 
 // Runs the task in a temporary home directory with a small documentation site:
 // a home page, a folder with a title in _folder.yml, and pages whose titles come from the front matter, from a leading
@@ -146,88 +148,167 @@ internal sealed class RewriteDocumentationLinksTests
     }
 
     [Test]
-    [Arguments("docs/05-bv/missing.md")]
-    [Arguments("docs/05-BV/01-pins.md")]
-    [Arguments("docs/05-bv/01-PINS.md")]
-    [Arguments("docs/05-bv/_folder.yml")]
-    [Arguments("docs/05-bv")]
-    [Arguments("docs/05-bv/../index.md")]
-    [Arguments("docs/drafts/draft.md")]
-    [Arguments("docs/.hidden/page.md")]
-    public async Task Execute_WithPathToNoPage_ReportsBVSDK1800(string href)
-    {
-        using var home = CreateSite();
-        var result = Run(home, [href]);
-        await Assert.That(result.Errors).HasSingleItem();
-        await Assert.That(result.Errors[0]).StartsWith("BVSDK1800:");
-        await Assert.That(result.Errors[0]).Contains("M:Test.Method");
-        await Assert.That(result.Output).IsNull();
-    }
+    [Arguments("docs/05-bx/01-pins.md", "'docs/05-bx' does not exist.")]
+    [Arguments("docs/05-bv/missing.md", "'docs/05-bv/missing.md' does not exist.")]
+    [Arguments("docs/05-bv/../index.md", "'docs/05-bv/..' does not exist.")]
+    [Arguments("docs/05-bv/01-pins.md/page.md", "'docs/05-bv/01-pins.md/page.md' does not exist.")]
+    public Task Execute_WithPathToNoEntry_ReportsBVSDK1800(string href, string message)
+        => AssertSingleError(href, "BVSDK1800", message);
 
     [Test]
-    [Arguments("docs/05-bv/01-pins.md#no-such-heading")]
-    [Arguments("docs/05-bv/01-pins.md#Update-Policies")]
-    [Arguments("docs/05-bv/02-heading.md#a-heading-title")]
-    [Arguments("docs/05-bv/01-pins.md#")]
-    public async Task Execute_WithAnchorToNoHeading_ReportsBVSDK1801(string href)
-    {
-        using var home = CreateSite();
-        var result = Run(home, [href]);
-        await Assert.That(result.Errors).HasSingleItem();
-        await Assert.That(result.Errors[0]).StartsWith("BVSDK1801:");
-        await Assert.That(result.Output).IsNull();
-    }
+    [Arguments("docs/05-BV/01-pins.md", "'docs/05-BV' differs in case from 'docs/05-bv'.")]
+    [Arguments("docs/05-bv/01-PINS.md", "'docs/05-bv/01-PINS.md' differs in case from 'docs/05-bv/01-pins.md'.")]
+    public Task Execute_WithPathInOtherCase_ReportsBVSDK1801(string href, string message)
+        => AssertSingleError(href, "BVSDK1801", message);
+
+    [Test]
+    public Task Execute_WithPathThroughHiddenEntry_ReportsBVSDK1802()
+        => AssertSingleError("docs/.hidden/page.md", "BVSDK1802", "The documentation site skips 'docs/.hidden'.");
+
+    [Test]
+    [Arguments("docs/05-bv/_folder.yml")]
+    [Arguments("docs/05-bv")]
+    public Task Execute_WithPathToNoMarkdownFile_ReportsBVSDK1803(string href)
+        => AssertSingleError(href, "BVSDK1803", $"'{href}' is not a Markdown file.");
+
+    [Test]
+    public Task Execute_WithPathToExcludedFile_ReportsBVSDK1804()
+        => AssertSingleError("docs/drafts/draft.md", "BVSDK1804", "'content.exclude' excludes 'docs/drafts/draft.md'.");
+
+    [Test]
+    public Task Execute_WithEmptyAnchor_ReportsBVSDK1805()
+        => AssertSingleError("docs/05-bv/01-pins.md#", "BVSDK1805", "The link 'docs/05-bv/01-pins.md#' has an empty anchor.");
+
+    [Test]
+    [Arguments("no-such-heading")]
+    [Arguments("Update-Policies")]
+    public Task Execute_WithAnchorToNoHeading_ReportsBVSDK1806(string anchor)
+        => AssertSingleError(
+            $"docs/05-bv/01-pins.md#{anchor}",
+            "BVSDK1806",
+            $"'docs/05-bv/01-pins.md' has no heading '{anchor}'.");
+
+    [Test]
+    public Task Execute_WithAnchorToLeadingHeading_ReportsBVSDK1807()
+        => AssertSingleError(
+            "docs/05-bv/02-heading.md#a-heading-title",
+            "BVSDK1807",
+            "The documentation site removes the heading 'a-heading-title' from 'docs/05-bv/02-heading.md'.");
 
     [Test]
     public async Task Execute_ReportsEachLinkToNoPage()
     {
         using var home = CreateSite();
         var result = Run(home, ["docs/one.md", "docs/05-bv/01-pins.md", "docs/two.md"]);
-        await Assert.That(result.Errors.Count).IsEqualTo(2);
+        await Assert.That(result.Errors.Length).IsEqualTo(2);
     }
 
     [Test]
-    public async Task Execute_WithNoSiteUrl_ReportsBVSDK1802()
+    public async Task Execute_WithFailingLinkInSourceFiles_ReportsEachPlaceOfLink()
+    {
+        using var home = CreateSite();
+        home.WriteFile(
+            "src/Widget.cs",
+            """
+            /// <summary>Text.</summary>
+            /// <seealso href="docs/missing.md">Link</seealso>
+            public class Widget
+            {
+                /// <seealso href='docs/missing.md'>Link</seealso>
+                /// <seealso href="docs/missing.md#anchor">Link</seealso>
+                public void Method() => _ = "docs/missing.md";
+            }
+            """);
+        home.WriteFile("src/Other.cs", "public class Other;\n");
+        var result = Run(home, ["docs/missing.md"], sourceFiles: ["src/Other.cs", "src/Widget.cs"]);
+        var locations = result.Errors.Select(error => (error.File, error.LineNumber, error.ColumnNumber)).ToList();
+        var file = home.GetFullPath("src/Widget.cs");
+        await Assert.That(locations).IsEquivalentTo([(file, 2, 20), (file, 5, 24)]);
+    }
+
+    [Test]
+    public async Task Execute_WithFailingLinkOutsideSourceFiles_ReportsLineOfXmlDocumentationFile()
+    {
+        using var home = CreateSite();
+        home.WriteFile("src/Other.cs", "public class Other;\n");
+        var result = Run(home, ["docs/missing.md"], sourceFiles: ["src/Other.cs"]);
+        var error = result.Errors.Single();
+        await Assert.That(error.File).IsEqualTo(home.GetFullPath("obj/Test.xml"));
+        await Assert.That(error.LineNumber).IsEqualTo(6);
+        await Assert.That(error.ColumnNumber).IsEqualTo(22);
+    }
+
+    [Test]
+    public async Task Execute_WithNoSiteUrl_ReportsBVSDK1808()
     {
         using var home = CreateSite();
         home.WriteFile("docgen.json", """{ "content": { "root": "docs" } }""");
         var result = Run(home, ["docs/05-bv/01-pins.md"]);
-        await Assert.That(result.Errors).HasSingleItem();
-        await Assert.That(result.Errors[0]).StartsWith("BVSDK1802:");
+        var error = result.Errors.Single();
+        await Assert.That(error.Code).IsEqualTo("BVSDK1808");
+        await Assert.That(error.File).IsEqualTo(home.GetFullPath("docgen.json"));
+    }
+
+    [Test]
+    public async Task Execute_WithMissingContentRoot_ReportsBVSDK1809Once()
+    {
+        using var home = CreateSite();
+        home.WriteFile("docgen.json", """{ "site": { "url": "https://example.com" }, "content": { "root": "pages" } }""");
+        var result = Run(home, ["pages/one.md", "pages/two.md"]);
+        var error = result.Errors.Single();
+        await Assert.That(error.Code).IsEqualTo("BVSDK1809");
+        await Assert.That(error.Message).IsEqualTo("The content root 'pages' does not exist.");
     }
 
     [Test]
     [Arguments("not JSON")]
     [Arguments("""{ "site": "https://example.com" }""")]
     [Arguments("""{ "content": { "root": "docs", "exclude": [ 1 ] } }""")]
-    public async Task Execute_WithUnreadableSiteConfiguration_ReportsBVSDK1803(string text)
+    public async Task Execute_WithUnreadableSiteConfiguration_ReportsBVSDK1810(string text)
     {
         using var home = CreateSite();
         home.WriteFile("docgen.json", text);
         var result = Run(home, ["docs/05-bv/01-pins.md"]);
-        await Assert.That(result.Errors).HasSingleItem();
-        await Assert.That(result.Errors[0]).StartsWith("BVSDK1803:");
+        var error = result.Errors.Single();
+        await Assert.That(error.Code).IsEqualTo("BVSDK1810");
+        await Assert.That(error.File).IsEqualTo(home.GetFullPath("docgen.json"));
     }
 
     [Test]
-    public async Task Execute_WithUnreadableFrontMatter_ReportsBVSDK1804()
+    public async Task Execute_WithInvalidJson_ReportsPositionOfError()
     {
         using var home = CreateSite();
-        home.WriteFile("docs/broken.md", "---\ntitle: [unclosed\n---\n\nText.\n");
+        home.WriteFile("docgen.json", "{\n  \"site\": }\n");
+        var result = Run(home, ["docs/05-bv/01-pins.md"]);
+        var error = result.Errors.Single();
+        await Assert.That(error.LineNumber).IsEqualTo(2);
+        await Assert.That(error.ColumnNumber).IsEqualTo(11);
+    }
+
+    [Test]
+    public async Task Execute_WithUnreadableFrontMatter_ReportsBVSDK1811()
+    {
+        using var home = CreateSite();
+        home.WriteFile("docs/broken.md", "---\na: 1\nb: c: d\n---\n\nText.\n");
         var result = Run(home, ["docs/broken.md"]);
-        await Assert.That(result.Errors).HasSingleItem();
-        await Assert.That(result.Errors[0]).StartsWith("BVSDK1804:");
+        var error = result.Errors.Single();
+        await Assert.That(error.Code).IsEqualTo("BVSDK1811");
+        await Assert.That(error.Message).StartsWith("Could not read the front matter of 'docs/broken.md'. Mapping values");
+        await Assert.That((error.File, error.LineNumber, error.ColumnNumber)).IsEqualTo((home.GetFullPath("docs/broken.md"), 3, 5));
     }
 
     [Test]
-    public async Task Execute_WithUnreadableFolderMetadata_ReportsBVSDK1805()
+    public async Task Execute_WithUnreadableFolderMetadata_ReportsBVSDK1812()
     {
         using var home = CreateSite();
-        home.WriteFile("docs/broken/_folder.yml", "title: [unclosed\n");
+        home.WriteFile("docs/broken/_folder.yml", "a: 1\nb: c: d\n");
         home.WriteFile("docs/broken/page.md", "# Page\n");
         var result = Run(home, ["docs/broken/page.md"]);
-        await Assert.That(result.Errors).HasSingleItem();
-        await Assert.That(result.Errors[0]).StartsWith("BVSDK1805:");
+        var error = result.Errors.Single();
+        await Assert.That(error.Code).IsEqualTo("BVSDK1812");
+        await Assert.That(error.Message).StartsWith("Could not read 'docs/broken/_folder.yml'. Mapping values");
+        await Assert.That((error.File, error.LineNumber, error.ColumnNumber))
+            .IsEqualTo((home.GetFullPath("docs/broken/_folder.yml"), 2, 5));
     }
 
     [Test]
@@ -250,6 +331,16 @@ internal sealed class RewriteDocumentationLinksTests
         home.WriteFile("docs/05-bv/01-pins.md", "---\ntitle: Pins\n---\n");
         var result = Run(home, ["docs/05-bv/01-pins.md"]);
         await Assert.That(result.Hrefs).IsEquivalentTo([$"{SiteUrl}bv/pins.html"]);
+    }
+
+    private static async Task AssertSingleError(string href, string code, string message)
+    {
+        using var home = CreateSite();
+        var result = Run(home, [href]);
+        var error = result.Errors.Single();
+        await Assert.That(error.Code).IsEqualTo(code);
+        await Assert.That(error.Message).IsEqualTo(message);
+        await Assert.That(result.Output).IsNull();
     }
 
     private static TempHome CreateSite()
@@ -281,10 +372,11 @@ internal sealed class RewriteDocumentationLinksTests
         return home;
     }
 
-    private static (IReadOnlyList<string> Errors, IReadOnlyList<string> Hrefs, string Input, string? Output) Run(
+    private static (BuildErrorEventArgs[] Errors, IReadOnlyList<string> Hrefs, string Input, string? Output) Run(
         TempHome home,
         IReadOnlyList<string> hrefs,
-        bool isPrerelease = false)
+        bool isPrerelease = false,
+        IReadOnlyList<string>? sourceFiles = null)
     {
         var members = string.Concat(hrefs.Select(href => $"""<seealso href="{href}">Link</seealso>"""));
         var input = $"""
@@ -307,12 +399,13 @@ internal sealed class RewriteDocumentationLinksTests
             DocumentationFile = home.GetFullPath("obj/Test.xml"),
             OutputFile = outputPath,
             IsPrerelease = isPrerelease,
+            SourceFiles = [.. (sourceFiles ?? []).Select(file => new TaskItem(home.GetFullPath(file)))],
         };
         _ = task.Execute();
         var output = File.Exists(outputPath) ? File.ReadAllText(outputPath) : null;
         List<string> resultHrefs = output is null
             ? []
             : [.. XDocument.Parse(output).Descendants("seealso").Select(element => element.Attribute("href")?.Value ?? string.Empty)];
-        return ([.. engine.Errors.Select(error => error.Message ?? string.Empty)], resultHrefs, input, output);
+        return ([.. engine.Errors], resultHrefs, input, output);
     }
 }

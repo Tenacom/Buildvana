@@ -3,19 +3,17 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
-using Buildvana.Core;
-using Buildvana.Sdk.Resources;
-using Meziantou.Framework.Yaml;
 
 namespace Buildvana.Sdk.Internal;
 
 // Finds the pages of a documentation site, and computes their routes, as ContentProcessor of
 // Meziantou.DocumentationGenerator does:
 // https://github.com/meziantou/Meziantou.DocumentationGenerator/blob/main/src/Meziantou.DocumentationGenerator/Content/ContentProcessor.cs
-internal sealed class DocumentationSite(DocumentationSiteConfiguration configuration)
+// The content directory must exist.
+internal sealed class DocumentationSite(DocumentationSiteConfiguration configuration, string contentDirectory)
 {
     private const string FolderMetadataFileName = "_folder.yml";
     private const string HomePageFileName = "index.md";
@@ -24,111 +22,162 @@ internal sealed class DocumentationSite(DocumentationSiteConfiguration configura
     // The generator does not enumerate these entries, so no page is under them.
     private const FileAttributes SkippedAttributes = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint;
 
-    private readonly Dictionary<string, DocumentationSitePage?> _pages = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DocumentationSitePage> _pages = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DocumentationDiagnostic> _failures = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _folderSegments = new(StringComparer.Ordinal);
 
     // The path is relative to the content directory, with '/' as separator. It matches the name of each entry with the
     // same case on every platform.
-    public DocumentationSitePage? FindPage(string path)
+    // When the path names no page, failure says why, with no file and no line.
+    // Throws DocumentationDiagnosticException when the page, or a _folder.yml file above it, cannot be read.
+    public bool TryFindPage(
+        string path,
+        [NotNullWhen(true)] out DocumentationSitePage? page,
+        [NotNullWhen(false)] out DocumentationDiagnostic? failure)
     {
-        if (!_pages.TryGetValue(path, out var page))
+        if (_pages.TryGetValue(path, out page))
         {
-            page = LoadPage(path);
+            failure = null;
+            return true;
+        }
+
+        if (_failures.TryGetValue(path, out failure))
+        {
+            page = null;
+            return false;
+        }
+
+        if (TryLoadPage(path, out page, out failure))
+        {
             _pages.Add(path, page);
+            return true;
         }
 
-        return page;
+        _failures.Add(path, failure);
+        return false;
     }
 
-    private static FileSystemInfo? FindEntry(DirectoryInfo directory, string name)
-        => directory.EnumerateFileSystemInfos()
-            .Where(entry => (entry.Attributes & SkippedAttributes) == 0)
-            .FirstOrDefault(entry => string.Equals(entry.Name, name, StringComparison.Ordinal));
+    private static bool IsSkipped(FileSystemInfo entry) => (entry.Attributes & SkippedAttributes) != 0;
 
-    private static DocumentationMarkdownPage ReadPage(FileInfo file)
+    private bool TryLoadPage(
+        string path,
+        [NotNullWhen(true)] out DocumentationSitePage? page,
+        [NotNullWhen(false)] out DocumentationDiagnostic? failure)
     {
-        try
+        page = null;
+        var names = path.Split('/');
+        var directories = new List<DirectoryInfo>();
+        var directory = new DirectoryInfo(contentDirectory);
+        for (var i = 0; i < names.Length - 1; i++)
         {
-            return DocumentationMarkdownPage.Parse(File.ReadAllText(file.FullName));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or YamlException)
-        {
-            throw new BuildFailedException(
-                string.Format(CultureInfo.InvariantCulture, Strings.XmlDocumentation.UnreadableFrontMatterFmt, file.FullName, e.Message),
-                e);
-        }
-    }
-
-    // A missing file, or one that holds no YAML mapping, gives neither a title nor a slug.
-    // The generator takes a blank title for a missing one.
-    private static (string? Title, string? Slug) ReadFolderMetadata(DirectoryInfo directory)
-    {
-        var path = Path.Combine(directory.FullName, FolderMetadataFileName);
-        if (!File.Exists(path))
-        {
-            return (null, null);
-        }
-
-        try
-        {
-            if (DocumentationYaml.LoadMapping(File.ReadAllText(path)) is not { } mapping)
+            if (!TryFindEntry(directory, names, i, out var entry, out failure))
             {
-                return (null, null);
+                return false;
             }
 
-            var title = DocumentationYaml.GetString(mapping, "title");
-            return (string.IsNullOrWhiteSpace(title) ? null : title, DocumentationYaml.GetString(mapping, "slug"));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or YamlException)
-        {
-            throw new BuildFailedException(
-                string.Format(CultureInfo.InvariantCulture, Strings.XmlDocumentation.UnreadableFolderMetadataFmt, path, e.Message),
-                e);
-        }
-    }
-
-    private DocumentationSitePage? LoadPage(string path)
-    {
-        var isExcluded = configuration.Exclude.Any(glob => glob.IsMatch(path));
-        if (configuration.ContentDirectory is not { } contentDirectory || isExcluded)
-        {
-            return null;
-        }
-
-        var directory = new DirectoryInfo(contentDirectory);
-        if (!directory.Exists)
-        {
-            return null;
-        }
-
-        var names = path.Split('/');
-        var routeSegments = new List<string>();
-        foreach (var name in names[..^1])
-        {
-            if (FindEntry(directory, name) is not DirectoryInfo subdirectory)
+            // A file in place of a folder holds nothing, so the next entry of the path does not exist.
+            if (entry is not DirectoryInfo subdirectory)
             {
-                return null;
+                failure = DocumentationDiagnostic.MissingEntry(GetLinkPath(names[..(i + 2)]));
+                return false;
             }
 
             directory = subdirectory;
-            routeSegments.Add(GetFolderSegment(directory));
+            directories.Add(directory);
         }
 
-        if (FindEntry(directory, names[^1]) is not FileInfo file || !file.Name.EndsWith(PageExtension, StringComparison.OrdinalIgnoreCase))
+        if (!TryFindEntry(directory, names, names.Length - 1, out var lastEntry, out failure))
         {
-            return null;
+            return false;
         }
 
-        var page = ReadPage(file);
+        var linkPath = GetLinkPath(names);
+        if (lastEntry is not FileInfo file || !file.Name.EndsWith(PageExtension, StringComparison.OrdinalIgnoreCase))
+        {
+            failure = DocumentationDiagnostic.NotMarkdownFile(linkPath);
+            return false;
+        }
+
+        if (configuration.Exclude.Any(glob => glob.IsMatch(path)))
+        {
+            failure = DocumentationDiagnostic.ExcludedPage(linkPath);
+            return false;
+        }
+
+        page = CreatePage(path, file, linkPath, directories);
+        failure = null;
+        return true;
+    }
+
+    // An entry is found when its name matches with the same case, and the generator does not skip it.
+    private bool TryFindEntry(
+        DirectoryInfo directory,
+        string[] names,
+        int index,
+        [NotNullWhen(true)] out FileSystemInfo? entry,
+        [NotNullWhen(false)] out DocumentationDiagnostic? failure)
+    {
+        var name = names[index];
+        var entries = directory.EnumerateFileSystemInfos().ToList();
+        var linkPath = GetLinkPath(names[..(index + 1)]);
+        entry = entries.FirstOrDefault(candidate => string.Equals(candidate.Name, name, StringComparison.Ordinal));
+        if (entry is not null)
+        {
+            if (!IsSkipped(entry))
+            {
+                failure = null;
+                return true;
+            }
+
+            entry = null;
+            failure = DocumentationDiagnostic.SkippedEntry(linkPath);
+            return false;
+        }
+
+        var otherName = entries
+            .Where(candidate => !IsSkipped(candidate) && string.Equals(candidate.Name, name, StringComparison.OrdinalIgnoreCase))
+            .Select(candidate => candidate.Name)
+            .Order(StringComparer.Ordinal)
+            .FirstOrDefault();
+        failure = otherName is null
+            ? DocumentationDiagnostic.MissingEntry(linkPath)
+            : DocumentationDiagnostic.EntryInOtherCase(linkPath, GetLinkPath([.. names[..index], otherName]));
+        return false;
+    }
+
+    // The path of a link: the content root, relative to the home directory, followed by the names of the entries.
+    private string GetLinkPath(IEnumerable<string> names) => $"{configuration.LinkPrefix}{string.Join('/', names)}";
+
+    private DocumentationSitePage CreatePage(string path, FileInfo file, string linkPath, List<DirectoryInfo> directories)
+    {
+        var markdown = ReadPage(file, linkPath);
         if (string.Equals(path, HomePageFileName, StringComparison.OrdinalIgnoreCase))
         {
-            return new(string.Empty, page.Anchors);
+            return new(string.Empty, markdown.Anchors, markdown.RemovedAnchor);
         }
 
         var fileName = Path.GetFileNameWithoutExtension(file.Name);
-        var title = page.Title ?? DocumentationRouteNames.RemoveOrderPrefix(fileName);
-        routeSegments.Add(DocumentationRouteNames.GetSegment(page.Slug, title, fileName));
-        return new($"{string.Join('/', routeSegments)}.html", page.Anchors);
+        var title = markdown.Title ?? DocumentationRouteNames.RemoveOrderPrefix(fileName);
+        var routeSegments = directories.Select(GetFolderSegment).Append(DocumentationRouteNames.GetSegment(markdown.Slug, title, fileName));
+        return new($"{string.Join('/', routeSegments)}.html", markdown.Anchors, markdown.RemovedAnchor);
+    }
+
+    private DocumentationMarkdownPage ReadPage(FileInfo file, string linkPath)
+    {
+        DocumentationDiagnostic CreateDiagnostic(string reason)
+            => DocumentationDiagnostic.UnreadableFrontMatter(linkPath, reason) with { File = file.FullName };
+
+        string text;
+        try
+        {
+            text = File.ReadAllText(file.FullName);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new DocumentationDiagnosticException(CreateDiagnostic(e.Message), e);
+        }
+
+        return DocumentationMarkdownPage.Parse(text, CreateDiagnostic);
     }
 
     private string GetFolderSegment(DirectoryInfo directory)
@@ -142,5 +191,38 @@ internal sealed class DocumentationSite(DocumentationSiteConfiguration configura
         }
 
         return segment;
+    }
+
+    // A missing file, or one that holds no YAML mapping, gives neither a title nor a slug.
+    // The generator takes a blank title for a missing one.
+    private (string? Title, string? Slug) ReadFolderMetadata(DirectoryInfo directory)
+    {
+        var path = Path.Combine(directory.FullName, FolderMetadataFileName);
+        if (!File.Exists(path))
+        {
+            return (null, null);
+        }
+
+        var linkPath = $"{configuration.LinkPrefix}{Path.GetRelativePath(contentDirectory, path).Replace('\\', '/')}";
+        DocumentationDiagnostic CreateDiagnostic(string reason)
+            => DocumentationDiagnostic.UnreadableFolderMetadata(linkPath, reason) with { File = path };
+
+        string text;
+        try
+        {
+            text = File.ReadAllText(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new DocumentationDiagnosticException(CreateDiagnostic(e.Message), e);
+        }
+
+        if (DocumentationYaml.LoadMapping(text, 1, CreateDiagnostic) is not { } mapping)
+        {
+            return (null, null);
+        }
+
+        var title = DocumentationYaml.GetString(mapping, "title");
+        return (string.IsNullOrWhiteSpace(title) ? null : title, DocumentationYaml.GetString(mapping, "slug"));
     }
 }

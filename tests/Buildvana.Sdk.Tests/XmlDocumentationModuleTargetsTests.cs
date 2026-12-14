@@ -4,6 +4,7 @@
 using Buildvana.Core.Testing;
 using Microsoft.Build.Evaluation;
 using Microsoft.Build.Execution;
+using Microsoft.Build.Framework;
 
 // Runs the real Module.targets of the XmlDocumentation module against a project of a temporary home directory.
 // The project stubs CoreCompile and GetBuildVersion, states the XML documentation file as the .NET SDK does, and declares
@@ -14,6 +15,7 @@ internal sealed class XmlDocumentationModuleTargetsTests
 {
     private const string PagePath = "docs/01-guide.md";
     private const string PageUrl = "https://example.com/Site/guide.html";
+    private const string SourcePath = "src/Type.cs";
 
     [Test]
     public async Task CoreCompile_WithDocumentationSite_PointsDocFileItemAtRewrittenFile()
@@ -46,12 +48,14 @@ internal sealed class XmlDocumentationModuleTargetsTests
     }
 
     [Test]
-    public async Task CoreCompile_WithPathToNoPage_Fails()
+    public async Task CoreCompile_WithPathToNoPage_ReportsPlaceInCompileItem()
     {
         using var home = CreateHome(withSite: true);
         File.Delete(home.GetFullPath(PagePath));
         var result = Run(home, isPrerelease: false);
         await Assert.That(result.Succeeded).IsFalse();
+        var error = result.Errors.Single();
+        await Assert.That((error.Code, error.File, error.LineNumber)).IsEqualTo(("BVSDK1800", home.GetFullPath(SourcePath), 1));
     }
 
     private static TempHome CreateHome(bool withSite)
@@ -69,6 +73,12 @@ internal sealed class XmlDocumentationModuleTargetsTests
                 </members>
             </doc>
             """);
+        home.WriteFile(
+            SourcePath,
+            $"""
+            /// <seealso href="{PagePath}#usage">Usage</seealso>
+            public class Type;
+            """);
         if (withSite)
         {
             home.WriteFile("docgen.json", """{ "site": { "url": "https://example.com", "basePath": "/Site/" }, "content": { "root": "docs" } }""");
@@ -78,9 +88,12 @@ internal sealed class XmlDocumentationModuleTargetsTests
         return home;
     }
 
-    private static (bool Succeeded, string DocFile, string DocFileContent, IReadOnlyList<string> FileWrites) Run(
-        TempHome home,
-        bool isPrerelease)
+    private static (
+        bool Succeeded,
+        string DocFile,
+        string DocFileContent,
+        IReadOnlyList<string> FileWrites,
+        IReadOnlyList<BuildErrorEventArgs> Errors) Run(TempHome home, bool isPrerelease)
     {
         var tasksAssembly = Path.Combine(AppContext.BaseDirectory, "Buildvana.Sdk.Tasks.dll");
         var projectPath = home.GetFullPath("Test.proj");
@@ -93,6 +106,7 @@ internal sealed class XmlDocumentationModuleTargetsTests
               </PropertyGroup>
               <ItemGroup>
                 <DocFileItem Include="obj/Test.xml" />
+                <Compile Include="{SourcePath}" />
               </ItemGroup>
               <UsingTask TaskName="RewriteDocumentationLinks" AssemblyFile="{tasksAssembly}" />
               <Import Project="{GetRealTargetsPath()}" />
@@ -122,7 +136,7 @@ internal sealed class XmlDocumentationModuleTargetsTests
         var docFile = state?.GetItems("DocFileItem").SingleOrDefault()?.EvaluatedInclude ?? string.Empty;
         List<string> fileWrites = state is null ? [] : [.. state.GetItems("FileWrites").Select(item => item.EvaluatedInclude)];
         var docFileContent = File.Exists(docFile) ? File.ReadAllText(docFile) : string.Empty;
-        return (result.OverallResult == BuildResultCode.Success, docFile, docFileContent, fileWrites);
+        return (result.OverallResult == BuildResultCode.Success, docFile, docFileContent, fileWrites, logger.ErrorEvents);
     }
 
     private static string GetRealTargetsPath()

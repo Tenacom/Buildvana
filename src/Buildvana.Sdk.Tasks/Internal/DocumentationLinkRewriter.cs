@@ -3,12 +3,9 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
+using System.IO;
 using System.Linq;
-using System.Text;
 using System.Xml.Linq;
-using Buildvana.Core;
-using Buildvana.Sdk.Resources;
 
 namespace Buildvana.Sdk.Internal;
 
@@ -16,9 +13,12 @@ namespace Buildvana.Sdk.Internal;
 // documentation file. The preview path is the path of the part of the site that the URLs point at, relative to the site.
 internal sealed class DocumentationLinkRewriter(string homeDirectory, Func<string> getPreviewPath)
 {
-    // Returns the number of rewritten links, and the messages of the links that name no page, or no heading of their page.
+    // Returns the number of rewritten links, and each link that names no page, or no heading of its page, with the reason.
+    // The diagnostic of a link has no file and no line.
     // docgen.json is read only when an href holds no URL, so a site that no link points at costs nothing.
-    public (int RewrittenCount, IReadOnlyList<string> Errors) Rewrite(XDocument document)
+    // Throws DocumentationDiagnosticException when the configuration of the site, or a file of the site, is unusable.
+    public (int RewrittenCount, IReadOnlyList<(XAttribute Link, DocumentationDiagnostic Diagnostic)> Failures) Rewrite(
+        XDocument document)
     {
         var hrefs = document.Descendants()
             .Where(element => element.Name.LocalName is "see" or "seealso")
@@ -33,48 +33,66 @@ internal sealed class DocumentationLinkRewriter(string homeDirectory, Func<strin
 
         var configuration = DocumentationSiteConfiguration.Load(homeDirectory);
         var links = hrefs.Where(href => href.Value.StartsWith(configuration.LinkPrefix, StringComparison.Ordinal)).ToList();
-        if (configuration.ContentDirectory is null || links.Count == 0)
+        if (configuration.ContentDirectory is not { } contentDirectory || links.Count == 0)
         {
             return (0, []);
         }
 
         if (configuration.SiteUrl is not { } origin)
         {
-            throw new BuildFailedException(
-                string.Format(CultureInfo.InvariantCulture, Strings.XmlDocumentation.NoSiteUrlFmt, configuration.ConfigurationPath));
+            var diagnostic = DocumentationDiagnostic.NoSiteUrl(DocumentationSiteConfiguration.FileName) with {
+                File = configuration.ConfigurationPath,
+            };
+            throw new DocumentationDiagnosticException(diagnostic);
+        }
+
+        if (!Directory.Exists(contentDirectory))
+        {
+            var diagnostic = DocumentationDiagnostic.MissingContentRoot(configuration.LinkPrefix.TrimEnd('/')) with {
+                File = configuration.ConfigurationPath,
+            };
+            throw new DocumentationDiagnosticException(diagnostic);
         }
 
         var siteUrl = $"{origin}{configuration.BasePath}{getPreviewPath()}";
-        var site = new DocumentationSite(configuration);
-        var errors = new List<string>();
+        var site = new DocumentationSite(configuration, contentDirectory);
+        var failures = new List<(XAttribute Link, DocumentationDiagnostic Diagnostic)>();
         foreach (var link in links)
         {
-            if (RewriteLink(link, configuration.LinkPrefix.Length, siteUrl, site) is { } error)
+            if (RewriteLink(link, configuration.LinkPrefix, siteUrl, site) is { } diagnostic)
             {
-                errors.Add(error);
+                failures.Add((link, diagnostic));
             }
         }
 
-        return (links.Count - errors.Count, errors);
+        return (links.Count - failures.Count, failures);
     }
 
     // A path on Unix is an absolute file URI, and stays a path here.
     private static bool IsUrl(string href) => Uri.TryCreate(href, UriKind.Absolute, out var uri) && !uri.IsFile;
 
-    private static string? RewriteLink(XAttribute link, int prefixLength, string siteUrl, DocumentationSite site)
+    private static DocumentationDiagnostic? RewriteLink(XAttribute link, string linkPrefix, string siteUrl, DocumentationSite site)
     {
         var href = link.Value;
         var hashIndex = href.IndexOf('#', StringComparison.Ordinal);
-        var path = hashIndex < 0 ? href[prefixLength..] : href[prefixLength..hashIndex];
+        var path = hashIndex < 0 ? href[linkPrefix.Length..] : href[linkPrefix.Length..hashIndex];
         var anchor = hashIndex < 0 ? null : href[(hashIndex + 1)..];
-        if (site.FindPage(path) is not { } page)
+        if (!site.TryFindPage(path, out var page, out var failure))
         {
-            return FormatError(Strings.XmlDocumentation.PathToNoPageFmt, link);
+            return failure;
         }
 
-        if (anchor is not null && !page.Anchors.Contains(anchor))
+        var pagePath = $"{linkPrefix}{path}";
+        var anchorFailure = anchor switch {
+            null => null,
+            "" => DocumentationDiagnostic.EmptyAnchor(href),
+            _ when anchor == page.RemovedAnchor => DocumentationDiagnostic.AnchorToRemovedHeading(pagePath, anchor),
+            _ when !page.Anchors.Contains(anchor) => DocumentationDiagnostic.AnchorToNoHeading(pagePath, anchor),
+            _ => null,
+        };
+        if (anchorFailure is not null)
         {
-            return FormatError(Strings.XmlDocumentation.AnchorToNoHeadingFmt, link);
+            return anchorFailure;
         }
 
         link.Value = anchor is null
@@ -87,10 +105,4 @@ internal sealed class DocumentationLinkRewriter(string homeDirectory, Func<strin
     // The generator percent-encodes every character of a path but the unreserved characters of RFC 3986 and '/':
     // https://github.com/meziantou/Meziantou.DocumentationGenerator/blob/main/src/Meziantou.DocumentationGenerator/Links/UrlBuilder.cs
     private static string EncodePath(string route) => string.Join('/', route.Split('/').Select(Uri.EscapeDataString));
-
-    private static string FormatError(CompositeFormat format, XAttribute link)
-    {
-        var memberName = link.Parent?.Ancestors("member").FirstOrDefault()?.Attribute("name")?.Value ?? string.Empty;
-        return string.Format(CultureInfo.InvariantCulture, format, link.Value, memberName);
-    }
 }

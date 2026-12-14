@@ -37,7 +37,8 @@
     <RewriteDocumentationLinks HomeDirectory="$(HomeDirectory)"
                                DocumentationFile="$(_BV_SourceDocFile)"
                                OutputFile="$(_BV_RewrittenDocFile)"
-                               IsPrerelease="$(BV_IsPrerelease)" />
+                               IsPrerelease="$(BV_IsPrerelease)"
+                               SourceFiles="@(Compile)" />
 
     <ItemGroup>
       <FileWrites Include="$(_BV_SourceDocFile)" />

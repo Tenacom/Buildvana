@@ -3,11 +3,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Text.Json;
-using Buildvana.Core;
-using Buildvana.Sdk.Resources;
 
 namespace Buildvana.Sdk.Internal;
 
@@ -55,9 +52,14 @@ internal sealed record DocumentationSiteConfiguration(
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
-            throw new BuildFailedException(
-                string.Format(CultureInfo.InvariantCulture, Strings.XmlDocumentation.UnreadableSiteConfigurationFmt, path, e.Message),
-                e);
+            // JsonException counts lines and bytes from 0. One that this class throws has no position.
+            var diagnostic = DocumentationDiagnostic.UnreadableSiteConfiguration(FileName, e.Message) with { File = path };
+            if (e is JsonException { LineNumber: { } line, BytePositionInLine: { } position })
+            {
+                diagnostic = diagnostic with { Line = (int)line + 1, Column = (int)position + 1 };
+            }
+
+            throw new DocumentationDiagnosticException(diagnostic, e);
         }
     }
 
