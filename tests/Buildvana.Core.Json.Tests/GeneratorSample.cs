@@ -47,6 +47,18 @@ internal sealed record GeneratorSample
     // Required, not enumerated: the non-blank constraints still apply.
     public required string RequiredText { get; init; }
 
+    // An optional member with a pattern: the schema states the pattern, and no minLength.
+    [JsonSchemaPattern("^[a-z]*$")]
+    public string? Patterned { get; init; }
+
+    // A required member with a pattern: the pattern replaces the non-blank one, and minLength stays.
+    [JsonSchemaPattern("^[a-z]+$")]
+    public required string RequiredPatterned { get; init; }
+
+    // A pattern on a member that is not a string: the schema ignores it.
+    [JsonSchemaPattern("^[a-z]+$")]
+    public int? PatternedNumber { get; init; }
+
     // Nullable dictionary value: the schema should keep "null" on the value type without any opt-in.
     public IReadOnlyDictionary<string, string?>? Env { get; init; }
 

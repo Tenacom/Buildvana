@@ -257,6 +257,48 @@ internal sealed class BuildvanaJsonConfigProviderTests
         }
     }
 
+    [Test]
+    [Arguments("/preview")]
+    [Arguments("../preview")]
+    [Arguments("docs/./preview")]
+    [Arguments(@"docs\\preview")]
+    [Arguments("docs//preview")]
+    [Arguments("pre view")]
+    public async Task Config_PreviewPathOutsideTheSite_ReportsBV1107(string previewPath)
+    {
+        var dir = NewDir();
+        try
+        {
+            Write(dir, "buildvana.jsonc", $$"""{ "documentation": { "previewPath": "{{previewPath}}" } }""");
+            var exception = await Assert.That(Catch(dir)).IsNotNull();
+            await Assert.That(exception.Diagnostics.Count).IsEqualTo(1);
+            await Assert.That(exception.Diagnostics[0].Code).IsEqualTo("BV1107");
+        }
+        finally
+        {
+            TestDirectory.Delete(dir);
+        }
+    }
+
+    [Test]
+    [Arguments("")]
+    [Arguments("preview")]
+    [Arguments("docs/preview/")]
+    public async Task Config_PreviewPath_IsAccepted(string previewPath)
+    {
+        var dir = NewDir();
+        try
+        {
+            Write(dir, "buildvana.jsonc", $$"""{ "documentation": { "previewPath": "{{previewPath}}" } }""");
+            var config = NewProvider(dir).Config;
+            await Assert.That(config.Documentation?.PreviewPath).IsEqualTo(previewPath);
+        }
+        finally
+        {
+            TestDirectory.Delete(dir);
+        }
+    }
+
     // A configuration file under a subdirectory — the .buildvana directory included — is not the
     // configuration file: the file lives in the home directory itself.
     [Test]

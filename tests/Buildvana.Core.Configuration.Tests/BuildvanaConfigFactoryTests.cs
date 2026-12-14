@@ -40,6 +40,7 @@ internal sealed class BuildvanaConfigFactoryTests
         await Assert.That(config.Dependencies.Scopes.Packages).IsEqualTo("minor");
         await Assert.That(config.Dependencies.Policies.Count).IsEqualTo(0);
         await Assert.That(config.Dependencies.AdditionalPackages.Count).IsEqualTo(0);
+        await Assert.That(config.Documentation.PreviewPath).IsEqualTo("preview/");
         await Assert.That(string.Join('|', config.FileBasedApps)).IsEqualTo(".buildvana/hooks/");
     }
 
@@ -159,6 +160,16 @@ internal sealed class BuildvanaConfigFactoryTests
     {
         var json = new BuildvanaJsonConfig { Versioning = new() { PrereleaseTag = "  " } };
         await Assert.That(BuildvanaConfigFactory.Create(json, null).Versioning.PrereleaseTag).IsNull();
+    }
+
+    [Test]
+    [Arguments("docs-preview", "docs-preview/")]
+    [Arguments("docs/preview/", "docs/preview/")]
+    [Arguments("", "")]
+    public async Task Create_PreviewPath_EndsWithSlashUnlessEmpty(string stated, string expected)
+    {
+        var json = new BuildvanaJsonConfig { Documentation = new() { PreviewPath = stated } };
+        await Assert.That(BuildvanaConfigFactory.Create(json, null).Documentation.PreviewPath).IsEqualTo(expected);
     }
 
     // A blank tokenEnv cannot name a variable, so the factory treats it as not stated.

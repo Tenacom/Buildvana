@@ -634,6 +634,22 @@
       },
       "additionalProperties": false
     },
+    "documentation": {
+      "description": "Configuration for the documentation site.",
+      "type": "object",
+      "properties": {
+        "previewPath": {
+          "description": "Path of the preview part of the documentation site, relative to the site. Empty for a site with no preview part.",
+          "examples": [
+            "preview"
+          ],
+          "type": "string",
+          "pattern": "^(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:/|$))*$",
+          "default": "preview/"
+        }
+      },
+      "additionalProperties": false
+    },
     "fileBasedApps": {
       "description": "Gitignore-syntax patterns naming the repository\u0027s file-based C# apps.",
       "examples": [

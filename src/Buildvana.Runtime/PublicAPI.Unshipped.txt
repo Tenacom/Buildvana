@@ -1,4 +1,12 @@
 #nullable enable
+Buildvana.Runtime.BuildvanaConfig.Documentation.get -> Buildvana.Runtime.DocumentationConfig!
+Buildvana.Runtime.BuildvanaConfig.Documentation.init -> void
+Buildvana.Runtime.DocumentationConfig
+Buildvana.Runtime.DocumentationConfig.<Clone>$() -> Buildvana.Runtime.DocumentationConfig!
+Buildvana.Runtime.DocumentationConfig.DocumentationConfig() -> void
+Buildvana.Runtime.DocumentationConfig.Equals(Buildvana.Runtime.DocumentationConfig? other) -> bool
+Buildvana.Runtime.DocumentationConfig.PreviewPath.get -> string!
+Buildvana.Runtime.DocumentationConfig.PreviewPath.init -> void
 Buildvana.Runtime.HookArgs.Solution.get -> Buildvana.Runtime.SolutionInfo!
 Buildvana.Runtime.HookArgs.Solution.init -> void
 Buildvana.Runtime.PostPackHookArgs
@@ -57,6 +65,9 @@ Buildvana.Runtime.TargetFrameworkInfo.TargetPlatformIdentifier.init -> void
 const Buildvana.Runtime.PostPackHookArgs.Context = "release" -> string!
 const Buildvana.Runtime.PostPackHookArgs.Event = "post-pack" -> string!
 override Buildvana.Runtime.PostPackHookArgs.<Clone>$() -> Buildvana.Runtime.PostPackHookArgs!
+override Buildvana.Runtime.DocumentationConfig.Equals(object? obj) -> bool
+override Buildvana.Runtime.DocumentationConfig.GetHashCode() -> int
+override Buildvana.Runtime.DocumentationConfig.ToString() -> string!
 override Buildvana.Runtime.PostPackHookArgs.Equals(object? obj) -> bool
 override Buildvana.Runtime.PostPackHookArgs.GetHashCode() -> int
 override Buildvana.Runtime.PostPackHookArgs.ToString() -> string!
@@ -70,6 +81,8 @@ override Buildvana.Runtime.TargetFrameworkInfo.Equals(object? obj) -> bool
 override Buildvana.Runtime.TargetFrameworkInfo.GetHashCode() -> int
 override Buildvana.Runtime.TargetFrameworkInfo.ToString() -> string!
 override sealed Buildvana.Runtime.PostPackHookArgs.Equals(Buildvana.Runtime.HookArgs? other) -> bool
+static Buildvana.Runtime.DocumentationConfig.operator !=(Buildvana.Runtime.DocumentationConfig? left, Buildvana.Runtime.DocumentationConfig? right) -> bool
+static Buildvana.Runtime.DocumentationConfig.operator ==(Buildvana.Runtime.DocumentationConfig? left, Buildvana.Runtime.DocumentationConfig? right) -> bool
 static Buildvana.Runtime.PostPackHookArgs.Load(string? homeDirectory = null) -> Buildvana.Runtime.PostPackHookArgs!
 static Buildvana.Runtime.PostPackHookArgs.operator !=(Buildvana.Runtime.PostPackHookArgs? left, Buildvana.Runtime.PostPackHookArgs? right) -> bool
 static Buildvana.Runtime.PostPackHookArgs.operator ==(Buildvana.Runtime.PostPackHookArgs? left, Buildvana.Runtime.PostPackHookArgs? right) -> bool
@@ -79,6 +92,7 @@ static Buildvana.Runtime.SolutionInfo.operator !=(Buildvana.Runtime.SolutionInfo
 static Buildvana.Runtime.SolutionInfo.operator ==(Buildvana.Runtime.SolutionInfo? left, Buildvana.Runtime.SolutionInfo? right) -> bool
 static Buildvana.Runtime.TargetFrameworkInfo.operator !=(Buildvana.Runtime.TargetFrameworkInfo? left, Buildvana.Runtime.TargetFrameworkInfo? right) -> bool
 static Buildvana.Runtime.TargetFrameworkInfo.operator ==(Buildvana.Runtime.TargetFrameworkInfo? left, Buildvana.Runtime.TargetFrameworkInfo? right) -> bool
+~Buildvana.Runtime.BuildvanaJsonContext.DocumentationConfig.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<Buildvana.Runtime.DocumentationConfig>
 ~Buildvana.Runtime.BuildvanaJsonContext.IReadOnlyListProjectInfo.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<Buildvana.Runtime.ProjectInfo>>
 ~Buildvana.Runtime.BuildvanaJsonContext.IReadOnlyListTargetFrameworkInfo.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<System.Collections.Generic.IReadOnlyList<Buildvana.Runtime.TargetFrameworkInfo>>
 ~Buildvana.Runtime.BuildvanaJsonContext.NullableBoolean.get -> System.Text.Json.Serialization.Metadata.JsonTypeInfo<bool?>

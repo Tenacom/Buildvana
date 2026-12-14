@@ -125,6 +125,29 @@ internal sealed class JsonSchemaGeneratorTests
     }
 
     [Test]
+    public async Task Generate_SurfacesPatternOfAnOptionalString()
+    {
+        var patterned = await Assert.That(Generate()["properties"]?["patterned"]).IsNotNull();
+        await Assert.That(patterned["pattern"]?.GetValue<string>()).IsEqualTo("^[a-z]*$");
+        await Assert.That(patterned["minLength"]).IsNull();
+    }
+
+    [Test]
+    public async Task Generate_PatternReplacesNonBlankPatternOfARequiredString()
+    {
+        var patterned = await Assert.That(Generate()["properties"]?["requiredPatterned"]).IsNotNull();
+        await Assert.That(patterned["pattern"]?.GetValue<string>()).IsEqualTo("^[a-z]+$");
+        await Assert.That(patterned["minLength"]?.GetValue<int>()).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Generate_IgnoresPatternOfANonString()
+    {
+        var patterned = await Assert.That(Generate()["properties"]?["patternedNumber"]).IsNotNull();
+        await Assert.That(patterned["pattern"]).IsNull();
+    }
+
+    [Test]
     public async Task Generate_KeepsNullOnNullableDictionaryValue()
     {
         var type = await Assert.That(Generate()["properties"]?["env"]?["additionalProperties"]?["type"]).IsNotNull();

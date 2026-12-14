@@ -60,6 +60,11 @@ public sealed record BuildvanaConfig
     public DependenciesConfig Dependencies { get; init; } = new();
 
     /// <summary>
+    /// Gets the settings of the documentation site.
+    /// </summary>
+    public DocumentationConfig Documentation { get; init; } = new();
+
+    /// <summary>
     /// Gets the gitignore-syntax patterns of the file-based apps of the repository.
     /// </summary>
     /// <value>
