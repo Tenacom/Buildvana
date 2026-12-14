@@ -106,6 +106,8 @@ The rules below limit what each element of a comment holds. A caller does not ne
 - Most members need no `<remarks>` element. Write one for a fact that changes how a caller uses the member, and that fits no other element. The thread safety of a type is an example.
 - A paragraph states one fact, in every element. A reader who skims a comment reads the start of each paragraph, and misses a second fact in the same paragraph.
 - A statement that holds under two conditions is two facts, and takes two paragraphs. Write "The method skips a hidden file." and "The method also skips a file whose name starts with a dot.", each in its paragraph. Do not write "The method skips a file when it is hidden, or when its name starts with a dot."
+- A sentence that says what follows from a fact states no second fact. It stays in the paragraph of the fact, where the reader needs it. Write "The value is a copy of the list. A later change to the list does not show in the value." in one paragraph.
+- A statement about a condition and its opposite is one fact, because the reader needs both cases to know what the thing means. Write "When the value is `true`, exit code 1 means that a file would change. Otherwise, exit code 1 is a failure." in one paragraph.
 - An element that states several facts holds one `<para>` element per fact. An element that states one fact needs no `<para>` element.
 - A `<remarks>` element is the exception. It holds its text in a `<para>` element also when it states one fact.
 - For each sentence of a comment, name what a caller would get wrong without it. Delete a sentence that has no answer.
