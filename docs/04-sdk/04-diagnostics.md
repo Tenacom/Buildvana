@@ -89,7 +89,18 @@ The module raises no diagnostic.
 
 ## XmlDocumentation module (1800-1899)
 
-The module raises no diagnostic.
+The diagnostics below are about a [link from an XML comment to a page of the documentation site](05-modules/xml-documentation.md#links-to-pages-of-the-documentation-site).
+In BVSDK1800 and BVSDK1801, the second value names the type or the member with the link.
+The name has the form of the XML documentation file, such as `T:MyNamespace.MyType`.
+
+| Code      | Severity | Message                                                                                               | Description                                                                                                                                                                                        |
+| --------- | :------: | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BVSDK1800 |  Error   | The link '...' in the documentation of '...' names no page of the documentation site.                 | The path of a link names no page of the documentation site. The file does not exist under the content root with that name and case, or `content.exclude` of `docgen.json` matches it.              |
+| BVSDK1801 |  Error   | The link '...' in the documentation of '...' names no heading of its page.                            | The anchor of a link is empty, or is the id of no heading of the page.                                                                                                                             |
+| BVSDK1802 |  Error   | '...' states no absolute URL in 'site.url', so a link to a page of the documentation site has no URL. | An XML comment links a page by its path, and `site.url` of `docgen.json` holds no absolute URL with the scheme `http` or `https`.                                                                  |
+| BVSDK1803 |  Error   | The configuration of the documentation site, '...', could not be read. ...                            | An `href` of an XML comment holds no URL, and `docgen.json` cannot be read or holds invalid content. The message says why.                                                                         |
+| BVSDK1804 |  Error   | The front matter of '...' could not be read. ...                                                      | The Markdown file of a linked page cannot be read, or its front matter is not valid YAML. The message says why. A missing front matter is no error, and neither is one that holds no YAML mapping. |
+| BVSDK1805 |  Error   | The folder metadata '...' could not be read. ...                                                      | The `_folder.yml` file of a folder above a linked page cannot be read, or is not valid YAML. The message says why. A missing file is no error, and neither is one that holds no YAML mapping.      |
 
 ## AlternatePack module (1900-1999)
 

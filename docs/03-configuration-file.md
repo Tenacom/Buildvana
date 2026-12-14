@@ -18,6 +18,7 @@ An empty JSON object, `{}`, is valid content, and marks a directory without conf
 
 `bv` reads the file before running any command.
 Buildvana SDK reads it when the [`Versioning` module](04-sdk/05-modules/versioning.md) computes the version of a project.
+Buildvana SDK also reads it when the [`XmlDocumentation` module](04-sdk/05-modules/xml-documentation.md#the-preview-part-of-the-site) links the preview part of a documentation site.
 A hook reads the settings of its run from [its args](05-bv/03-hooks.md#the-repository-configuration), and not from the file.
 
 ## Resolution
@@ -35,6 +36,7 @@ Five settings also have a command-line option, and the option replaces both:
 
 A blank or all-whitespace string is not a value.
 A blank optional setting counts as not stated, so the next tier applies.
+[`documentation.previewPath`](04-sdk/05-modules/xml-documentation.md#documentationpreviewpath-setting) is the one exception, because an empty string there states that the documentation site has no preview part.
 A blank option value is an error, as [Options and arguments](05-bv/01-command-line.md#options-and-arguments) says.
 
 Three settings fall back to another setting instead of a fixed default:
@@ -108,6 +110,7 @@ A setting whose member names are data, such as `dependencies.policies` and `dotn
 | `dependencies.scopes.packages`        | `minor`                         | The [update policy](05-bv/05-commands/dependencies.md#update-policies) of the `packages` scope, the NuGet package pins.                                                      |
 | `dependencies.policies`               | none                            | The update policy of every pin whose id matches a pattern, where [the first match wins](05-bv/05-commands/dependencies.md#where-a-policy-comes-from).                        |
 | `dependencies.additionalPackages`     | none                            | The [additional package groups](05-bv/05-commands/dependencies.md#additional-package-groups), keyed by caption, each with `files`, `items`, and an optional `policy`.        |
+| `documentation.previewPath`           | `preview/`                      | The path of the [preview part](04-sdk/05-modules/xml-documentation.md#documentationpreviewpath-setting) of a documentation site, or an empty string when the site has none.  |
 | `fileBasedApps`                       | none                            | Gitignore-syntax patterns naming the [file-based apps](05-bv/05-commands/dependencies.md#file-based-apps) of the repository, and the hooks directory is always included.     |
 
 ## Related files
