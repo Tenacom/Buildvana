@@ -639,7 +639,7 @@
       "type": "object",
       "properties": {
         "previewPath": {
-          "description": "Path of the preview part of the documentation site, relative to the site. Empty for a site with no preview part.",
+          "description": "Path of the preview part of the documentation site, relative to the site. A final slash is optional. Empty for a site with no preview part.",
           "examples": [
             "preview"
           ],

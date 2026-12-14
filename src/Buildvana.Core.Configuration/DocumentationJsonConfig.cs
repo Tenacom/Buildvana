@@ -29,6 +29,6 @@ public sealed record DocumentationJsonConfig
     /// </value>
     [JsonSchemaExample("\"preview\"")]
     [JsonSchemaPattern(PreviewPathPattern)]
-    [Description("Path of the preview part of the documentation site, relative to the site. Empty for a site with no preview part.")]
+    [Description("Path of the preview part of the documentation site, relative to the site. A final slash is optional. Empty for a site with no preview part.")]
     public string? PreviewPath { get; init; }
 }
