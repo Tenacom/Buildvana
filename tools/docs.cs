@@ -2,12 +2,17 @@
 // See the LICENSE file in the project root for full license information.
 
 /*
+ * This file is the same in every repository with a documentation site.
+ *
  * Builds the documentation site into .buildvana-temp/docs-site, or serves it on a local web server.
  *
  * Run from the home directory:
  *   dotnet run tools/docs.cs                         # build the site
  *   dotnet run tools/docs.cs -- serve                # build, serve on http://localhost:8080, and rebuild on every change
  *   dotnet run tools/docs.cs -- serve --port 9000    # the arguments after the command go to the generator
+ *
+ * When docgen.json states `site.basePath`, the web server serves the site under that path, and redirects
+ * http://localhost:8080 there.
  *
  * The generator is the local tool Meziantou.DocumentationGenerator, which `dotnet tool restore` installs.
  * docgen.json configures it, and names the packages of the API reference with the folder where `bv pack` leaves
@@ -100,6 +105,7 @@ static void PrintUsage()
     Console.WriteLine("  build   Build the site (default).");
     Console.WriteLine("  serve   Build the site, serve it on http://localhost:8080, and rebuild it on every change.");
     Console.WriteLine();
+    Console.WriteLine($"When {ConfigFileName} states `site.basePath`, the site is under that path, and http://localhost:8080 redirects there.");
     Console.WriteLine("The generator gets every other argument, such as `--port 9000` or `--verbosity detailed`.");
 }
 

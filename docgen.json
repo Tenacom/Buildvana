@@ -5,6 +5,7 @@
     "title": "Buildvana",
     "description": "Documentation of Buildvana, a build system for .NET projects, built on MSBuild and Roslyn.",
     "url": "https://tenacom.github.io",
+    "basePath": "/Buildvana/",
     "homeTitle": "Introduction",
     "logo": "graphics/docs/logo.svg",
     "favicon": "graphics/docs/favicon.ico",
