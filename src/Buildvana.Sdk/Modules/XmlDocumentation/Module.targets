@@ -17,4 +17,34 @@
     <NoWarn>$(NoWarn);SA1620;SA1621;SA1622;SA1623;SA1624;SA1625;SA1626;SA1627;SA1628;SA1629</NoWarn>
   </PropertyGroup>
 
+  <!--
+    In a repository with a documentation site, replace the path of a page with its URL in the XML documentation file.
+    The compiler writes @(DocFileItem), and CopyFilesToOutputDirectory copies it to @(FinalDocFile), where pack and publish
+    take it. This target runs in between, and points DocFileItem at the rewritten file.
+    The target runs also when CoreCompile is skipped, because a page can change with no change to the code.
+    The task writes the rewritten file only when its content changes.
+  -->
+  <Target Name="BV_RewriteDocumentationLinks"
+          AfterTargets="CoreCompile"
+          DependsOnTargets="GetBuildVersion"
+          Condition="'$(GenerateDocumentationFile)' == 'true' And '$(DesignTimeBuild)' != 'true' And Exists('$(HomeDirectory)docgen.json') And Exists('@(DocFileItem)')">
+
+    <PropertyGroup>
+      <_BV_SourceDocFile>@(DocFileItem->'%(FullPath)')</_BV_SourceDocFile>
+      <_BV_RewrittenDocFile>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'DocumentationLinks', '$([System.IO.Path]::GetFileName('$(_BV_SourceDocFile)'))'))</_BV_RewrittenDocFile>
+    </PropertyGroup>
+
+    <RewriteDocumentationLinks HomeDirectory="$(HomeDirectory)"
+                               DocumentationFile="$(_BV_SourceDocFile)"
+                               OutputFile="$(_BV_RewrittenDocFile)"
+                               IsPrerelease="$(BV_IsPrerelease)" />
+
+    <ItemGroup>
+      <FileWrites Include="$(_BV_SourceDocFile)" />
+      <DocFileItem Remove="@(DocFileItem)" />
+      <DocFileItem Include="$(_BV_RewrittenDocFile)" />
+    </ItemGroup>
+
+  </Target>
+
 </Project>
