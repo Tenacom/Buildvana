@@ -40,6 +40,7 @@ public static class BuildvanaConfigFactory
             Hosts = ComposeHosts(json?.Hosts),
             Git = ComposeGit(json?.Git),
             Dependencies = ComposeDependencies(json?.Dependencies),
+            Documentation = ComposeDocumentation(json?.Documentation),
             FileBasedApps = ComposeFileBasedApps(json?.FileBasedApps),
         };
     }
@@ -264,6 +265,22 @@ public static class BuildvanaConfigFactory
             Items = json.Items,
             Policy = NormalizeBlankToNull(json.Policy) ?? packagesPolicy,
         };
+
+    // An empty previewPath is a value: the site has no preview part. It is not normalized to null, unlike a blank
+    // value elsewhere. The schema admits no whitespace in the path. A stated path gets a final slash, so that a
+    // consumer appends a page path to it.
+    private static DocumentationConfig ComposeDocumentation(DocumentationJsonConfig? json)
+    {
+        var defaults = new DocumentationConfig();
+        return new DocumentationConfig {
+            PreviewPath = json?.PreviewPath switch {
+                null => defaults.PreviewPath,
+                "" => string.Empty,
+                [.., '/'] path => path,
+                var path => $"{path}/",
+            },
+        };
+    }
 
     // Configured patterns extend the built-in scope rather than replace it: hooks are file-based apps by
     // definition, so no configuration can move them out of scope. The built-in patterns go last because in

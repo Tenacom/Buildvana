@@ -20,7 +20,8 @@ namespace Buildvana.Core.Json.Schema;
 /// model carries: <see cref="DescriptionAttribute"/>, <see cref="JsonNullableAttribute"/>,
 /// <see cref="JsonAllowedKeysAttribute"/>, <see cref="JsonAllowedValuesAttribute"/>,
 /// <see cref="JsonKeyedObjectAttribute"/>, <see cref="JsonSchemaExampleAttribute"/>,
-/// <see cref="JsonSchemaNoDefaultAttribute"/>, and <see cref="JsonSchemaTitleAttribute"/>. C#
+/// <see cref="JsonSchemaNoDefaultAttribute"/>, <see cref="JsonSchemaPatternAttribute"/>, and
+/// <see cref="JsonSchemaTitleAttribute"/>. C#
 /// <c>required</c> members surface as the schema's <c>required</c> keyword, courtesy of the underlying
 /// exporter; required string members additionally gain <c>minLength</c> and <c>pattern</c> constraints
 /// demanding a non-blank value, unless <see cref="JsonAllowedValuesAttribute"/> has already enumerated what
@@ -209,6 +210,12 @@ public static partial class JsonSchemaGenerator
             RequireNonBlankString(requiredSchema);
         }
 
+        // A pattern the model states replaces the non-blank pattern above. A required member keeps its minLength.
+        if (TryGetPattern(attributeProvider, out var pattern) && schema is JsonObject patternSchema)
+        {
+            ConstrainPattern(patternSchema, pattern);
+        }
+
         // Reconcile the nullability the exporter put on this property's values and elements with what the
         // model actually declares (string vs string?), recursing through nested generics. This runs before
         // ConstrainKeys so the keys it clones inherit the corrected value schema.
@@ -284,6 +291,28 @@ public static partial class JsonSchemaGenerator
 
         schema["minLength"] = 1;
         schema["pattern"] = @"\S";
+    }
+
+    private static bool TryGetPattern(ICustomAttributeProvider? attributeProvider, out string pattern)
+    {
+        var attribute = attributeProvider?
+            .GetCustomAttributes(inherit: true)
+            .OfType<JsonSchemaPatternAttribute>()
+            .FirstOrDefault();
+
+        pattern = attribute?.Pattern ?? string.Empty;
+        return attribute is not null;
+    }
+
+    // Schemas that do not describe a string are left untouched, as JSON Schema's own string keywords are.
+    private static void ConstrainPattern(JsonObject schema, string pattern)
+    {
+        if (!SchemaTypeIncludesString(schema))
+        {
+            return;
+        }
+
+        schema["pattern"] = pattern;
     }
 
     private static bool SchemaTypeIncludesString(JsonObject schema) => SchemaTypeIncludes(schema, "string");

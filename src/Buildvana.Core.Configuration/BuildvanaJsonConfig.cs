@@ -73,6 +73,10 @@ public sealed record BuildvanaJsonConfig
     [Description("Configuration for dependency management.")]
     public DependenciesJsonConfig? Dependencies { get; init; }
 
+    /// <summary>Gets the <c>documentation</c> section.</summary>
+    [Description("Configuration for the documentation site.")]
+    public DocumentationJsonConfig? Documentation { get; init; }
+
     /// <summary>Gets the <c>fileBasedApps</c> patterns.</summary>
     [JsonSchemaExample("""["/tools/"]""")]
     [Description("Gitignore-syntax patterns naming the repository's file-based C# apps.")]
