@@ -79,6 +79,21 @@ internal sealed class RewriteDocumentationLinksTests
     }
 
     [Test]
+    [Arguments("docs/")]
+    [Arguments("./docs/")]
+    [Arguments("docs//")]
+    public async Task Execute_WithContentRootEndingInSlash_ReplacesPathWithUrl(string contentRoot)
+    {
+        using var home = CreateSite();
+        home.WriteFile(
+            "docgen.json",
+            $$"""{ "site": { "url": "https://example.com", "basePath": "/Site/" }, "content": { "root": "{{contentRoot}}" } }""");
+        var result = Run(home, ["docs/05-bv/01-pins.md"]);
+        await Assert.That(result.Errors).IsEmpty();
+        await Assert.That(result.Hrefs).IsEquivalentTo([PinsUrl]);
+    }
+
+    [Test]
     public async Task Execute_WithPrerelease_ReturnsUrlInPreviewPart()
     {
         using var home = CreateSite();

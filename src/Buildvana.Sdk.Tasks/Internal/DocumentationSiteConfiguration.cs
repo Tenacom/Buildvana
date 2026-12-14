@@ -40,7 +40,7 @@ internal sealed record DocumentationSiteConfiguration(
             var contentRoot = GetString(content, "root");
             var contentDirectory = string.IsNullOrWhiteSpace(contentRoot)
                 ? null
-                : Path.GetFullPath(Path.Combine(homeDirectory, contentRoot));
+                : Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(homeDirectory, contentRoot)));
 
             return new(
                 path,
