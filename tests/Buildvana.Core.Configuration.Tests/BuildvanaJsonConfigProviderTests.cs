@@ -264,7 +264,7 @@ internal sealed class BuildvanaJsonConfigProviderTests
     [Arguments(@"docs\\preview")]
     [Arguments("docs//preview")]
     [Arguments("pre view")]
-    public async Task Config_PreviewPathOutsideTheSite_ReportsBV1107(string previewPath)
+    public async Task Config_InvalidPreviewPath_ReportsBV1107(string previewPath)
     {
         var dir = NewDir();
         try
