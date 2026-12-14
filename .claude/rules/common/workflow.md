@@ -130,8 +130,9 @@ The subagent runs at the start of the documentation review cycle, as "Self-revie
 
 1. Start `docs-writer`. The prompt is a brief, which the paragraph below describes.
 2. Read the report of the subagent, and relay it to me whole. It names what the subagent could not verify, and what it proposes.
-3. Put the changes of the subagent in a commit of their own. I review them before the commit, as step 5 of "Solving an issue" says.
-4. Run the sanity check, and push.
+3. Read the removed lines of `git diff` for each page that the subagent changed. Name to me each section that the change deletes, and each statement of the report that the diff contradicts.
+4. Put the changes of the subagent in a commit of their own. I review them before the commit, as step 5 of "Solving an issue" says.
+5. Run the sanity check, and push.
 
 The brief says what changed for the user, in commands, options, output, exit codes, settings, and diagnostics. It does not describe the code. It also names the scratchpad directory of the issue, for the temporary files of the subagent.
 
