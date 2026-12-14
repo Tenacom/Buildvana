@@ -139,6 +139,7 @@ The plan, the issue, and the history of the coding session never reach it, which
 
 The subagent also starts without `CLAUDE.md` and without the rule files.
 Right before it writes, it reads the output style, the rules about comments, and `terminology.md`.
+It also reads one section of `architecture.md`, which names the internal types that get a comment.
 It reads no other rule.
 The rules that matter are then recent in the context, which mitigates problem 1.
 The rules about every other subject are absent, which mitigates problem 3.
@@ -148,27 +149,54 @@ The subagent may state a fact that the code does not hold.
 
 ### Rules about the content of a comment
 
-"XML comments" in `.claude/rules/common/csharp-style-guide.md` says what a comment holds.
-The list below is a summary, and the rule file is the authority.
+The rule file `.claude/rules/common/xml-comments.md` says what a comment holds.
+The lists below are a summary, and the rule file is the authority.
 
-- A comment answers the questions of a caller, and holds nothing else.
-  The questions are: what the member does, what the caller passes, what comes back, what can go wrong, and what the caller must do around the call.
-- The writer finds the answers before writing, and does not describe the body of the member step by step.
+#### Mitigations for problem 2
+
+These rules tell the writer what _not_ to write in comments:
+
 - A comment says what a member does, and not how.
 - A comment does not describe another type or member, and names one only when the caller needs it.
 - A comment does not say who calls the member, or which task the member was written for.
 - A comment states a requirement as what the caller must do, and not as what another type checks.
 - Each fact goes in the element that describes its subject, and in no other.
 - A comment uses the names of `terminology.md`.
-- A summary is one sentence, and most members need no remarks.
-- For each sentence, the writer names what a caller would get wrong without it, and deletes a sentence with no answer.
+- A summary just says what a type is, or what a member does. A standard sentence (e.g., "This class cannot be inherited.") follows where the .NET guidelines require one.
+- Most members need no remarks. Remarks are for facts that change how a type or member is used.
+- Each fact gets its own paragraph, in every element. A statement that holds under two conditions counts as two facts.
+- The writer does not assume that the reader has worked on the program or library that contains the comment.
 
-The first two rules mitigate problem 4, because they tell the writer which facts to look for in the code.
-The other rules mitigate problem 2, because they exclude most of what a coding session tends to write.
+#### Mitigations for problem 4
+
+These rules tell the writer which information needs to be in comments and how to present it:
+
+- A comment answers the questions of a caller, and holds nothing else.
+  The questions are: what the member does, what the caller passes, what comes back, what can go wrong, and what the caller must do around the call.
+- The writer finds the answers before writing, and does not describe the body of the member step by step.
+- For each sentence, the writer names what a caller would get wrong without it, and deletes a sentence with no answer.
+- Facts about another type or member belong in that type or member's XML comment. A `<seealso>` element can be used to point to it.
+- The order of elements in an XML comment is the same order in which those elements are rendered in a documentation site.
+
+#### Keeping comments in sync with code
 
 `.claude/rules/common/workflow.md` holds one more rule, for the coding session.
 When a change alters what a member does for its caller, the session searches the other comments for the old behavior.
 A comment about another member goes stale without any change to its own file.
+
+### Rules about which members get a comment
+
+The same rule file also says which members get a comment.
+A public or protected member of a public type gets one.
+An internal member needs none, and a private member gets none.
+
+A candidate for a library is the exception.
+It is code that may move to a library one day, and its internal types get comments as public types do.
+`.claude/rules/project/architecture.md` names the candidates of this repository.
+
+These rules decide which members need a comment, and so which members a brief names.
+Whether a member needs a comment at all is the first selection that a writer makes.
+In that wide reading, the rules mitigate problem 4.
 
 ### Rule files at the pace of a person
 
@@ -182,15 +210,21 @@ A rule file older than "Pace" keeps its style until work touches it, because we 
 
 ### The comments written before the mitigations
 
-The comments written before the mitigations are still in the code, and no sweep has corrected them.
+Most comments written before the mitigations are still in the code.
 
 They are a risk, because a writer tends to imitate the text around the one it writes.
 Two instructions tell the writer not to.
 The definition of `prose-writer` says that an existing text is no model of wording, of length, or of pace.
-"XML comments" says the same of the code next to a member.
+The rule file says the same of the code next to a member.
 
-A sweep would remove the cause of the risk.
-It would also test the rules on many comments at once.
+A sweep removes the cause of the risk, and we have started one.
+Each run of the sweep covers one namespace or one project.
+In a run, `prose-writer` rewrites every comment of the files that the run covers.
+Claude then checks each new comment against the code, and Ric reviews the result.
+
+The sweep also tests the rules on many comments at once.
+What a run shows may change a rule before the next run.
+"Log" names each run, and the rules that came out of it.
 
 ## Log
 
@@ -222,3 +256,10 @@ Each entry says what changed on its date.
   - a paragraph about the reader of a comment, who may work on another program, and has the type alone;
   - a section that says which members get a comment: an internal member needs none, unless its code may move to a library;
   - a list of the namespaces whose code may move to a library, in `architecture.md`.
+- **2026-12-14**: we finished the sweep of a second project, `Buildvana.Runtime`, which we had started the day before.
+  Five changes came out of it:
+  - a `<seealso>` element, which sends the reader to the comment of another type or member;
+  - one order for the elements of a comment, the same as on a page of the API reference;
+  - "This class cannot be inherited." at the end of the summary of a sealed class;
+  - one fact per paragraph in every element, in place of a limit of one or two short paragraphs;
+  - a rule file for the rules, `xml-comments.md`, in place of a section of `csharp-style-guide.md`.
