@@ -12,12 +12,7 @@ namespace Buildvana.Sdk.Internal;
 // https://github.com/meziantou/Meziantou.DocumentationGenerator/blob/main/src/Meziantou.DocumentationGenerator/Content/YamlDocumentLoader.cs
 internal static class DocumentationYaml
 {
-    private static readonly YamlSerializerOptions Options = new()
-    {
-        MaxDepth = 32,
-        AllowAnchors = false,
-        AllowAliases = false,
-    };
+    private static readonly YamlSerializerOptions Options = new() { MaxDepth = 32, AllowAnchors = false, AllowAliases = false };
 
     // Throws YamlException when the text is not valid YAML.
     public static YamlMapping? LoadMapping(string text)
