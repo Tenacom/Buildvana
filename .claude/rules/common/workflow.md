@@ -367,7 +367,6 @@ Some files are instructions for the sessions, or infrastructure that the reposit
 - On a PR branch, make the change in the working tree and leave it unstaged. Stage every other file by name.
 - List the unstaged files in the handoff, and name them to me when the PR is open.
 - The maintainer puts the changes on `main`, usually right after the PR is open. The changes of the whole work then go together, and the first self-review finds a clean working tree.
-- On `main`, the files that are the same in every repository go in one commit, and the project-specific files in another. A file that has parts of both kinds, such as `CLAUDE.md`, may be in both commits.
 - When the PR cannot pass its checks without such a change, ask me.
 
 ### Instruction files
