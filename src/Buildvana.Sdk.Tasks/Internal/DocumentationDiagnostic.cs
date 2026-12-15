@@ -45,8 +45,8 @@ internal sealed record DocumentationDiagnostic(string Code, string Message)
     public static DocumentationDiagnostic AnchorToRemovedHeading(string path, string anchor)
         => Create("BVSDK1808", Strings.XmlDocumentation.AnchorToRemovedHeadingFmt, path, anchor);
 
-    public static DocumentationDiagnostic NoSiteUrl(string path)
-        => Create("BVSDK1809", Strings.XmlDocumentation.NoSiteUrlFmt, path);
+    public static DocumentationDiagnostic NoSiteUrl()
+        => Create("BVSDK1809", Strings.XmlDocumentation.NoSiteUrlFmt);
 
     public static DocumentationDiagnostic MissingContentRoot(string path)
         => Create("BVSDK1810", Strings.XmlDocumentation.MissingContentRootFmt, path);
