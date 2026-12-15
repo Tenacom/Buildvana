@@ -30,7 +30,7 @@ partial class Strings
         public static readonly CompositeFormat AnchorToNoHeadingFmt = CompositeFormat.Parse("'{0}' has no heading '{1}'.");
 
         public static readonly CompositeFormat AnchorToRemovedHeadingFmt = CompositeFormat.Parse(
-            "'{1}' is the title of '{0}', and has no anchor. Link the page without '#{1}'.");
+            "The anchor '{1}' names the title of '{0}', which has no anchor. Link the page without '#{1}'.");
 
         public static readonly CompositeFormat NoSiteUrlFmt = CompositeFormat.Parse("'site.url' should be an absolute URL.");
 

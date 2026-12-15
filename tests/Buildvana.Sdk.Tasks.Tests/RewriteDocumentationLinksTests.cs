@@ -209,10 +209,14 @@ internal sealed class RewriteDocumentationLinksTests
 
     [Test]
     public Task Execute_WithAnchorToLeadingHeading_ReportsBVSDK1808()
-        => AssertSingleError(
-            "docs/05-bv/02-heading.md#a-heading-title",
+    {
+        const string page = "docs/05-bv/02-heading.md";
+        const string anchor = "a-heading-title";
+        return AssertSingleError(
+            $"{page}#{anchor}",
             "BVSDK1808",
-            "'a-heading-title' is the title of 'docs/05-bv/02-heading.md', and has no anchor. Link the page without '#a-heading-title'.");
+            $"The anchor '{anchor}' names the title of '{page}', which has no anchor. Link the page without '#{anchor}'.");
+    }
 
     [Test]
     public async Task Execute_ReportsEachLinkToNoPage()
