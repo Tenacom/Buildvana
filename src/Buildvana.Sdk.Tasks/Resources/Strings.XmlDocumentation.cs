@@ -10,6 +10,8 @@ partial class Strings
 {
     public static class XmlDocumentation
     {
+        public static readonly CompositeFormat InvalidNameFmt = CompositeFormat.Parse("'{0}' holds an empty name, '.', or '..'.");
+
         public static readonly CompositeFormat MissingEntryFmt = CompositeFormat.Parse("'{0}' does not exist.");
 
         public static readonly CompositeFormat EntryInOtherCaseFmt = CompositeFormat.Parse("'{0}' differs in case from '{1}'.");
