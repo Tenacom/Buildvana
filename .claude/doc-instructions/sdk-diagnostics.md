@@ -11,7 +11,7 @@ The page is a reference. It lists every diagnostic that Buildvana SDK raises, wi
 The source of the page is the code that raises the diagnostics. Three kinds of code raise one, all under `src/`:
 
 - A `.props` or `.targets` file of `Buildvana.Sdk` raises a diagnostic with an `EvaluationError` or `EvaluationWarning` item, or with an `Error` or `Warning` task. The id is the value of `Include` or of `Code`, and the message is the value of `Text`.
-- A task of `Buildvana.Sdk.Tasks` raises a diagnostic with a message of its `Strings` class. The message starts with the id and a colon.
+- A task of `Buildvana.Sdk.Tasks` raises a diagnostic with a message of its `Strings` class. Most messages start with the id and a colon. `RewriteDocumentationLinks` logs the id apart from the message, and `DocumentationDiagnostic` pairs each id with its message.
 - A source generator of `Buildvana.Sdk.SourceGenerators` raises a diagnostic with a `DiagnosticDescriptor`. The id is the first argument of the descriptor, and the message is its message format.
 
 In each of the three, the id opens a quoted string. A search of `src/` for `"BVSDK` therefore finds every place that raises a diagnostic.
@@ -53,6 +53,7 @@ A message may carry a value, such as a file name. These rules say how a cell sho
 - `...` stands for the value. In the code, the value is an MSBuild expression such as `$(Language)`, or a placeholder such as `{0}`.
 - The quotes around a value stay, as in `Certificate file '...' not found.`
 - Where a full stop follows the value in the code, the cell holds `...` alone, with no fourth dot.
+- Where a value is the same in every message of an id, such as the name of a configuration file, the cell holds the value itself.
 
 "Ranges" on the page tells the reader what `...` stands for. Keep that sentence when the section changes.
 

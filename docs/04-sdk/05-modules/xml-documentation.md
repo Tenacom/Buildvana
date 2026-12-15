@@ -57,12 +57,14 @@ They are CS1573, CS1591, and CS1712 of the compiler, and SA0001 and SA1600 to SA
 
 ### Links to pages of the documentation site
 
-An XML comment can link a page of the documentation site of the repository by the path of its Markdown file.
+A repository has a documentation site when its home directory holds `docgen.json`.
+`docgen.json` is the configuration file of [Meziantou.DocumentationGenerator](https://github.com/meziantou/Meziantou.DocumentationGenerator) ("the generator").
+
+When a repository has a documentation site, an XML comment can link a page of the site by the path of its Markdown file.
 Buildvana SDK replaces the path with the URL of the page in the XML documentation file.
 
-For this module, a repository has a documentation site when its home directory holds `docgen.json`.
-`docgen.json` is the configuration file of [Meziantou.DocumentationGenerator](https://github.com/meziantou/Meziantou.DocumentationGenerator), which this page calls the generator.
-Without `docgen.json`, Buildvana SDK replaces nothing.
+The replacement happens at every build, after the compiler writes the XML documentation file.
+Therefore, both the build output and the published output hold the resulting URLs.
 
 Write the path in the `href` attribute of a `<see>` or `<seealso>` element.
 The path is relative to the home directory, with `/` as the separator.
@@ -84,9 +86,6 @@ The XML documentation file of the project then holds the URL of the page:
 <seealso href="https://example.com/Lib/usage/update-policies.html#where-a-policy-comes-from">Where a policy comes from</seealso>
 ```
 
-The copy of the file next to the assembly holds the URL, and so do the package and the publish directory.
-The source file keeps the path, and so does the file in the intermediate output directory.
-
 Buildvana SDK computes the URLs at every build, also when the code did not change.
 A change to a page therefore reaches the XML documentation file at the next build.
 
@@ -99,13 +98,22 @@ A path must name the Markdown file of a page.
 Buildvana SDK compares the names of the folders and of the file with their case, on every platform.
 A path in another case therefore names no page, also on Windows.
 A file matched by `content.exclude` of `docgen.json` is no page of the site.
-When a path names no page, the build fails with BVSDK1800.
+When a path names no page, the build fails with one of the diagnostics BVSDK1800 to BVSDK1804.
+Each of them states one cause, such as a file that does not exist.
 
 An anchor must name a heading of the page.
 The anchor of a heading is its id in the published page.
 The generator computes the id by the rules of GitHub, so "Where a policy comes from" becomes `where-a-policy-comes-from`.
 Buildvana SDK copies the anchor to the URL unchanged.
-When an anchor is empty, or names no heading, the build fails with BVSDK1801.
+When an anchor is empty, the build fails with BVSDK1805.
+When an anchor names no heading, the build fails with BVSDK1806.
+
+An anchor cannot name a level 1 heading at the top of a page.
+The generator shows the title of a page itself, and removes that heading from the published page.
+With such an anchor, the build fails with BVSDK1807.
+
+Each diagnostic from BVSDK1800 to BVSDK1807 points at the `href` in the source file, with its line and its column.
+[XmlDocumentation module (1800-1899)](../04-diagnostics.md#xmldocumentation-module-1800-1899) lists every diagnostic of the module, with its message.
 
 Buildvana SDK leaves every other `href` as it is.
 An `href` that holds a URL is a link already.
@@ -132,14 +140,19 @@ The URL of the page is therefore `https://example.com/Lib/usage/update-policies.
 
 The URL has these parts, in this order:
 
-- `site.url`;
+- the scheme, the host, and the port of `site.url`;
 - `site.basePath`, or `/` when `docgen.json` states none;
 - the path of the preview part, in a prerelease build, as [The preview part of the site](#the-preview-part-of-the-site) says;
 - the segment of each folder between the content root and the page, followed by `/`;
 - the segment of the page, followed by `.html`.
 
 `site.url` must hold an absolute URL, with the scheme `http` or `https`.
-Otherwise, the build fails with BVSDK1802.
+Otherwise, the build fails with BVSDK1808.
+
+Buildvana SDK takes no path from `site.url`.
+With `"url": "https://example.com/Lib"` and no `site.basePath`, the URL of the page is `https://example.com/usage/update-policies.html`.
+State the path of the site in `site.basePath`, as in `"basePath": "/Lib/"`.
+The generator reports a `site.url` that holds a path as error DG1006.
 
 The segment of a folder is the `slug` of its `_folder.yml` file.
 Without a `slug`, the segment comes from the `title` of that file, as `usage` comes from "Usage".
@@ -151,7 +164,7 @@ The title of a page is the first of these that the page has:
 
 - the `title` of its front matter;
 - a level 1 heading at the top of the page;
-- the name of the file, without a number prefix such as `01-`.
+- the name of the file, without a number prefix and without its extension, as `policies` for `01-policies.md`.
 
 `index.md` in the content root is the home page of the site.
 Its URL has no segment of its own, as in `https://example.com/Lib/`.
