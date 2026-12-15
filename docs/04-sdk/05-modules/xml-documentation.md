@@ -97,22 +97,25 @@ When the content root is the home directory itself, every `href` that holds no U
 A path must name the Markdown file of a page.
 Buildvana SDK compares the names of the folders and of the file with their case, on every platform.
 A path in another case therefore names no page, also on Windows.
+A path with `.` or `..` in place of a name names no page either, as in `docs/02-usage/../index.md`.
+Neither does a path with two `/` in a row, as in `docs/02-usage//01-policies.md`.
 A file matched by `content.exclude` of `docgen.json` is no page of the site.
-When a path names no page, the build fails with one of the diagnostics BVSDK1800 to BVSDK1804.
+
+When a path names no page, the build fails with one of the diagnostics BVSDK1800 to BVSDK1805.
 Each of them states one cause, such as a file that does not exist.
 
 An anchor must name a heading of the page.
 The anchor of a heading is its id in the published page.
 The generator computes the id by the rules of GitHub, so "Where a policy comes from" becomes `where-a-policy-comes-from`.
 Buildvana SDK copies the anchor to the URL unchanged.
-When an anchor is empty, the build fails with BVSDK1805.
-When an anchor names no heading, the build fails with BVSDK1806.
+When an anchor is empty, the build fails with BVSDK1806.
+When an anchor names no heading, the build fails with BVSDK1807.
 
 An anchor cannot name a level 1 heading at the top of a page.
 The generator shows the title of a page itself, and removes that heading from the published page.
-With such an anchor, the build fails with BVSDK1807.
+With such an anchor, the build fails with BVSDK1808.
 
-Each diagnostic from BVSDK1800 to BVSDK1807 points at the `href` in the source file, with its line and its column.
+Each diagnostic from BVSDK1800 to BVSDK1808 points at the `href` in the source file, with its line and its column.
 [XmlDocumentation module (1800-1899)](../04-diagnostics.md#xmldocumentation-module-1800-1899) lists every diagnostic of the module, with its message.
 
 Buildvana SDK leaves every other `href` as it is.
@@ -147,7 +150,7 @@ The URL has these parts, in this order:
 - the segment of the page, followed by `.html`.
 
 `site.url` must hold an absolute URL, with the scheme `http` or `https`.
-Otherwise, the build fails with BVSDK1808.
+Otherwise, the build fails with BVSDK1809.
 
 Buildvana SDK takes no path from `site.url`.
 With `"url": "https://example.com/Lib"` and no `site.basePath`, the URL of the page is `https://example.com/usage/update-policies.html`.
