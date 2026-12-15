@@ -21,7 +21,7 @@ internal sealed record DocumentationSiteConfiguration(
     string LinkPrefix,
     IReadOnlyList<DocumentationGlob> Exclude)
 {
-    public const string FileName = "docgen.json";
+    private const string FileName = "docgen.json";
 
     private static readonly JsonDocumentOptions JsonOptions = new() {
         CommentHandling = JsonCommentHandling.Skip,

@@ -156,7 +156,7 @@ internal sealed class RewriteDocumentationLinksTests
     [Arguments("docs/05-bv/.")]
     [Arguments("docs/05-bx//01-pins.md")]
     public Task Execute_WithInvalidName_ReportsBVSDK1800(string href)
-        => AssertSingleError(href, "BVSDK1800", $"'{href}' holds an empty name, '.', or '..'.");
+        => AssertSingleError(href, "BVSDK1800", $"'{href}' contains an empty path segment, '.', or '..'.");
 
     [Test]
     [Arguments("docs/05-bx/01-pins.md", "'docs/05-bx' does not exist.")]
@@ -167,14 +167,17 @@ internal sealed class RewriteDocumentationLinksTests
         => AssertSingleError(href, "BVSDK1801", message);
 
     [Test]
-    [Arguments("docs/05-BV/01-pins.md", "'docs/05-BV' differs in case from 'docs/05-bv'.")]
-    [Arguments("docs/05-bv/01-PINS.md", "'docs/05-bv/01-PINS.md' differs in case from 'docs/05-bv/01-pins.md'.")]
+    [Arguments("docs/05-BV/01-pins.md", "'docs/05-BV' does not exist. Did you mean 'docs/05-bv'?")]
+    [Arguments("docs/05-bv/01-PINS.md", "'docs/05-bv/01-PINS.md' does not exist. Did you mean 'docs/05-bv/01-pins.md'?")]
     public Task Execute_WithPathInOtherCase_ReportsBVSDK1802(string href, string message)
         => AssertSingleError(href, "BVSDK1802", message);
 
     [Test]
     public Task Execute_WithPathThroughHiddenEntry_ReportsBVSDK1803()
-        => AssertSingleError("docs/.hidden/page.md", "BVSDK1803", "The documentation site skips 'docs/.hidden'.");
+        => AssertSingleError(
+            "docs/.hidden/page.md",
+            "BVSDK1803",
+            "'docs/.hidden' is hidden, a system entry, or a link. The documentation site skips such entries.");
 
     [Test]
     [Arguments("docs/05-bv/_folder.yml")]
@@ -186,11 +189,14 @@ internal sealed class RewriteDocumentationLinksTests
 
     [Test]
     public Task Execute_WithPathToExcludedFile_ReportsBVSDK1805()
-        => AssertSingleError("docs/drafts/draft.md", "BVSDK1805", "'content.exclude' excludes 'docs/drafts/draft.md'.");
+        => AssertSingleError(
+            "docs/drafts/draft.md",
+            "BVSDK1805",
+            "'docs/drafts/draft.md' is excluded by 'content.exclude' in 'docgen.json'.");
 
     [Test]
     public Task Execute_WithEmptyAnchor_ReportsBVSDK1806()
-        => AssertSingleError("docs/05-bv/01-pins.md#", "BVSDK1806", "The link 'docs/05-bv/01-pins.md#' has an empty anchor.");
+        => AssertSingleError("docs/05-bv/01-pins.md#", "BVSDK1806", "'docs/05-bv/01-pins.md#' has an empty anchor.");
 
     [Test]
     [Arguments("no-such-heading")]
@@ -206,7 +212,7 @@ internal sealed class RewriteDocumentationLinksTests
         => AssertSingleError(
             "docs/05-bv/02-heading.md#a-heading-title",
             "BVSDK1808",
-            "The documentation site removes the heading 'a-heading-title' from 'docs/05-bv/02-heading.md'.");
+            "'a-heading-title' is the title of 'docs/05-bv/02-heading.md', and has no anchor. Link the page without '#a-heading-title'.");
 
     [Test]
     public async Task Execute_ReportsEachLinkToNoPage()
@@ -259,6 +265,7 @@ internal sealed class RewriteDocumentationLinksTests
         var result = Run(home, ["docs/05-bv/01-pins.md"]);
         var error = result.Errors.Single();
         await Assert.That(error.Code).IsEqualTo("BVSDK1809");
+        await Assert.That(error.Message).IsEqualTo("'site.url' should be an absolute URL.");
         await Assert.That(error.File).IsEqualTo(home.GetFullPath("docgen.json"));
     }
 

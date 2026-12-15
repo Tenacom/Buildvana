@@ -40,7 +40,7 @@ internal sealed class DocumentationLinkRewriter(string homeDirectory, Func<strin
 
         if (configuration.SiteUrl is not { } origin)
         {
-            var diagnostic = DocumentationDiagnostic.NoSiteUrl(DocumentationSiteConfiguration.FileName) with {
+            var diagnostic = DocumentationDiagnostic.NoSiteUrl() with {
                 File = configuration.ConfigurationPath,
             };
             throw new DocumentationDiagnosticException(diagnostic);
