@@ -55,7 +55,7 @@ internal sealed class XmlDocumentationModuleTargetsTests
         var result = Run(home, isPrerelease: false);
         await Assert.That(result.Succeeded).IsFalse();
         var error = result.Errors.Single();
-        await Assert.That((error.Code, error.File, error.LineNumber)).IsEqualTo(("BVSDK1800", home.GetFullPath(SourcePath), 1));
+        await Assert.That((error.Code, error.File, error.LineNumber)).IsEqualTo(("BVSDK1801", home.GetFullPath(SourcePath), 1));
     }
 
     private static TempHome CreateHome(bool withSite)

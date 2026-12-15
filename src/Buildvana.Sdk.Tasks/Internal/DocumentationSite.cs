@@ -66,6 +66,15 @@ internal sealed class DocumentationSite(DocumentationSiteConfiguration configura
     {
         page = null;
         var names = path.Split('/');
+
+        // An empty name is valid at the end alone, after a final '/'. The path then names a folder.
+        var hasInvalidName = names.Any(name => name is "." or "..") || names.AsSpan(..^1).Contains(string.Empty);
+        if (hasInvalidName)
+        {
+            failure = DocumentationDiagnostic.InvalidName(GetLinkPath(names));
+            return false;
+        }
+
         var directories = new List<DirectoryInfo>();
         var directory = new DirectoryInfo(contentDirectory);
         for (var i = 0; i < names.Length - 1; i++)
@@ -84,6 +93,12 @@ internal sealed class DocumentationSite(DocumentationSiteConfiguration configura
 
             directory = subdirectory;
             directories.Add(directory);
+        }
+
+        if (names[^1].Length == 0)
+        {
+            failure = DocumentationDiagnostic.NotMarkdownFile(GetLinkPath(names));
+            return false;
         }
 
         if (!TryFindEntry(directory, names, names.Length - 1, out var lastEntry, out failure))

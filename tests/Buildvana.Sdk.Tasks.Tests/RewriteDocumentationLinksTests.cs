@@ -148,51 +148,64 @@ internal sealed class RewriteDocumentationLinksTests
     }
 
     [Test]
+    [Arguments("docs/05-bv//01-pins.md")]
+    [Arguments("docs//05-bv/01-pins.md")]
+    [Arguments("docs/./index.md")]
+    [Arguments("docs/05-bv/../index.md")]
+    [Arguments("docs/05-bv/..")]
+    [Arguments("docs/05-bv/.")]
+    [Arguments("docs/05-bx//01-pins.md")]
+    public Task Execute_WithInvalidName_ReportsBVSDK1800(string href)
+        => AssertSingleError(href, "BVSDK1800", $"'{href}' holds an empty name, '.', or '..'.");
+
+    [Test]
     [Arguments("docs/05-bx/01-pins.md", "'docs/05-bx' does not exist.")]
+    [Arguments("docs/05-bx/", "'docs/05-bx' does not exist.")]
     [Arguments("docs/05-bv/missing.md", "'docs/05-bv/missing.md' does not exist.")]
-    [Arguments("docs/05-bv/../index.md", "'docs/05-bv/..' does not exist.")]
     [Arguments("docs/05-bv/01-pins.md/page.md", "'docs/05-bv/01-pins.md/page.md' does not exist.")]
-    public Task Execute_WithPathToNoEntry_ReportsBVSDK1800(string href, string message)
-        => AssertSingleError(href, "BVSDK1800", message);
+    public Task Execute_WithPathToNoEntry_ReportsBVSDK1801(string href, string message)
+        => AssertSingleError(href, "BVSDK1801", message);
 
     [Test]
     [Arguments("docs/05-BV/01-pins.md", "'docs/05-BV' differs in case from 'docs/05-bv'.")]
     [Arguments("docs/05-bv/01-PINS.md", "'docs/05-bv/01-PINS.md' differs in case from 'docs/05-bv/01-pins.md'.")]
-    public Task Execute_WithPathInOtherCase_ReportsBVSDK1801(string href, string message)
-        => AssertSingleError(href, "BVSDK1801", message);
+    public Task Execute_WithPathInOtherCase_ReportsBVSDK1802(string href, string message)
+        => AssertSingleError(href, "BVSDK1802", message);
 
     [Test]
-    public Task Execute_WithPathThroughHiddenEntry_ReportsBVSDK1802()
-        => AssertSingleError("docs/.hidden/page.md", "BVSDK1802", "The documentation site skips 'docs/.hidden'.");
+    public Task Execute_WithPathThroughHiddenEntry_ReportsBVSDK1803()
+        => AssertSingleError("docs/.hidden/page.md", "BVSDK1803", "The documentation site skips 'docs/.hidden'.");
 
     [Test]
     [Arguments("docs/05-bv/_folder.yml")]
     [Arguments("docs/05-bv")]
-    public Task Execute_WithPathToNoMarkdownFile_ReportsBVSDK1803(string href)
-        => AssertSingleError(href, "BVSDK1803", $"'{href}' is not a Markdown file.");
+    [Arguments("docs/05-bv/")]
+    [Arguments("docs/")]
+    public Task Execute_WithPathToNoMarkdownFile_ReportsBVSDK1804(string href)
+        => AssertSingleError(href, "BVSDK1804", $"'{href}' is not a Markdown file.");
 
     [Test]
-    public Task Execute_WithPathToExcludedFile_ReportsBVSDK1804()
-        => AssertSingleError("docs/drafts/draft.md", "BVSDK1804", "'content.exclude' excludes 'docs/drafts/draft.md'.");
+    public Task Execute_WithPathToExcludedFile_ReportsBVSDK1805()
+        => AssertSingleError("docs/drafts/draft.md", "BVSDK1805", "'content.exclude' excludes 'docs/drafts/draft.md'.");
 
     [Test]
-    public Task Execute_WithEmptyAnchor_ReportsBVSDK1805()
-        => AssertSingleError("docs/05-bv/01-pins.md#", "BVSDK1805", "The link 'docs/05-bv/01-pins.md#' has an empty anchor.");
+    public Task Execute_WithEmptyAnchor_ReportsBVSDK1806()
+        => AssertSingleError("docs/05-bv/01-pins.md#", "BVSDK1806", "The link 'docs/05-bv/01-pins.md#' has an empty anchor.");
 
     [Test]
     [Arguments("no-such-heading")]
     [Arguments("Update-Policies")]
-    public Task Execute_WithAnchorToNoHeading_ReportsBVSDK1806(string anchor)
+    public Task Execute_WithAnchorToNoHeading_ReportsBVSDK1807(string anchor)
         => AssertSingleError(
             $"docs/05-bv/01-pins.md#{anchor}",
-            "BVSDK1806",
+            "BVSDK1807",
             $"'docs/05-bv/01-pins.md' has no heading '{anchor}'.");
 
     [Test]
-    public Task Execute_WithAnchorToLeadingHeading_ReportsBVSDK1807()
+    public Task Execute_WithAnchorToLeadingHeading_ReportsBVSDK1808()
         => AssertSingleError(
             "docs/05-bv/02-heading.md#a-heading-title",
-            "BVSDK1807",
+            "BVSDK1808",
             "The documentation site removes the heading 'a-heading-title' from 'docs/05-bv/02-heading.md'.");
 
     [Test]
@@ -239,24 +252,24 @@ internal sealed class RewriteDocumentationLinksTests
     }
 
     [Test]
-    public async Task Execute_WithNoSiteUrl_ReportsBVSDK1808()
+    public async Task Execute_WithNoSiteUrl_ReportsBVSDK1809()
     {
         using var home = CreateSite();
         home.WriteFile("docgen.json", """{ "content": { "root": "docs" } }""");
         var result = Run(home, ["docs/05-bv/01-pins.md"]);
         var error = result.Errors.Single();
-        await Assert.That(error.Code).IsEqualTo("BVSDK1808");
+        await Assert.That(error.Code).IsEqualTo("BVSDK1809");
         await Assert.That(error.File).IsEqualTo(home.GetFullPath("docgen.json"));
     }
 
     [Test]
-    public async Task Execute_WithMissingContentRoot_ReportsBVSDK1809Once()
+    public async Task Execute_WithMissingContentRoot_ReportsBVSDK1810Once()
     {
         using var home = CreateSite();
         home.WriteFile("docgen.json", """{ "site": { "url": "https://example.com" }, "content": { "root": "pages" } }""");
         var result = Run(home, ["pages/one.md", "pages/two.md"]);
         var error = result.Errors.Single();
-        await Assert.That(error.Code).IsEqualTo("BVSDK1809");
+        await Assert.That(error.Code).IsEqualTo("BVSDK1810");
         await Assert.That(error.Message).IsEqualTo("The content root 'pages' does not exist.");
     }
 
@@ -264,13 +277,13 @@ internal sealed class RewriteDocumentationLinksTests
     [Arguments("not JSON")]
     [Arguments("""{ "site": "https://example.com" }""")]
     [Arguments("""{ "content": { "root": "docs", "exclude": [ 1 ] } }""")]
-    public async Task Execute_WithUnreadableSiteConfiguration_ReportsBVSDK1810(string text)
+    public async Task Execute_WithUnreadableSiteConfiguration_ReportsBVSDK1811(string text)
     {
         using var home = CreateSite();
         home.WriteFile("docgen.json", text);
         var result = Run(home, ["docs/05-bv/01-pins.md"]);
         var error = result.Errors.Single();
-        await Assert.That(error.Code).IsEqualTo("BVSDK1810");
+        await Assert.That(error.Code).IsEqualTo("BVSDK1811");
         await Assert.That(error.File).IsEqualTo(home.GetFullPath("docgen.json"));
     }
 
@@ -286,26 +299,26 @@ internal sealed class RewriteDocumentationLinksTests
     }
 
     [Test]
-    public async Task Execute_WithUnreadableFrontMatter_ReportsBVSDK1811()
+    public async Task Execute_WithUnreadableFrontMatter_ReportsBVSDK1812()
     {
         using var home = CreateSite();
         home.WriteFile("docs/broken.md", "---\na: 1\nb: c: d\n---\n\nText.\n");
         var result = Run(home, ["docs/broken.md"]);
         var error = result.Errors.Single();
-        await Assert.That(error.Code).IsEqualTo("BVSDK1811");
+        await Assert.That(error.Code).IsEqualTo("BVSDK1812");
         await Assert.That(error.Message).StartsWith("Could not read the front matter of 'docs/broken.md'. Mapping values");
         await Assert.That((error.File, error.LineNumber, error.ColumnNumber)).IsEqualTo((home.GetFullPath("docs/broken.md"), 3, 5));
     }
 
     [Test]
-    public async Task Execute_WithUnreadableFolderMetadata_ReportsBVSDK1812()
+    public async Task Execute_WithUnreadableFolderMetadata_ReportsBVSDK1813()
     {
         using var home = CreateSite();
         home.WriteFile("docs/broken/_folder.yml", "a: 1\nb: c: d\n");
         home.WriteFile("docs/broken/page.md", "# Page\n");
         var result = Run(home, ["docs/broken/page.md"]);
         var error = result.Errors.Single();
-        await Assert.That(error.Code).IsEqualTo("BVSDK1812");
+        await Assert.That(error.Code).IsEqualTo("BVSDK1813");
         await Assert.That(error.Message).StartsWith("Could not read 'docs/broken/_folder.yml'. Mapping values");
         await Assert.That((error.File, error.LineNumber, error.ColumnNumber))
             .IsEqualTo((home.GetFullPath("docs/broken/_folder.yml"), 2, 5));
