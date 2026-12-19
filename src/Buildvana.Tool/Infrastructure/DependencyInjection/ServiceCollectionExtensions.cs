@@ -64,6 +64,7 @@ internal static class ServiceCollectionExtensions
                     sp.GetRequiredService<CommandParameters>().Positionals,
                     sp.GetRequiredService<CommandParameters>().Options))
                 .AddSingleton(static sp => SelfUpdateSettings.Parse(sp.GetRequiredService<CommandParameters>().Options))
+                .AddSingleton(static sp => CleanSettings.Parse(sp.GetRequiredService<CommandParameters>().Positionals))
                 .AddSingleton(static sp => BuildSettings.Parse(sp.GetRequiredService<CommandParameters>().Options))
                 .AddSingleton(static sp => TestSettings.Parse(sp.GetRequiredService<CommandParameters>().Options))
 

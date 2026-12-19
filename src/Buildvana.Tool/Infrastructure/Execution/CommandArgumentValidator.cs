@@ -114,8 +114,8 @@ internal static class CommandArgumentValidator
     // A stray is a token no declared option consumed: either an operand written after an option, or an option
     // the command does not declare. Strays are examined in command-line order, and so is the positional the
     // command walk left, which precedes every stray. A botched command line therefore names its first
-    // offending token, whichever of the two kinds it is: `bv clean junk --bogus` names `junk`, and
-    // `bv clean --bogus junk` names `--bogus`.
+    // offending token, whichever of the two kinds it is: `bv info junk --bogus` names `junk`, and
+    // `bv info --bogus junk` names `--bogus`.
     private static List<string> BindPositionals(
         CommandRegistration command,
         IReadOnlyList<BvArgumentAttribute> arguments,

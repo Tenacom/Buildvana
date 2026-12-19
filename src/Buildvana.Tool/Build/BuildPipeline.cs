@@ -72,6 +72,9 @@ internal sealed class BuildPipeline
     /// <param name="cancellationToken">A token to observe while running the pipeline. When signalled, the
     /// pipeline stops launching further steps and the running <c>dotnet</c> child process is terminated.</param>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
+    /// <remarks>
+    /// <para>The <see cref="BuildStep.Clean"/> step wipes <see cref="CleanAreas.Default"/>.</para>
+    /// </remarks>
     public Task RunThroughAsync(
         BuildStep last,
         string? configuration = null,
@@ -94,6 +97,9 @@ internal sealed class BuildPipeline
     /// <param name="cancellationToken">A token to observe while running the pipeline. When signalled, the
     /// pipeline stops launching further steps and the running <c>dotnet</c> child process is terminated.</param>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
+    /// <remarks>
+    /// <para>The <see cref="BuildStep.Clean"/> step wipes <see cref="CleanAreas.Default"/>.</para>
+    /// </remarks>
     public async Task RunRangeAsync(
         BuildStep first,
         BuildStep last,
@@ -123,6 +129,9 @@ internal sealed class BuildPipeline
     /// <param name="cancellationToken">A token to observe while running the step. When signalled, the
     /// running <c>dotnet</c> child process is terminated.</param>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
+    /// <remarks>
+    /// <para>The <see cref="BuildStep.Clean"/> step wipes <see cref="CleanAreas.Default"/>.</para>
+    /// </remarks>
     public async Task RunAsync(
         BuildStep step,
         string? configuration = null,
@@ -134,38 +143,73 @@ internal sealed class BuildPipeline
         // `bv release` states one explicitly (release.configuration).
         configuration ??= _config.DotNet.Configuration;
         Guard.IsNotNullOrEmpty(configuration);
+        await RunStepAsync(
+            step,
+            () => step switch {
+                BuildStep.Clean => WipeAsync(CleanAreas.Default, cancellationToken),
+                BuildStep.Restore => RestoreAsync(cancellationToken),
+                BuildStep.Build => BuildAsync(configuration, targetFrameworks ?? [], cancellationToken),
+                BuildStep.Test => TestAsync(configuration, targetFrameworks ?? [], cancellationToken),
+                BuildStep.Pack => PackAsync(configuration, cancellationToken),
+                _ => ThrowHelper.ThrowArgumentOutOfRangeException<Task>(nameof(step), step, "Unknown build step."),
+            }).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Asynchronously runs the <see cref="BuildStep.Clean"/> step on the specified areas.
+    /// </summary>
+    /// <param name="areas">The areas to wipe.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="Buildvana.Core.BuildFailedException">
+    /// <para>A directory of an area could not be deleted.</para>
+    /// <para>- or -</para>
+    /// <para><paramref name="areas"/> includes <see cref="CleanAreas.Hooks"/>, and the hooks could not be listed.</para>
+    /// </exception>
+    /// <exception cref="OperationCanceledException">The cancellation token was canceled.</exception>
+    public Task CleanAsync(CleanAreas areas, CancellationToken cancellationToken = default)
+        => RunStepAsync(BuildStep.Clean, () => WipeAsync(areas, cancellationToken));
+
+    private async Task RunStepAsync(BuildStep step, Func<Task> run)
+    {
         using var activity = _reporter.BeginActivity(step.ToString());
-        var task = step switch {
-            BuildStep.Clean => CleanAsync(cancellationToken),
-            BuildStep.Restore => RestoreAsync(cancellationToken),
-            BuildStep.Build => BuildAsync(configuration, targetFrameworks ?? [], cancellationToken),
-            BuildStep.Test => TestAsync(configuration, targetFrameworks ?? [], cancellationToken),
-            BuildStep.Pack => PackAsync(configuration, cancellationToken),
-            _ => ThrowHelper.ThrowArgumentOutOfRangeException<Task>(nameof(step), step, "Unknown build step."),
-        };
-        await task.ConfigureAwait(false);
+        await run().ConfigureAwait(false);
         activity.Complete();
     }
 
-    private Task CleanAsync(CancellationToken cancellationToken)
+    private Task WipeAsync(CleanAreas areas, CancellationToken cancellationToken)
     {
-        UserDirectory.DeleteIfExists(_solution.ResolvePath(".vs"), _reporter);
-        UserDirectory.DeleteIfExists(_solution.ResolvePath("_ReSharper.Caches"), _reporter);
-        UserDirectory.DeleteIfExists(_solution.ResolvePath("temp"), _reporter);
-        UserDirectory.DeleteIfExists(_solution.ResolvePath(CommonPaths.Scratch), _reporter);
-        UserDirectory.DeleteIfExists(_solution.ResolvePath(CommonPaths.AllArtifacts), _reporter);
-        UserDirectory.DeleteIfExists(_solution.ResolvePath(CommonPaths.TestResults), _reporter);
-        foreach (var project in _solution.Model.SolutionProjects)
+        if (areas.HasFlag(CleanAreas.Build))
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var projectDirectory = Path.GetDirectoryName(_solution.ResolveProjectPath(project));
-            Debug.Assert(projectDirectory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
-            UserDirectory.DeleteIfExists(Path.Combine(projectDirectory, "bin"), _reporter);
-            UserDirectory.DeleteIfExists(Path.Combine(projectDirectory, "obj"), _reporter);
+            foreach (var project in _solution.Model.SolutionProjects)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var projectDirectory = Path.GetDirectoryName(_solution.ResolveProjectPath(project));
+                Debug.Assert(projectDirectory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
+                UserDirectory.DeleteIfExists(Path.Combine(projectDirectory, "bin"), _reporter);
+                UserDirectory.DeleteIfExists(Path.Combine(projectDirectory, "obj"), _reporter);
+            }
         }
 
-        _hookRunner.CleanBuildCaches(cancellationToken);
+        WipeHomeSubdirectory(areas, CleanAreas.Artifacts, CommonPaths.AllArtifacts);
+        WipeHomeSubdirectory(areas, CleanAreas.Scratch, CommonPaths.Scratch);
+        WipeHomeSubdirectory(areas, CleanAreas.Test, CommonPaths.TestResults);
+        if (areas.HasFlag(CleanAreas.Hooks))
+        {
+            _hookRunner.CleanBuildCaches(cancellationToken);
+        }
+
+        WipeHomeSubdirectory(areas, CleanAreas.VisualStudio, ".vs");
+        WipeHomeSubdirectory(areas, CleanAreas.ReSharper, "_ReSharper.Caches");
         return Task.CompletedTask;
+    }
+
+    private void WipeHomeSubdirectory(CleanAreas areas, CleanAreas area, string path)
+    {
+        if (areas.HasFlag(area))
+        {
+            UserDirectory.DeleteIfExists(_solution.ResolvePath(path), _reporter);
+        }
     }
 
     private Task RestoreAsync(CancellationToken cancellationToken)

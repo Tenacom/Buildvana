@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In an XML comment, the `href` of `<see>` or `<seealso>` may hold the path of [a page of the documentation site](docs/04-sdk/05-modules/xml-documentation.md#links-to-pages-of-the-documentation-site) of the repository.
 - The setting [`documentation.previewPath`](docs/04-sdk/05-modules/xml-documentation.md#documentationpreviewpath-setting) of `buildvana.jsonc` states the path of the preview part of the documentation site, `preview` by default.
 - The record `Buildvana.Runtime.DocumentationConfig` holds the settings of the `documentation` section of `buildvana.jsonc`.
+- `bv clean` wipes only [the areas](docs/05-bv/05-commands/build-pipeline.md#bv-clean) named on its command line, as in `bv clean artifacts test`.
+  Without a name, `bv clean` wipes the area `default`.
 
 ### Changes to existing features
 
@@ -28,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   To run the tests of a test project without Buildvana SDK, [make Buildvana SDK reach the project](docs/05-bv/05-commands/build-pipeline.md#migration-of-test-projects-without-buildvana-sdk).
 - **BREAKING CHANGE**: `bv release` [stops the release](docs/05-bv/05-commands/release.md#migration-of-release-asset-lists-with-skipped-lines) with exit code 4 when a line of a release asset list is malformed or names a missing file.
   Before, `bv release` reported a warning and published the release without that asset.
+- **BREAKING CHANGE**: The commands of the build pipeline and `bv release` no longer delete the `temp` directory in the home directory.
+- **BREAKING CHANGE**: `bv restore`, `bv build`, `bv test`, `bv pack`, `bv release`, and `bv clean` without an area no longer delete `.vs` and `_ReSharper.Caches` in the home directory.
+  To delete them, run [`bv clean all`](docs/05-bv/05-commands/build-pipeline.md#bv-clean).
 - The header of every [transitive override file](docs/05-bv/05-commands/dependencies.md#transitive-overrides) links the documentation site, and the next apply run of `bv dependencies update` rewrites the files that exist.
 - The heading of the section of each scope in the reports of `bv dependencies` names the scope, as in `=== NuGet packages (scope "packages") ===`.
 - The reports of `bv dependencies` mark the line of each pin that `bv` can move or remove, as `>` marks a pin that changes.

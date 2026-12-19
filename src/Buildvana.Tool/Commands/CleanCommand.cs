@@ -10,13 +10,13 @@ using Buildvana.Tool.Infrastructure.Execution;
 
 namespace Buildvana.Tool.Commands;
 
-[ImplementsCommand("clean")]
-[Description("Remove all build artifacts, intermediate output, and temporary files. Like 'dotnet clean', but more aggressive.")]
-internal sealed class CleanCommand(BuildPipeline pipeline) : IBvCommand
+[ImplementsCommand("clean", settingsType: typeof(CleanSettings))]
+[Description("Wipe the named areas: build output, artifacts, test results, scratch files, and caches.")]
+internal sealed class CleanCommand(CleanSettings settings, BuildPipeline pipeline) : IBvCommand
 {
     public async Task<int> ExecuteAsync(CancellationToken cancellationToken)
     {
-        await pipeline.RunThroughAsync(BuildStep.Clean, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await pipeline.CleanAsync(settings.Areas, cancellationToken).ConfigureAwait(false);
         return ExitCodes.Success;
     }
 }
