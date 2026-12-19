@@ -62,6 +62,10 @@ internal sealed class UsageExitCodeTests
         => AssertUsageExitCode(() => SelfUpdateSettings.Parse(["--preview", "--repair"]));
 
     [Test]
+    public Task UnknownCleanArea_ExitsWithUsageCode()
+        => AssertUsageExitCode(() => CleanSettings.Parse(["bogus"]));
+
+    [Test]
     public Task InvalidChangeArgument_ExitsWithUsageCode()
         => AssertUsageExitCode(() => VersionAdvanceSettings.Parse(["bogus"], []).ResolveChange());
 

@@ -114,11 +114,11 @@ internal sealed class CommandArgumentValidatorTests
     [Test]
     public async Task SettingsLessCommand_RejectsUnknownOption()
     {
-        var command = await Assert.That(CommandRegistry.Find("clean")).IsNotNull();
-        var parsed = CliArgSplitter.Split(["clean", "--bogus"]);
+        var command = await Assert.That(CommandRegistry.Find("info")).IsNotNull();
+        var parsed = CliArgSplitter.Split(["info", "--bogus"]);
         await Assert.That(() => CommandArgumentValidator.Validate(command, parsed, parsed.Positionals))
             .Throws<BuildFailedException>()
-            .WithMessage("Unknown option '--bogus' for command 'clean'.", StringComparison.Ordinal);
+            .WithMessage("Unknown option '--bogus' for command 'info'.", StringComparison.Ordinal);
     }
 
     [Test]
@@ -134,11 +134,11 @@ internal sealed class CommandArgumentValidatorTests
     [Test]
     public async Task SettingsLessCommand_ReportsOffendingTokensInCommandLineOrder()
     {
-        var command = await Assert.That(CommandRegistry.Find("clean")).IsNotNull();
-        var parsed = CliArgSplitter.Split(["clean", "junk", "--bogus"]);
+        var command = await Assert.That(CommandRegistry.Find("info")).IsNotNull();
+        var parsed = CliArgSplitter.Split(["info", "junk", "--bogus"]);
         await Assert.That(() => CommandArgumentValidator.Validate(command, parsed, parsed.Positionals))
             .Throws<BuildFailedException>()
-            .WithMessage("Unexpected argument 'junk' for command 'clean'.", StringComparison.Ordinal);
+            .WithMessage("Unexpected argument 'junk' for command 'info'.", StringComparison.Ordinal);
     }
 
     [Test]
