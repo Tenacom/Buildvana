@@ -317,7 +317,8 @@ internal sealed class RewriteDocumentationLinksTests
         var result = Run(home, ["docs/broken.md"]);
         var error = result.Errors.Single();
         await Assert.That(error.Code).IsEqualTo("BVSDK1812");
-        await Assert.That(error.Message).StartsWith("Could not read the front matter of 'docs/broken.md'. Mapping values");
+        await Assert.That(error.Message).StartsWith("Could not read the front matter of 'docs/broken.md'. ");
+        await Assert.That(error.Message).DoesNotContain("(Lin: ");
         await Assert.That((error.File, error.LineNumber, error.ColumnNumber)).IsEqualTo((home.GetFullPath("docs/broken.md"), 3, 5));
     }
 
@@ -330,7 +331,8 @@ internal sealed class RewriteDocumentationLinksTests
         var result = Run(home, ["docs/broken/page.md"]);
         var error = result.Errors.Single();
         await Assert.That(error.Code).IsEqualTo("BVSDK1813");
-        await Assert.That(error.Message).StartsWith("Could not read 'docs/broken/_folder.yml'. Mapping values");
+        await Assert.That(error.Message).StartsWith("Could not read 'docs/broken/_folder.yml'. ");
+        await Assert.That(error.Message).DoesNotContain("(Lin: ");
         await Assert.That((error.File, error.LineNumber, error.ColumnNumber))
             .IsEqualTo((home.GetFullPath("docs/broken/_folder.yml"), 2, 5));
     }

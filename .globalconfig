@@ -238,7 +238,7 @@ dotnet_naming_style.begins_with_i.capitalization = pascal_case
 # Ordering and grouping follows the categories listed in the official documentation.
 # See https://github.com/DotNetAnalyzers/StyleCopAnalyzers/tree/master/documentation
 # ----------------------------------------------------------------------------------------------
-# Last update: 2026-10-20 (StyleCop.Analyzers v1.3.133-beta)
+# Last update: 2026-12-19 (StyleCop.Analyzers v1.4.47-beta)
 # ==============================================================================================
 
 # StyleCop Analyzers - Settings
@@ -254,8 +254,13 @@ dotnet_naming_style.begins_with_i.capitalization = pascal_case
 # Readability
 stylecop.readability.allowBuiltInTypeAliases = true
 
+# Compatibility
+stylecop.compatibility.multiTargetsLegacyFrameworks = false
+
 # Ordering
+# Trait name omitted from elementOrder: members follow the call graph, not their names.
 stylecop.ordering.elementOrder = kind, accessibility, constant, static, readonly
+stylecop.ordering.accessibilityOrder = public, internal, protectedInternal, protected, privateProtected, private
 # Setting memberKindOrder omitted: no value states its default, the predefined SA1201 order.
 # The standard key dotnet_separate_import_directive_groups = false would read as "allow", not "omit".
 stylecop.ordering.blankLinesBetweenUsingGroups = omit
@@ -370,6 +375,8 @@ dotnet_diagnostic.SA1139.severity = warning # Use literal suffix notation instea
 dotnet_diagnostic.SA1141.severity = warning # Use tuple syntax
 dotnet_diagnostic.SA1142.severity = warning # Refer to tuple elements by name
 dotnet_diagnostic.SA1143.severity = none # Conditional expressions should be formatted consistently # Its chain layout puts operators at line ends, against our concatenated ternaries layout
+dotnet_diagnostic.SA1144.severity = warning # Zero-width characters in literals must be escaped
+dotnet_diagnostic.SA1145.severity = warning # Do not use assignment as condition
 
 # StyleCop Analyzers - Ordering rules
 dotnet_diagnostic.SA1200.severity = warning # Using directives should be placed correctly
@@ -431,6 +438,11 @@ dotnet_diagnostic.SA1412.severity = none # Store files as UTF-8 with byte order 
 dotnet_diagnostic.SX1412.severity = warning # Store files as UTF-8 without byte order mark
 dotnet_diagnostic.SA1413.severity = warning # Use trailing comma in multi-line initializers
 dotnet_diagnostic.SA1414.severity = warning # Tuple types in signatures should have element names
+# We understand the accessibility of members as their _intended_ accessibility,
+# as if consumers were always in separate assemblies.
+# Such information is part of a type's design with regard to encapsulation.
+# Complying with SA1415 would remove that information.
+dotnet_diagnostic.SA1415.severity = none # Do not use public on members of internal types
 
 # StyleCop Analyzers - Layout rules
 dotnet_diagnostic.SA1500.severity = none # Braces for multi-line statements should not share line # Replaced by ReSharper's brace line break inspections, which put expression braces at end of line
@@ -513,6 +525,7 @@ dotnet_diagnostic.SA1651.severity = warning # Do not use placeholder elements
 # Rule SA1652 superseded by SA0001
 dotnet_diagnostic.SA1653.severity = warning # Only one partial declaration should contain summary documentation
 dotnet_diagnostic.SA1654.severity = warning # Properly encode generic brackets
+dotnet_diagnostic.SA1655.severity = warning # Documentation element tags must be consistently placed
 
 # ==============================================================================================
 #                                    PUBLIC API ANALYZERS

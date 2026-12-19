@@ -4,7 +4,7 @@
 using System;
 using System.IO;
 using Meziantou.Framework.Yaml;
-using Meziantou.Framework.Yaml.Model;
+using Meziantou.Framework.Yaml.Nodes;
 
 namespace Buildvana.Sdk.Internal;
 
