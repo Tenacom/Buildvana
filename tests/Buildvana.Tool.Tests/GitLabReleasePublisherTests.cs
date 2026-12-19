@@ -247,7 +247,7 @@ internal sealed class GitLabReleasePublisherTests
     }
 
     [Test]
-    public async Task CheckAssets_ReportsEveryAssetGitLabRefuses()
+    public async Task EnsureAssetsAccepted_ReportsEveryAssetGitLabRefuses()
     {
         ReleaseAsset[] assets = [
             new("out/Foo 1.zip", "Foo", "application/zip"),
@@ -259,7 +259,7 @@ internal sealed class GitLabReleasePublisherTests
         using var api = Answering();
 
         // ReSharper disable once AccessToDisposedClosure // False positive: the assertion invokes the lambda before api is disposed
-        var exception = await Assert.That(() => RunAsync(api, (publisher, _) => CheckAssetsAsync(publisher, assets)))
+        var exception = await Assert.That(() => RunAsync(api, (publisher, _) => EnsureAssetsAcceptedAsync(publisher, assets)))
             .Throws<BuildFailedException>();
         Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
 
@@ -273,7 +273,7 @@ internal sealed class GitLabReleasePublisherTests
     }
 
     [Test]
-    public async Task CheckAssets_AcceptsAssetsGitLabAccepts()
+    public async Task EnsureAssetsAccepted_AcceptsAssetsGitLabAccepts()
     {
         ReleaseAsset[] assets = [
             new("out/Foo.1.0.0.nupkg", "Foo.1.0.0.nupkg", "application/octet-stream"),
@@ -283,12 +283,12 @@ internal sealed class GitLabReleasePublisherTests
         using var api = Answering();
 
         // ReSharper disable once AccessToDisposedClosure // False positive: the assertion invokes the lambda before api is disposed
-        await Assert.That(() => RunAsync(api, (publisher, _) => CheckAssetsAsync(publisher, assets))).ThrowsNothing();
+        await Assert.That(() => RunAsync(api, (publisher, _) => EnsureAssetsAcceptedAsync(publisher, assets))).ThrowsNothing();
     }
 
-    private static Task CheckAssetsAsync(ReleasePublisher publisher, IReadOnlyList<ReleaseAsset> assets)
+    private static Task EnsureAssetsAcceptedAsync(ReleasePublisher publisher, IReadOnlyList<ReleaseAsset> assets)
     {
-        publisher.CheckAssets(assets);
+        publisher.EnsureAssetsAccepted(assets);
         return Task.CompletedTask;
     }
 

@@ -74,7 +74,7 @@ internal sealed class RecordingReleasePublisher : ReleasePublisher
     }
 
     /// <inheritdoc/>
-    public override void CheckAssets(IReadOnlyList<ReleaseAsset> assets) => CheckedAssets = [.. assets];
+    public override void EnsureAssetsAccepted(IReadOnlyList<ReleaseAsset> assets) => CheckedAssets = [.. assets];
 
     /// <inheritdoc/>
     public override Task StageAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)

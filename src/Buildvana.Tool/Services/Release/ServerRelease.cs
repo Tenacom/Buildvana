@@ -281,7 +281,7 @@ internal sealed class ServerRelease : IAsyncDisposable
             ThrowHelper.ThrowInvalidOperationException("Internal error: updates have already been pushed.");
         }
 
-        _publisher.CheckAssets(_assets);
+        _publisher.EnsureAssetsAccepted(_assets);
         var tag = _version.CurrentStr;
         _git.CreateTag(tag, ReleaseCommitSha);
         OnRollback(() => {

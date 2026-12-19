@@ -61,7 +61,7 @@ internal sealed class GitLabReleasePublisher : ReleasePublisher
     /// <para>A release link takes its name from the description of the asset, and GitLab refuses two links of a
     /// release with the same name or the same direct asset path.</para>
     /// </remarks>
-    public override void CheckAssets(IReadOnlyList<ReleaseAsset> assets)
+    public override void EnsureAssetsAccepted(IReadOnlyList<ReleaseAsset> assets)
     {
         Guard.IsNotNull(assets);
         var problems = new List<string>();

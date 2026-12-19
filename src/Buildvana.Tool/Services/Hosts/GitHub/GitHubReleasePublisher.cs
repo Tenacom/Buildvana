@@ -53,7 +53,7 @@ internal sealed class GitHubReleasePublisher : ReleasePublisher
     /// <remarks>
     /// <para>GitHub names an asset after its file, and refuses two assets of a release with the same name.</para>
     /// </remarks>
-    public override void CheckAssets(IReadOnlyList<ReleaseAsset> assets)
+    public override void EnsureAssetsAccepted(IReadOnlyList<ReleaseAsset> assets)
     {
         Guard.IsNotNull(assets);
         var problems = Duplicates(assets.Select(static x => Path.GetFileName(x.Path)))
