@@ -189,7 +189,7 @@ internal sealed class ServerReleaseTests
     }
 
     [Test]
-    public async Task PublishAsync_BeforePushingUpdates_Throws()
+    public async Task StageAsync_BeforePushingUpdates_Throws()
     {
         using var harness = new ReleaseHarness();
         var release = await StartReleaseAsync(harness).ConfigureAwait(false);
@@ -197,18 +197,18 @@ internal sealed class ServerReleaseTests
         {
             release.EnsureReleaseCommit();
 
-            Task Act() => release.PublishAsync();
+            Task Act() => release.StageAsync();
 
             await Assert.That(Act)
                 .Throws<InvalidOperationException>()
                 .WithMessageContaining("before pushing updates", StringComparison.Ordinal);
             var publisher = await Assert.That(harness.Publisher).IsNotNull();
-            await Assert.That(publisher.IsPublished).IsFalse();
+            await Assert.That(publisher.IsStaged).IsFalse();
         }
     }
 
     [Test]
-    public async Task PublishAsync_PublishesOnTheTag_AtTheReleaseCommit()
+    public async Task StageAsync_Twice_Throws()
     {
         using var harness = new ReleaseHarness();
         var release = await StartReleaseAsync(harness).ConfigureAwait(false);
@@ -216,12 +216,72 @@ internal sealed class ServerReleaseTests
         {
             release.EnsureReleaseCommit();
             release.PushUpdates();
+            await release.StageAsync().ConfigureAwait(false);
+
+            Task Act() => release.StageAsync();
+
+            await Assert.That(Act)
+                .Throws<InvalidOperationException>()
+                .WithMessageContaining("already been staged", StringComparison.Ordinal);
+        }
+    }
+
+    [Test]
+    public async Task StageAsync_StagesOnTheTag_AtTheReleaseCommit()
+    {
+        using var harness = new ReleaseHarness();
+        var release = await StartReleaseAsync(harness).ConfigureAwait(false);
+        await using (release.ConfigureAwait(false))
+        {
+            release.EnsureReleaseCommit();
+            release.AddAsset("artifacts/setup.exe", "Setup program", "application/vnd.microsoft.portable-executable");
+            release.PushUpdates();
+            await release.StageAsync().ConfigureAwait(false);
+
+            ReleaseAsset[] expected = [new("artifacts/setup.exe", "Setup program", "application/vnd.microsoft.portable-executable")];
+            var publisher = await Assert.That(harness.Publisher).IsNotNull();
+            await Assert.That(publisher.StagedTag).IsEqualTo(harness.ComputeVersion());
+            await Assert.That(publisher.StagedSha).IsEqualTo(release.ReleaseCommitSha);
+            await Assert.That(publisher.StagedAssets).IsEquivalentTo(expected);
+            await Assert.That(publisher.IsPublished).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task PublishAsync_BeforeStaging_Throws()
+    {
+        using var harness = new ReleaseHarness();
+        var release = await StartReleaseAsync(harness).ConfigureAwait(false);
+        await using (release.ConfigureAwait(false))
+        {
+            release.EnsureReleaseCommit();
+            release.PushUpdates();
+
+            Task Act() => release.PublishAsync();
+
+            await Assert.That(Act)
+                .Throws<InvalidOperationException>()
+                .WithMessageContaining("before staging it", StringComparison.Ordinal);
+            var publisher = await Assert.That(harness.Publisher).IsNotNull();
+            await Assert.That(publisher.IsPublished).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task PublishAsync_PublishesTheStagedRelease()
+    {
+        using var harness = new ReleaseHarness();
+        var release = await StartReleaseAsync(harness).ConfigureAwait(false);
+        await using (release.ConfigureAwait(false))
+        {
+            release.EnsureReleaseCommit();
+            release.PushUpdates();
+            await release.StageAsync().ConfigureAwait(false);
             await release.PublishAsync().ConfigureAwait(false);
 
             var publisher = await Assert.That(harness.Publisher).IsNotNull();
-            await Assert.That(publisher.IsBegun).IsTrue();
-            await Assert.That(publisher.PublishedTag).IsEqualTo(harness.ComputeVersion());
-            await Assert.That(publisher.PublishedSha).IsEqualTo(release.ReleaseCommitSha);
+            await Assert.That(publisher.IsAccessEnsured).IsTrue();
+            await Assert.That(publisher.IsPublished).IsTrue();
         }
 
         // A published release is final: disposing it undoes nothing.
@@ -246,6 +306,7 @@ internal sealed class ServerReleaseTests
             }
 
             release.PushUpdates();
+            await release.StageAsync().ConfigureAwait(false);
             await release.PublishAsync().ConfigureAwait(false);
         }
 
@@ -253,6 +314,24 @@ internal sealed class ServerReleaseTests
     }
 
     // The tag goes before the commits it names, locally and on the remote, and the host-side release goes last.
+    // A staged release is not published, so disposing it undoes the publisher with the rest.
+    [Test]
+    public async Task DisposeAsync_AfterStaging_UndoesThePublisher()
+    {
+        using var harness = new ReleaseHarness();
+        var release = await StartReleaseAsync(harness).ConfigureAwait(false);
+        await using (release.ConfigureAwait(false))
+        {
+            release.EnsureReleaseCommit();
+            release.PushUpdates();
+            await release.StageAsync().ConfigureAwait(false);
+        }
+
+        var publisher = await Assert.That(harness.Publisher).IsNotNull();
+        await Assert.That(publisher.IsUndone).IsTrue();
+        await Assert.That(harness.Repo.TagNames.Count).IsEqualTo(0);
+    }
+
     [Test]
     public async Task DisposeAsync_AfterPushingUpdates_DeletesTheTag_AndUndoesThePublisher()
     {

@@ -17,15 +17,12 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Hosts.Gitea;
 
 /// <summary>
-/// The release publisher of a <see cref="GiteaHost"/>: a draft release on the pushed tag, its attachments, then
-/// the publication of the draft.
+/// Publishes a release on a <see cref="GiteaHost"/>. This class cannot be inherited.
 /// </summary>
 /// <remarks>
-/// <para>Nothing exists on the host before <see cref="PublishAsync"/>. When Gitea processes the push of a tag, it
-/// publishes a draft on the same tag name, so a draft created before the push would be published without its
-/// attachments.</para>
-/// <para>Gitea processes a tag push asynchronously, so a slow queue can still publish the draft before the
-/// attachments are uploaded. The release ends complete either way.</para>
+/// <para>When Gitea processes the push of a tag, it publishes the draft release with the same tag name.</para>
+/// <para>Gitea processes a push asynchronously. A draft created after the push of the release tag can therefore
+/// still become public.</para>
 /// </remarks>
 internal sealed class GiteaReleasePublisher : ReleasePublisher
 {
@@ -34,6 +31,7 @@ internal sealed class GiteaReleasePublisher : ReleasePublisher
     private readonly VersionService _version;
     private readonly IGitService _git;
 
+    private (string Tag, string Sha, ReleaseAsset[] Assets)? _stage;
     private (long Id, string Tag)? _release;
     private bool _published;
 
@@ -75,13 +73,18 @@ internal sealed class GiteaReleasePublisher : ReleasePublisher
     }
 
     /// <inheritdoc/>
+    /// <exception cref="BuildFailedException">
+    /// <para>The token cannot reach the repository.</para>
+    /// <para>- or -</para>
+    /// <para>The releases of the repository are disabled.</para>
+    /// <para>- or -</para>
+    /// <para>The token cannot push to the repository.</para>
+    /// </exception>
     /// <remarks>
-    /// <para>This method creates nothing. It reads the repository, which fails for a token that cannot reach it,
-    /// and refuses a repository whose releases are disabled, or that the token cannot push to.</para>
-    /// <para>Gitea does not state whether the token can write releases. A token without that access fails the
-    /// release when <see cref="PublishAsync"/> creates the draft, and the rollback then deletes the tag.</para>
+    /// <para>Gitea does not state whether the token can write releases. A token without that access passes the
+    /// check, and fails <see cref="PublishAsync"/>.</para>
     /// </remarks>
-    public override async Task BeginAsync()
+    public override async Task EnsureAccessAsync()
     {
         var repositoryPath = $"{_host.Owner}/{_host.Repository}";
         _reporter.Info($"Checking access to {repositoryPath}...");
@@ -95,11 +98,30 @@ internal sealed class GiteaReleasePublisher : ReleasePublisher
     }
 
     /// <inheritdoc/>
-    public override async Task PublishAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)
+    /// <remarks>
+    /// <para>The method creates nothing on the host, because Gitea could publish a draft before
+    /// <see cref="PublishAsync"/>. A token or an asset that Gitea refuses therefore fails <see cref="PublishAsync"/>.</para>
+    /// </remarks>
+    public override Task StageAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)
     {
         Guard.IsNotNullOrEmpty(tag);
         Guard.IsNotNullOrEmpty(sha);
         Guard.IsNotNull(assets);
+        _stage = (tag, sha, [.. assets]);
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// <para>The method creates a draft release on the release tag, uploads the assets to it, and publishes it.</para>
+    /// <para>Gitea can publish the draft before the method uploads every asset. The release is complete when the
+    /// method returns.</para>
+    /// </remarks>
+    public override async Task PublishAsync()
+    {
+        var (tag, sha, assets) = _stage ?? ThrowHelper.ThrowInvalidOperationException<(string, string, ReleaseAsset[])>(
+            "Internal error: cannot publish a release before staging it.");
+
         _reporter.Info($"Creating a draft release on tag {tag}...");
         var newRelease = new GiteaNewRelease {
             TagName = tag,
@@ -111,7 +133,7 @@ internal sealed class GiteaReleasePublisher : ReleasePublisher
 
         var release = await _host.Client.CreateReleaseAsync(_host.Owner, _host.Repository, newRelease).ConfigureAwait(false);
         _release = (release.Id, tag);
-        var assetCount = assets.Count;
+        var assetCount = assets.Length;
         if (assetCount == 0)
         {
             _reporter.Info("Asset upload skipped: no release assets defined.");

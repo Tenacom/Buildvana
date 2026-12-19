@@ -22,14 +22,18 @@ internal abstract class ReleasePublisher
     }
 
     /// <summary>
-    /// Asynchronously prepares the release on the host, before any commit of the release exists.
+    /// Asynchronously checks that the token of the host can publish a release on the host.
     /// </summary>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
+    /// <exception cref="Buildvana.Core.BuildFailedException">
+    /// <para>The token cannot reach the repository.</para>
+    /// <para>- or -</para>
+    /// <para>The token lacks a permission that a release needs.</para>
+    /// </exception>
     /// <remarks>
-    /// <para>A host that can create something provisional creates it here, so that a token without the needed
-    /// permissions fails the release while there is nothing to roll back.</para>
+    /// <para>The method creates nothing on the host. A failure therefore leaves nothing to remove.</para>
     /// </remarks>
-    public abstract Task BeginAsync();
+    public abstract Task EnsureAccessAsync();
 
     /// <summary>
     /// Checks that the host accepts a list of release assets, and fails the build when it does not.
@@ -44,18 +48,41 @@ internal abstract class ReleasePublisher
     }
 
     /// <summary>
-    /// Asynchronously publishes the release on a tag that already exists on the host.
+    /// Asynchronously creates on the host the parts of the release that precede its publication.
     /// </summary>
-    /// <param name="tag">The name of the release tag.</param>
-    /// <param name="sha">The SHA of the commit the tag points to.</param>
+    /// <param name="tag">The name of the release tag, which must already exist on the host.</param>
+    /// <param name="sha">The SHA of the release commit.</param>
     /// <param name="assets">The files to attach to the release.</param>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
-    public abstract Task PublishAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets);
+    /// <exception cref="Buildvana.Core.BuildFailedException">The host refuses a part of the release.</exception>
+    /// <remarks>
+    /// <para>The release stays unpublished until <see cref="PublishAsync"/> publishes it.</para>
+    /// <para>The method may fail after it has created a part of the release. Call <see cref="UndoAsync"/> to
+    /// remove that part.</para>
+    /// </remarks>
+    public abstract Task StageAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets);
 
     /// <summary>
-    /// Asynchronously removes from the host what <see cref="BeginAsync"/> and <see cref="PublishAsync"/> created.
+    /// Asynchronously publishes the release that <see cref="StageAsync"/> staged.
     /// </summary>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
+    /// <exception cref="InvalidOperationException"><see cref="StageAsync"/> has not completed.</exception>
+    /// <exception cref="Buildvana.Core.BuildFailedException">The host refuses the release.</exception>
+    /// <remarks>
+    /// <para>The method may fail after it has created a part of the release. Call <see cref="UndoAsync"/> to
+    /// remove that part.</para>
+    /// </remarks>
+    public abstract Task PublishAsync();
+
+    /// <summary>
+    /// Asynchronously removes from the host what <see cref="StageAsync"/> and <see cref="PublishAsync"/> created.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
+    /// <exception cref="Buildvana.Core.BuildFailedException">The host refuses to remove a part of the release.</exception>
+    /// <remarks>
+    /// <para>When the host holds no part of the release, the method does nothing. A call before
+    /// <see cref="StageAsync"/> is therefore safe.</para>
+    /// </remarks>
     public abstract Task UndoAsync();
 
     /// <summary>

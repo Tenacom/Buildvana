@@ -42,6 +42,11 @@ internal sealed class RecordingHost : GitHost
     public string? PushUser { get; init; } = "x-access-token";
 
     /// <summary>
+    /// Gets the callback the created publisher stages with (<see cref="RecordingReleasePublisher.OnStaging"/>).
+    /// </summary>
+    public Action? OnStaging { get; init; }
+
+    /// <summary>
     /// Gets the callback the created publisher publishes with (<see cref="RecordingReleasePublisher.OnPublishing"/>).
     /// </summary>
     public Action? OnPublishing { get; init; }
@@ -78,7 +83,7 @@ internal sealed class RecordingHost : GitHost
     /// <inheritdoc/>
     public override ReleasePublisher CreateReleasePublisher()
     {
-        Publisher = new RecordingReleasePublisher { OnPublishing = OnPublishing };
+        Publisher = new RecordingReleasePublisher { OnStaging = OnStaging, OnPublishing = OnPublishing };
         return Publisher;
     }
 

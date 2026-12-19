@@ -29,11 +29,11 @@ internal sealed class GitLabReleasePublisherTests
     private const string MemberUrl = ApiProjectUrl + "/members/all/42";
 
     [Test]
-    public async Task BeginAsync_WithAnAccessToken_ReadsTheReleases_ThenTheRoleOfTheUser()
+    public async Task EnsureAccessAsync_WithAnAccessToken_ReadsTheReleases_ThenTheRoleOfTheUser()
     {
         var api = Answering(Member(40));
 
-        await RunAsync(api, static (publisher, _) => publisher.BeginAsync()).ConfigureAwait(false);
+        await RunAsync(api, static (publisher, _) => publisher.EnsureAccessAsync()).ConfigureAwait(false);
 
         string[] expected = [ReleasesUrl + "?per_page=1", ApiUrl + "/user", MemberUrl];
         await Assert.That(api.Requests.Select(static x => x.Url)).IsEquivalentTo(expected, CollectionOrdering.Matching);
@@ -41,24 +41,24 @@ internal sealed class GitLabReleasePublisherTests
     }
 
     [Test]
-    public async Task BeginAsync_BelowTheMaintainerRole_Throws()
+    public async Task EnsureAccessAsync_BelowTheMaintainerRole_Throws()
     {
         using var api = Answering(Member(30));
 
         // ReSharper disable once AccessToDisposedClosure // False positive: the assertion invokes the lambda before api is disposed
-        await Assert.That(() => RunAsync(api, static (publisher, _) => publisher.BeginAsync()))
+        await Assert.That(() => RunAsync(api, static (publisher, _) => publisher.EnsureAccessAsync()))
             .Throws<BuildFailedException>()
             .WithMessageContaining("access level 30 on tenacom/buildvana, below the Maintainer role", StringComparison.Ordinal);
     }
 
     // An instance administrator, or an organization owner, has no membership and can still delete a package.
     [Test]
-    public async Task BeginAsync_WhenTheUserIsNotAMember_Proceeds()
+    public async Task EnsureAccessAsync_WhenTheUserIsNotAMember_Proceeds()
     {
         var api = Answering();
         var reporter = new CaptureReporter();
 
-        await RunAsync(api, static (publisher, _) => publisher.BeginAsync(), reporter).ConfigureAwait(false);
+        await RunAsync(api, static (publisher, _) => publisher.EnsureAccessAsync(), reporter).ConfigureAwait(false);
 
         await Assert.That(api.Requests[^1].Url).IsEqualTo(MemberUrl);
         await Assert.That(reporter.Messages.Select(static x => x.Message))
@@ -66,11 +66,11 @@ internal sealed class GitLabReleasePublisherTests
     }
 
     [Test]
-    public async Task BeginAsync_WithAJobToken_ReadsTheReleasesAlone()
+    public async Task EnsureAccessAsync_WithAJobToken_ReadsTheReleasesAlone()
     {
         var api = Answering();
 
-        await RunAsync(api, static (publisher, _) => publisher.BeginAsync(), tokenEnv: GitLabHost.JobTokenVariable)
+        await RunAsync(api, static (publisher, _) => publisher.EnsureAccessAsync(), tokenEnv: GitLabHost.JobTokenVariable)
             .ConfigureAwait(false);
 
         await Assert.That(api.Requests).Count().IsEqualTo(1);
@@ -79,32 +79,56 @@ internal sealed class GitLabReleasePublisherTests
     }
 
     [Test]
-    public async Task BeginAsync_WhenTheReleasesCannotBeRead_Throws_AndReadsNothingElse()
+    public async Task EnsureAccessAsync_WhenTheReleasesCannotBeRead_Throws_AndReadsNothingElse()
     {
         using var api = new StubHttpMessageHandler(new Dictionary<(HttpMethod Method, string Url), StubHttpAnswer> {
             [(HttpMethod.Get, ReleasesUrl + "?per_page=1")] = new(HttpStatusCode.Forbidden, """{"message":"403 Forbidden"}"""),
         });
 
         // ReSharper disable once AccessToDisposedClosure // False positive: the assertion invokes the lambda before api is disposed
-        await Assert.That(() => RunAsync(api, static (publisher, _) => publisher.BeginAsync()))
+        await Assert.That(() => RunAsync(api, static (publisher, _) => publisher.EnsureAccessAsync()))
             .Throws<BuildFailedException>()
             .WithMessageContaining("403 Forbidden", StringComparison.Ordinal);
         await Assert.That(api.Requests).Count().IsEqualTo(1);
     }
 
     [Test]
-    public async Task PublishAsync_UploadsEachAsset_ThenCreatesAReleaseThatLinksThem()
+    public async Task StageAsync_UploadsEachAsset_AndCreatesNoRelease()
     {
         var api = Answering();
 
-        await RunAsync(api, static (publisher, assets) => publisher.PublishAsync(Tag, "abc123", assets)).ConfigureAwait(false);
+        await RunAsync(api, static (publisher, assets) => publisher.StageAsync(Tag, "abc123", assets)).ConfigureAwait(false);
 
         var requests = api.Requests;
-        await Assert.That(requests).Count().IsEqualTo(3);
+        await Assert.That(requests).Count().IsEqualTo(2);
         await Assert.That(requests[0].Method).IsEqualTo(HttpMethod.Put);
         await Assert.That(requests[0].Url).IsEqualTo(PackageUrl + "/Foo.1.0.0.nupkg?select=package_file");
         await Assert.That(requests[0].Body).IsEqualTo("fake package");
+        await Assert.That(requests[1].Method).IsEqualTo(HttpMethod.Put);
         await Assert.That(requests[1].Url).IsEqualTo(PackageUrl + "/setup.exe?select=package_file");
+    }
+
+    [Test]
+    public async Task PublishAsync_BeforeStageAsync_Throws()
+    {
+        using var api = Answering();
+
+        // ReSharper disable once AccessToDisposedClosure // False positive: the assertion invokes the lambda before api is disposed
+        await Assert.That(() => RunAsync(api, static (publisher, _) => publisher.PublishAsync()))
+            .Throws<InvalidOperationException>()
+            .WithMessageContaining("before staging it", StringComparison.Ordinal);
+        await Assert.That(api.Requests).IsEmpty();
+    }
+
+    [Test]
+    public async Task PublishAsync_CreatesAReleaseThatLinksTheStagedAssets()
+    {
+        var api = Answering();
+
+        await RunAsync(api, StageThenPublishAsync).ConfigureAwait(false);
+
+        var requests = api.Requests;
+        await Assert.That(requests).Count().IsEqualTo(3);
         var release = requests[2];
         await Assert.That(release.Method).IsEqualTo(HttpMethod.Post);
         await Assert.That(release.Url).IsEqualTo(ReleasesUrl);
@@ -128,7 +152,7 @@ internal sealed class GitLabReleasePublisherTests
         await RunAsync(
             api,
             static async (publisher, assets) => {
-                await publisher.PublishAsync(Tag, "abc123", assets).ConfigureAwait(false);
+                await StageThenPublishAsync(publisher, assets).ConfigureAwait(false);
                 await publisher.UndoAsync().ConfigureAwait(false);
                 await publisher.UndoAsync().ConfigureAwait(false);
             },
@@ -180,13 +204,36 @@ internal sealed class GitLabReleasePublisherTests
         await RunAsync(
             api,
             static async (publisher, assets) => {
-                await Assert.That(() => publisher.PublishAsync(Tag, "abc123", assets)).Throws<BuildFailedException>();
+                await Assert.That(() => StageThenPublishAsync(publisher, assets)).Throws<BuildFailedException>();
                 await publisher.UndoAsync().ConfigureAwait(false);
             }).ConfigureAwait(false);
 
         var deletions = api.Requests.Where(static x => x.Method == HttpMethod.Delete).Select(static x => x.Url);
         string[] expected = [ApiProjectUrl + "/packages/7"];
         await Assert.That(deletions).IsEquivalentTo(expected, CollectionOrdering.Matching);
+    }
+
+    // A staged release has no release on GitLab, so the rollback deletes the package alone.
+    [Test]
+    public async Task UndoAsync_AfterStageAsync_DeletesThePackage()
+    {
+        var api = Answering();
+        var reporter = new CaptureReporter();
+
+        await RunAsync(
+            api,
+            static async (publisher, assets) => {
+                await publisher.StageAsync(Tag, "abc123", assets).ConfigureAwait(false);
+                await publisher.UndoAsync().ConfigureAwait(false);
+            },
+            reporter).ConfigureAwait(false);
+
+        var deletions = api.Requests.Where(static x => x.Method == HttpMethod.Delete).Select(static x => x.Url);
+        string[] expected = [ApiProjectUrl + "/packages/7"];
+        await Assert.That(deletions).IsEquivalentTo(expected, CollectionOrdering.Matching);
+        var notices = reporter.Messages.Where(static x => x.Level == MessageLevel.Notice).Select(static x => x.Message);
+        string[] expectedNotices = [$"Deleted generic package buildvana {Tag}."];
+        await Assert.That(notices).IsEquivalentTo(expectedNotices, CollectionOrdering.Matching);
     }
 
     [Test]
@@ -247,8 +294,14 @@ internal sealed class GitLabReleasePublisherTests
 
     private static async Task PublishThenUndoAsync(ReleasePublisher publisher, IReadOnlyList<ReleaseAsset> assets)
     {
-        await publisher.PublishAsync(Tag, "abc123", assets).ConfigureAwait(false);
+        await StageThenPublishAsync(publisher, assets).ConfigureAwait(false);
         await publisher.UndoAsync().ConfigureAwait(false);
+    }
+
+    private static async Task StageThenPublishAsync(ReleasePublisher publisher, IReadOnlyList<ReleaseAsset> assets)
+    {
+        await publisher.StageAsync(Tag, "abc123", assets).ConfigureAwait(false);
+        await publisher.PublishAsync().ConfigureAwait(false);
     }
 
     private static StubHttpAnswer Member(int accessLevel)

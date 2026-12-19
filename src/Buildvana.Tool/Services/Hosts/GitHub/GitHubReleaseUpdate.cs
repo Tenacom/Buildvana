@@ -8,21 +8,6 @@ namespace Buildvana.Tool.Services.Hosts.GitHub;
 /// </summary>
 internal sealed record GitHubReleaseUpdate
 {
-    /// <summary>Gets the name of the tag of the release.</summary>
-    public required string TagName { get; init; }
-
-    /// <summary>Gets the name of the release.</summary>
-    public required string Name { get; init; }
-
-    /// <summary>Gets the branch or commit SHA that the tag is created from, when the tag does not exist.</summary>
-    public required string TargetCommitish { get; init; }
-
-    /// <summary>Gets the description of the release, in Markdown.</summary>
-    public required string Body { get; init; }
-
-    /// <summary>Gets a value indicating whether the release is a prerelease.</summary>
-    public required bool Prerelease { get; init; }
-
     /// <summary>Gets a value indicating whether the release is a draft.</summary>
     public required bool Draft { get; init; }
 }

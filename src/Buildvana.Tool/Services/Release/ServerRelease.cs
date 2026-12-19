@@ -43,6 +43,9 @@ internal sealed class ServerRelease : IAsyncDisposable
     // The release tag, once it has been pushed to the release remote.
     private string? _tag;
 
+    // The release tag, once the publisher has staged the release on it.
+    private string? _stagedTag;
+
     private ServerRelease(
         IReporter reporter,
         IGitService git,
@@ -83,7 +86,14 @@ internal sealed class ServerRelease : IAsyncDisposable
     /// <param name="stepOutputs">The writer of the step outputs of the platform, or <see langword="null"/> on a
     /// platform that has none.</param>
     /// <returns>A <see cref="Task{TResult}"/> representing the ongoing operation, whose result is the release.</returns>
+    /// <exception cref="Buildvana.Core.BuildFailedException">
+    /// <para>The token of the host cannot reach the repository.</para>
+    /// <para>- or -</para>
+    /// <para>The token of the host lacks a permission that a release needs.</para>
+    /// </exception>
     /// <remarks>
+    /// <para>The method creates nothing on the host or in the clone. A failure therefore leaves nothing to roll
+    /// back.</para>
     /// <para>The step outputs are opened by the caller before the release begins, and kept for the whole life of
     /// the release. Opening them where they are used, after publication, would let a variable that was never set
     /// fail a release that had otherwise succeeded, and roll back everything it had just done.</para>
@@ -101,10 +111,10 @@ internal sealed class ServerRelease : IAsyncDisposable
         Guard.IsNotNull(version);
         Guard.IsNotNull(publisher);
         Guard.IsNotNullOrEmpty(remote);
-        await publisher.BeginAsync().ConfigureAwait(false);
+        await publisher.EnsureAccessAsync().ConfigureAwait(false);
         var release = new ServerRelease(reporter, git, version, publisher, remote, stepOutputs);
 
-        // The publisher undoes what it created, the draft or the published release alike. This action is the
+        // The publisher undoes what it created, the staged or the published release alike. This action is the
         // first one in, so it is the last one out: the tag and the commits go before the host-side release does.
         release.OnRollback(async () => await publisher.UndoAsync().ConfigureAwait(false));
         return release;
@@ -330,17 +340,59 @@ internal sealed class ServerRelease : IAsyncDisposable
     }
 
     /// <summary>
-    /// Asynchronously publishes the release on the tag <see cref="PushUpdates"/> pushed, and writes the
-    /// <c>version</c> step output.
+    /// Asynchronously creates on the host the parts of the release that precede its publication.
     /// </summary>
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
-    public async Task PublishAsync()
+    /// <exception cref="InvalidOperationException">
+    /// <para><see cref="PushUpdates"/> has not completed.</para>
+    /// <para>- or -</para>
+    /// <para>The release has already been staged.</para>
+    /// <para>- or -</para>
+    /// <para>The release has already been published.</para>
+    /// </exception>
+    /// <exception cref="ObjectDisposedException">The release has been disposed.</exception>
+    /// <exception cref="Buildvana.Core.BuildFailedException">The host refuses a part of the release.</exception>
+    /// <remarks>
+    /// <para>The release stays unpublished until <see cref="PublishAsync"/> publishes it. Disposing the release
+    /// before then removes what this method created.</para>
+    /// </remarks>
+    public async Task StageAsync()
     {
         EnsurePending();
         var tag = _tag ?? ThrowHelper.ThrowInvalidOperationException<string>(
-            "Internal error: cannot publish a release before pushing updates.");
+            "Internal error: cannot stage a release before pushing updates.");
 
-        await _publisher.PublishAsync(tag, ReleaseCommitSha, _assets).ConfigureAwait(false);
+        if (_stagedTag is not null)
+        {
+            ThrowHelper.ThrowInvalidOperationException("Internal error: release has already been staged.");
+        }
+
+        await _publisher.StageAsync(tag, ReleaseCommitSha, _assets).ConfigureAwait(false);
+        _stagedTag = tag;
+    }
+
+    /// <summary>
+    /// Asynchronously publishes the release that <see cref="StageAsync"/> staged, and writes the
+    /// <c>version</c> step output.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// <para><see cref="StageAsync"/> has not completed.</para>
+    /// <para>- or -</para>
+    /// <para>The release has already been published.</para>
+    /// </exception>
+    /// <exception cref="ObjectDisposedException">The release has been disposed.</exception>
+    /// <exception cref="Buildvana.Core.BuildFailedException">The host refuses the release.</exception>
+    /// <remarks>
+    /// <para>Once the method has completed, disposing the release rolls nothing back.</para>
+    /// </remarks>
+    public async Task PublishAsync()
+    {
+        EnsurePending();
+        var tag = _stagedTag ?? ThrowHelper.ThrowInvalidOperationException<string>(
+            "Internal error: cannot publish a release before staging it.");
+
+        await _publisher.PublishAsync().ConfigureAwait(false);
         _stepOutputs?.Write("version", tag);
         _published = true;
         _rollbackActions.Clear();

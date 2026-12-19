@@ -10,12 +10,17 @@ using Buildvana.Tool.Services.Release;
 /// </summary>
 internal sealed class RecordingReleasePublisher : ReleasePublisher
 {
-    private readonly List<ReleaseAsset> _publishedAssets = [];
+    private readonly List<ReleaseAsset> _stagedAssets = [];
 
     /// <summary>
-    /// Gets a value indicating whether the release began.
+    /// Gets a value indicating whether <see cref="EnsureAccessAsync"/> was called.
     /// </summary>
-    public bool IsBegun { get; private set; }
+    public bool IsAccessEnsured { get; private set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the release was staged.
+    /// </summary>
+    public bool IsStaged { get; private set; }
 
     /// <summary>
     /// Gets a value indicating whether the release was published.
@@ -28,20 +33,20 @@ internal sealed class RecordingReleasePublisher : ReleasePublisher
     public bool IsUndone { get; private set; }
 
     /// <summary>
-    /// Gets the tag the release was published on, or <see langword="null"/> until it is published.
+    /// Gets the tag the release was staged on, or <see langword="null"/> until it is staged.
     /// </summary>
-    public string? PublishedTag { get; private set; }
+    public string? StagedTag { get; private set; }
 
     /// <summary>
-    /// Gets the SHA the release was published at, or <see langword="null"/> until it is published.
+    /// Gets the SHA the release was staged at, or <see langword="null"/> until it is staged.
     /// </summary>
-    public string? PublishedSha { get; private set; }
+    public string? StagedSha { get; private set; }
 
     /// <summary>
-    /// Gets the assets the release was published with, in the order they were added.
-    /// Empty until the release is published.
+    /// Gets the assets the release was staged with, in the order they were added.
+    /// Empty until the release is staged.
     /// </summary>
-    public IReadOnlyList<ReleaseAsset> PublishedAssets => _publishedAssets;
+    public IReadOnlyList<ReleaseAsset> StagedAssets => _stagedAssets;
 
     /// <summary>
     /// Gets the assets the release had checked, or <see langword="null"/> until they are checked.
@@ -49,16 +54,22 @@ internal sealed class RecordingReleasePublisher : ReleasePublisher
     public IReadOnlyList<ReleaseAsset>? CheckedAssets { get; private set; }
 
     /// <summary>
-    /// Gets a callback invoked while publishing, after the assets have been recorded, simulating the
+    /// Gets a callback invoked while staging, after the assets have been recorded, simulating the
     /// host's behavior. Exceptions thrown by the callback propagate to the caller, simulating a failed
-    /// publication.
+    /// staging.
+    /// </summary>
+    public Action? OnStaging { get; init; }
+
+    /// <summary>
+    /// Gets a callback invoked while publishing, simulating the host's behavior. Exceptions thrown by the
+    /// callback propagate to the caller, simulating a failed publication.
     /// </summary>
     public Action? OnPublishing { get; init; }
 
     /// <inheritdoc/>
-    public override Task BeginAsync()
+    public override Task EnsureAccessAsync()
     {
-        IsBegun = true;
+        IsAccessEnsured = true;
         return Task.CompletedTask;
     }
 
@@ -66,12 +77,20 @@ internal sealed class RecordingReleasePublisher : ReleasePublisher
     public override void CheckAssets(IReadOnlyList<ReleaseAsset> assets) => CheckedAssets = [.. assets];
 
     /// <inheritdoc/>
-    public override Task PublishAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)
+    public override Task StageAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)
     {
-        _publishedAssets.AddRange(assets);
+        _stagedAssets.AddRange(assets);
+        OnStaging?.Invoke();
+        StagedTag = tag;
+        StagedSha = sha;
+        IsStaged = true;
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public override Task PublishAsync()
+    {
         OnPublishing?.Invoke();
-        PublishedTag = tag;
-        PublishedSha = sha;
         IsPublished = true;
         return Task.CompletedTask;
     }

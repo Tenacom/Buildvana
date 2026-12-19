@@ -151,6 +151,21 @@ internal sealed class ReleaseCommandGiteaTests
         await Assert.That(harness.Repo.GetRemoteTagSha(ReleasedVersion)).IsNull();
     }
 
+    // Gitea stages nothing, so a failed NuGet push leaves nothing on the host to delete.
+    [Test]
+    public async Task Release_WhenTheNuGetPushFails_CreatesNothingOnTheHost_AndDeletesTheTag()
+    {
+        var api = Answering(new StubHttpAnswer(HttpStatusCode.Created, """{"id":1}"""));
+        using var harness = new ReleaseHarness(new() { GiteaApi = api, FailNuGetPush = true });
+
+        // ReSharper disable once AccessToDisposedClosure // False positive: the assertion invokes Act before the harness is disposed
+        Task<int> Act() => harness.RunAsync();
+
+        _ = await Assert.That(Act).Throws<BuildFailedException>();
+        await Assert.That(api.Requests.Count).IsEqualTo(1);
+        await Assert.That(harness.Repo.GetRemoteTagSha(ReleasedVersion)).IsNull();
+    }
+
     // The repository, the draft, the update, and the deletions have answers. The deletions succeed unless
     // releaseDeletion or tagDeletion names another answer. Every other request, the uploads included, gets the
     // fallback answer.

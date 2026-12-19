@@ -17,7 +17,7 @@ using CommunityToolkit.Diagnostics;
 namespace Buildvana.Tool.Services.Hosts.GitHub;
 
 /// <summary>
-/// The release publisher of a <see cref="GitHubHost"/>: a draft release created first, then published.
+/// Publishes a release on a <see cref="GitHubHost"/>. This class cannot be inherited.
 /// </summary>
 internal sealed class GitHubReleasePublisher : ReleasePublisher
 {
@@ -26,8 +26,8 @@ internal sealed class GitHubReleasePublisher : ReleasePublisher
     private readonly VersionService _version;
     private readonly IGitService _git;
 
-    private GitHubRelease? _release;
-    private string? _publishedTag;
+    private (GitHubRelease Release, string Tag)? _release;
+    private bool _published;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GitHubReleasePublisher"/> class.
@@ -66,33 +66,45 @@ internal sealed class GitHubReleasePublisher : ReleasePublisher
     }
 
     /// <inheritdoc/>
-    /// <remarks>
-    /// <para>The draft is named after the version as it stands before the release commit, which may still move it.</para>
-    /// </remarks>
-    public override async Task BeginAsync()
+    /// <exception cref="BuildFailedException">The token cannot reach the repository.</exception>
+    public override async Task EnsureAccessAsync()
     {
-        var tag = _version.CurrentStr;
-        _reporter.Info("Creating a provisional draft release...");
-        var newRelease = new GitHubNewRelease {
-            TagName = tag,
-            Name = $"{tag} [provisional]",
-            TargetCommitish = _git.CurrentBranch,
-            Prerelease = _version.IsPrerelease,
-            Draft = true,
-        };
+        _reporter.Info($"Checking access to {_host.Owner}/{_host.Repository}...");
 
-        _release = await _host.Client.CreateReleaseAsync(_host.Owner, _host.Repository, newRelease).ConfigureAwait(false);
+        // The permissions in the answer cannot tell whether the token can push: GitHub reports every one of them
+        // as false for the GITHUB_TOKEN of a workflow, whatever the permissions of the job.
+        _ = await _host.Client.GetRepositoryAsync(_host.Owner, _host.Repository).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
-    public override async Task PublishAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)
+    /// <remarks>
+    /// <para>The method creates a draft release on <paramref name="tag"/>, and uploads the assets to it.</para>
+    /// <para>The description of the draft holds a link to <c>CHANGELOG.md</c>, then the release notes that GitHub
+    /// generates for <paramref name="tag"/>.</para>
+    /// </remarks>
+    public override async Task StageAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)
     {
         Guard.IsNotNullOrEmpty(tag);
         Guard.IsNotNullOrEmpty(sha);
         Guard.IsNotNull(assets);
-        var release = _release ?? ThrowHelper.ThrowInvalidOperationException<GitHubRelease>(
-            "Internal error: cannot publish a release before beginning it.");
 
+        _reporter.Info($"Generating release notes for {tag}...");
+        var notesRequest = new GitHubReleaseNotesRequest { TagName = tag, TargetCommitish = sha };
+        var notes = await _host.Client.GenerateReleaseNotesAsync(_host.Owner, _host.Repository, notesRequest).ConfigureAwait(false);
+        var changelogUrl = _host.GetFileUrl("CHANGELOG.md", GitRef.Branch(_git.CurrentBranch));
+
+        _reporter.Info($"Creating a draft release on tag {tag}...");
+        var newRelease = new GitHubNewRelease {
+            TagName = tag,
+            Name = tag,
+            TargetCommitish = sha,
+            Body = $"We also have a [human-curated changelog]({changelogUrl}).\n\n---\n\n{notes.Body}",
+            Prerelease = _version.IsPrerelease,
+            Draft = true,
+        };
+
+        var release = await _host.Client.CreateReleaseAsync(_host.Owner, _host.Repository, newRelease).ConfigureAwait(false);
+        _release = (release, tag);
         var assetCount = assets.Count;
         if (assetCount == 0)
         {
@@ -107,49 +119,40 @@ internal sealed class GitHubReleasePublisher : ReleasePublisher
                 $"Uploading asset {i + 1} of {assetCount}: {Path.GetFileName(asset.Path)} ({asset.Description})..."));
             await UploadAssetAsync(release, asset).ConfigureAwait(false);
         }
+    }
 
-        _reporter.Info($"Generating release notes for {tag}...");
-        var notesRequest = new GitHubReleaseNotesRequest { TagName = tag, TargetCommitish = sha };
-        var notes = await _host.Client.GenerateReleaseNotesAsync(_host.Owner, _host.Repository, notesRequest).ConfigureAwait(false);
-        var changelogUrl = _host.GetFileUrl("CHANGELOG.md", GitRef.Branch(_git.CurrentBranch));
-        var body = $"We also have a [human-curated changelog]({changelogUrl}).\n\n---\n\n" + notes.Body;
+    /// <inheritdoc/>
+    public override async Task PublishAsync()
+    {
+        var (release, tag) = _release ?? ThrowHelper.ThrowInvalidOperationException<(GitHubRelease, string)>(
+            "Internal error: cannot publish a release before staging it.");
 
-        _reporter.Info($"Publishing the provisional draft release as {tag} (target {sha})...");
-        var update = new GitHubReleaseUpdate {
-            TagName = tag,
-            Name = tag,
-            TargetCommitish = sha,
-            Body = body,
-            Prerelease = _version.IsPrerelease,
-            Draft = false,
-        };
-
+        _reporter.Info($"Publishing the draft release as {tag}...");
+        var update = new GitHubReleaseUpdate { Draft = false };
         await _host.Client.UpdateReleaseAsync(_host.Owner, _host.Repository, release.Id, update).ConfigureAwait(false);
-        _publishedTag = tag;
+        _published = true;
     }
 
     /// <inheritdoc/>
     /// <remarks>
-    /// <para>A deleted release is named after the tag it was published under. A draft carries a provisional name,
-    /// which the release commit may have made wrong, so it is reported as the draft it is.</para>
     /// <para>A release that no longer exists is no failure, because there is nothing left to undo.</para>
     /// </remarks>
     public override async Task UndoAsync()
     {
-        if (_release is null)
+        if (_release is not (var release, var tag))
         {
             return;
         }
 
         _reporter.Info("Deleting the previously created release...");
-        var deleted = await _host.Client.DeleteReleaseAsync(_host.Owner, _host.Repository, _release.Id).ConfigureAwait(false);
+        var deleted = await _host.Client.DeleteReleaseAsync(_host.Owner, _host.Repository, release.Id).ConfigureAwait(false);
         if (deleted)
         {
-            _reporter.Notice(_publishedTag is null ? "Deleted the provisional draft release." : $"Deleted release {_publishedTag}.");
+            _reporter.Notice(_published ? $"Deleted release {tag}." : $"Deleted the draft release on tag {tag}.");
         }
         else
         {
-            _reporter.Info(_publishedTag is null ? "Provisional draft release not found." : $"Release {_publishedTag} not found.");
+            _reporter.Info(_published ? $"Release {tag} not found." : $"Draft release on tag {tag} not found.");
         }
 
         _release = null;
