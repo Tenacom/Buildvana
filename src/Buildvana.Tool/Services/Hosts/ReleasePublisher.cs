@@ -43,7 +43,7 @@ internal abstract class ReleasePublisher
     /// <para><see cref="ServerRelease"/> calls this before it pushes the commits and the tag, so that a refusal
     /// fails the release while nothing has left the clone. This implementation accepts every list.</para>
     /// </remarks>
-    public virtual void CheckAssets(IReadOnlyList<ReleaseAsset> assets)
+    public virtual void EnsureAssetsAccepted(IReadOnlyList<ReleaseAsset> assets)
     {
     }
 

@@ -60,7 +60,7 @@ internal sealed class ForgejoReleasePublisher : ReleasePublisher
     /// <para>Forgejo accepts two attachments of a release with the same name, but the download URL of an
     /// attachment names it by its file name, and then leads to one of them only.</para>
     /// </remarks>
-    public override void CheckAssets(IReadOnlyList<ReleaseAsset> assets)
+    public override void EnsureAssetsAccepted(IReadOnlyList<ReleaseAsset> assets)
     {
         Guard.IsNotNull(assets);
         var problems = Duplicates(assets.Select(static x => Path.GetFileName(x.Path)))
