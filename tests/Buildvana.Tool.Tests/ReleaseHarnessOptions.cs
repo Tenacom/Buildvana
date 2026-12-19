@@ -168,8 +168,19 @@ internal sealed record ReleaseHarnessOptions
     public Func<string, string>? ExtraAssetListLine { get; init; }
 
     /// <summary>
+    /// Gets a callback invoked while staging the release. Throw from it to simulate a staging that fails
+    /// after the repository has already been updated and pushed, and before the NuGet push.
+    /// </summary>
+    public Action? OnStaging { get; init; }
+
+    /// <summary>
     /// Gets a callback invoked while publishing the release. Throw from it to simulate a publication
     /// that fails after the repository has already been updated and pushed.
     /// </summary>
     public Action? OnPublishing { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether every <c>dotnet nuget push</c> fails with exit code 1.
+    /// </summary>
+    public bool FailNuGetPush { get; init; }
 }

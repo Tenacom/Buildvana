@@ -20,20 +20,14 @@ internal sealed class GitHubApiClientTests
 
     private static readonly GitHubNewRelease NewRelease = new() {
         TagName = "1.0.0",
-        Name = "1.0.0 [provisional]",
-        TargetCommitish = "main",
-        Prerelease = true,
-        Draft = true,
-    };
-
-    private static readonly GitHubReleaseUpdate ReleaseUpdate = new() {
-        TagName = "1.0.0",
         Name = "1.0.0",
         TargetCommitish = "abc123",
         Body = "Text",
         Prerelease = true,
-        Draft = false,
+        Draft = true,
     };
+
+    private static readonly GitHubReleaseUpdate ReleaseUpdate = new() { Draft = false };
 
     private static readonly GitHubReleaseNotesRequest NotesRequest = new() { TagName = "1.0.0", TargetCommitish = "abc123" };
 
@@ -112,7 +106,7 @@ internal sealed class GitHubApiClientTests
         var request = handler.Requests[0];
         await Assert.That(request.Headers["Content-Type"]).IsEqualTo("application/json; charset=utf-8");
         await Assert.That(request.Body)
-            .IsEqualTo("""{"tag_name":"1.0.0","name":"1.0.0 [provisional]","target_commitish":"main","prerelease":true,"draft":true}""");
+            .IsEqualTo("""{"tag_name":"1.0.0","name":"1.0.0","target_commitish":"abc123","body":"Text","prerelease":true,"draft":true}""");
     }
 
     [Test]
@@ -144,8 +138,7 @@ internal sealed class GitHubApiClientTests
         var handler = Answering((HttpMethod.Patch, ApiRepositoryUrl + "/releases/42"), """{"id":42}""");
         using var client = NewClient(handler);
         await client.UpdateReleaseAsync(Owner, Repo, 42, ReleaseUpdate).ConfigureAwait(false);
-        await Assert.That(handler.Requests[0].Body)
-            .IsEqualTo("""{"tag_name":"1.0.0","name":"1.0.0","target_commitish":"abc123","body":"Text","prerelease":true,"draft":false}""");
+        await Assert.That(handler.Requests[0].Body).IsEqualTo("""{"draft":false}""");
     }
 
     [Test]

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Tool.Services.Release;
+using CommunityToolkit.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts;
 
@@ -15,12 +16,25 @@ namespace Buildvana.Tool.Services.Hosts;
 /// <param name="reporter">The reporter to report to.</param>
 internal sealed class UnknownHostReleasePublisher(string hostName, IReporter reporter) : ReleasePublisher
 {
-    /// <inheritdoc/>
-    public override Task BeginAsync() => Task.CompletedTask;
+    private string? _tag;
 
     /// <inheritdoc/>
-    public override Task PublishAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)
+    public override Task EnsureAccessAsync() => Task.CompletedTask;
+
+    /// <inheritdoc/>
+    public override Task StageAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)
     {
+        Guard.IsNotNullOrEmpty(tag);
+        _tag = tag;
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public override Task PublishAsync()
+    {
+        var tag = _tag ?? ThrowHelper.ThrowInvalidOperationException<string>(
+            "Internal error: cannot publish a release before staging it.");
+
         reporter.Notice($"No release page created for {tag}: bv cannot publish a release on {hostName}.");
         return Task.CompletedTask;
     }

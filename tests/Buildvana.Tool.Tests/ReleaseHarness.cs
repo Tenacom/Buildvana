@@ -326,6 +326,10 @@ internal sealed class ReleaseHarness : IDisposable
         return new RecordingHost {
             TokenVariable = _options.HostTokenEnv,
             PushUser = _options.PushUser,
+            OnStaging = () => {
+                Record("stage");
+                _options.OnStaging?.Invoke();
+            },
             OnPublishing = () => {
                 Record("publish");
                 _options.OnPublishing?.Invoke();
@@ -335,6 +339,7 @@ internal sealed class ReleaseHarness : IDisposable
 
     // Every dotnet invocation is a no-op that succeeds, except `pack`, which leaves behind the artifacts
     // a real one would: the release reads them back to discover the produced packages and gather assets.
+    // A NuGet push fails when the options say so.
     private ProcessResult RunDotNet(string executable, IReadOnlyList<string> args)
     {
         var verb = args.FirstOrDefault(x => !x.StartsWith('-')) ?? "?";
@@ -344,6 +349,11 @@ internal sealed class ReleaseHarness : IDisposable
         }
 
         Record(verb);
+        if (verb == "nuget-push" && _options.FailNuGetPush)
+        {
+            return Success(executable, args) with { ExitCode = 1 };
+        }
+
         if (verb == "pack")
         {
             WriteArtifacts();

@@ -36,7 +36,7 @@ internal sealed class ReleaseCommandTests
         // the version that will be tagged.
         var steps = harness.Events.Select(x => x.Name).ToArray();
         await Assert.That(steps).IsEquivalentTo(
-            ["restore", "build", "pack", "nuget-push", "nuget-push", "nuget-push", "publish"]);
+            ["restore", "build", "pack", "stage", "nuget-push", "nuget-push", "nuget-push", "publish"]);
         await Assert.That(harness.Events[0].HeadMessage).IsEqualTo(ReleaseCommitMessage);
 
         // The run goes from Clean through Pack. The events cannot see Clean, which invokes no child process,
@@ -71,6 +71,41 @@ internal sealed class ReleaseCommandTests
         await Assert.That(harness.Events.First(x => x.Name == "nuget-push").RemoteTipSha).IsEqualTo(head.Sha);
     }
 
+    // The host stages the release after the push of the tag, and before the packages reach a feed that nothing can
+    // delete them from. The host publishes it after them.
+    [Test]
+    public async Task Release_StagesTheRelease_BeforePushingPackages_AndPublishesAfter()
+    {
+        using var harness = new ReleaseHarness();
+
+        _ = await harness.RunAsync().ConfigureAwait(false);
+
+        var steps = harness.Events.Select(static x => x.Name).ToList();
+        var stage = steps.IndexOf("stage");
+        await Assert.That(stage).IsGreaterThan(steps.IndexOf("pack"));
+        await Assert.That(stage).IsLessThan(steps.IndexOf("nuget-push"));
+        await Assert.That(steps.IndexOf("publish")).IsGreaterThan(steps.LastIndexOf("nuget-push"));
+        await Assert.That(harness.Events[stage].RemoteTipSha).IsEqualTo(harness.Repo.HeadSha);
+    }
+
+    [Test]
+    public async Task Release_WhenTheNuGetPushFails_UndoesTheStagedRelease_AndPublishesNothing()
+    {
+        using var harness = new ReleaseHarness(new() { FailNuGetPush = true });
+        var initialSha = harness.Repo.HeadSha;
+
+        // ReSharper disable once AccessToDisposedClosure // False positive: the assertion invokes Act before the harness is disposed
+        Task<int> Act() => harness.RunAsync();
+
+        _ = await Assert.That(Act).Throws<BuildFailedException>();
+        var publisher = await Assert.That(harness.Publisher).IsNotNull();
+        await Assert.That(publisher.IsStaged).IsTrue();
+        await Assert.That(publisher.IsPublished).IsFalse();
+        await Assert.That(publisher.IsUndone).IsTrue();
+        await Assert.That(harness.Repo.GetRemoteTagSha(ReleasedVersion)).IsNull();
+        await Assert.That(harness.Repo.GetRemoteTipSha()).IsEqualTo(initialSha);
+    }
+
     [Test]
     public async Task Release_TagsTheReleaseCommit_PushesTheTag_AndPublishesOnIt()
     {
@@ -84,8 +119,9 @@ internal sealed class ReleaseCommandTests
         await Assert.That(harness.Repo.TagNames).IsEquivalentTo([ReleasedVersion]);
         await Assert.That(harness.Repo.GetRemoteTagSha(ReleasedVersion)).IsEqualTo(releaseCommit.Sha);
         var publisher = await Assert.That(harness.Publisher).IsNotNull();
-        await Assert.That(publisher.PublishedTag).IsEqualTo(ReleasedVersion);
-        await Assert.That(publisher.PublishedSha).IsEqualTo(releaseCommit.Sha);
+        await Assert.That(publisher.StagedTag).IsEqualTo(ReleasedVersion);
+        await Assert.That(publisher.StagedSha).IsEqualTo(releaseCommit.Sha);
+        await Assert.That(publisher.IsPublished).IsTrue();
     }
 
     // A release from a developer machine is a peer of a release from a runner, and its artifacts are built as
@@ -245,7 +281,7 @@ internal sealed class ReleaseCommandTests
 
         var publisher = await Assert.That(harness.Publisher).IsNotNull();
         await Assert.That(publisher.IsPublished).IsTrue();
-        var assets = publisher.PublishedAssets;
+        var assets = publisher.StagedAssets;
         var names = assets.Select(x => Path.GetFileName(x.Path)).ToArray();
         await Assert.That(names).IsEquivalentTo([
             "setup.exe",

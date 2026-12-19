@@ -129,9 +129,47 @@ internal sealed class ReleaseCommandGitLabTests
         await Assert.That(harness.Repo.GetRemoteTagSha(ReleasedVersion)).IsNull();
     }
 
+    // The uploads go to the generic package before the NuGet push, so a refused upload keeps the packages off the feed.
+    [Test]
+    public async Task Release_WhenAnUploadFails_FailsBeforeTheNuGetPush_AndDeletesTheTag()
+    {
+        var api = Answering(accessLevel: 40, upload: new(HttpStatusCode.BadRequest, """{"message":"File is too large"}"""));
+        using var harness = new ReleaseHarness(new() { GitLabApi = api });
+
+        // ReSharper disable once AccessToDisposedClosure // False positive: the assertion invokes Act before the harness is disposed
+        Task<int> Act() => harness.RunAsync();
+
+        await Assert.That(Act).Throws<BuildFailedException>().WithMessageContaining("File is too large", StringComparison.Ordinal);
+        await Assert.That(harness.Events.Select(static x => x.Name)).DoesNotContain("nuget-push");
+        await Assert.That(api.Requests.Any(static x => x.Method == HttpMethod.Post)).IsFalse();
+        await Assert.That(harness.Repo.GetRemoteTagSha(ReleasedVersion)).IsNull();
+    }
+
+    [Test]
+    public async Task Release_WhenTheNuGetPushFails_DeletesThePackage_AndCreatesNoRelease()
+    {
+        var api = Answering(accessLevel: 40);
+        using var harness = new ReleaseHarness(new() { GitLabApi = api, FailNuGetPush = true });
+
+        // ReSharper disable once AccessToDisposedClosure // False positive: the assertion invokes Act before the harness is disposed
+        Task<int> Act() => harness.RunAsync();
+
+        _ = await Assert.That(Act).Throws<BuildFailedException>();
+        await Assert.That(api.Requests.Count(static x => x.Method == HttpMethod.Put)).IsEqualTo(5);
+        await Assert.That(api.Requests.Any(static x => x.Method == HttpMethod.Post)).IsFalse();
+        var delete = api.Requests[^1];
+        await Assert.That(delete.Method).IsEqualTo(HttpMethod.Delete);
+        await Assert.That(delete.Url).IsEqualTo(ApiProjectUrl + "/packages/7");
+        await Assert.That(harness.Notices).Contains($"Deleted generic package test-repo {ReleasedVersion}.");
+        await Assert.That(harness.Repo.GetRemoteTagSha(ReleasedVersion)).IsNull();
+    }
+
     // The releases, the user, the membership, the release, and the deletion of the package have answers. Every
-    // other request, the uploads included, gets the fallback answer.
-    private static StubHttpMessageHandler Answering(int accessLevel, StubHttpAnswer? release = null)
+    // other request, the uploads included, gets the fallback answer, which upload names when it is not null.
+    private static StubHttpMessageHandler Answering(
+        int accessLevel,
+        StubHttpAnswer? release = null,
+        StubHttpAnswer? upload = null)
         => new(
             new Dictionary<(HttpMethod Method, string Url), StubHttpAnswer> {
                 [(HttpMethod.Get, ReleasesUrl + "?per_page=1")] = new(HttpStatusCode.OK, "[]"),
@@ -140,5 +178,5 @@ internal sealed class ReleaseCommandGitLabTests
                 [(HttpMethod.Post, ReleasesUrl)] = release ?? new(HttpStatusCode.Created, $$"""{"tag_name":"{{ReleasedVersion}}"}"""),
                 [(HttpMethod.Delete, ApiProjectUrl + "/packages/7")] = new(HttpStatusCode.NoContent),
             },
-            new StubHttpAnswer(HttpStatusCode.OK, """{"package_id":7}"""));
+            upload ?? new StubHttpAnswer(HttpStatusCode.OK, """{"package_id":7}"""));
 }

@@ -50,6 +50,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `bv test -- -f net48` therefore equals `bv test -f net48`.
 - `bv` returns the new [exit code 4](docs/05-bv/04-diagnostics.md#exit-codes) when it cannot use the content of a file written by Buildvana SDK.
   Exit code 3 still means that a program invoked by `bv` failed, MSBuild included.
+- `bv release` no longer creates a draft release named `<version> [provisional]` on GitHub before the build.
+  `bv release` [checks instead](docs/05-bv/05-commands/release.md#the-steps) that the GitHub token can reach the repository.
+- On GitHub and GitLab, `bv release` [uploads the release assets](docs/05-bv/05-commands/release.md#publishing) before it pushes the packages to the NuGet feed.
+  A failed upload therefore stops `bv release` before the packages reach the feed.
+- On GitHub, the [rollback](docs/05-bv/05-commands/release.md#rollback) of `bv release` reports `Deleted the draft release on tag <version>.` or `Draft release on tag <version> not found.`
+  These messages replace `Deleted the provisional draft release.` and `Provisional draft release not found.`
 
 ### Bugs fixed in this release
 

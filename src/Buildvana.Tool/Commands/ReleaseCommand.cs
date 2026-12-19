@@ -367,6 +367,10 @@ internal sealed class ReleaseCommand(
 
             release.PushUpdates();
 
+            // The host side of the release is staged before the NuGet push, so that a host that refuses it fails
+            // the release while the packages are still off the feed.
+            await release.StageAsync().ConfigureAwait(false);
+
             await dotnet.NuGetPushAllAsync(artifactsPath, cancellationToken).ConfigureAwait(false);
 
             await release.PublishAsync().ConfigureAwait(false);

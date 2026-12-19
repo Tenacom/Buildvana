@@ -17,6 +17,9 @@ internal sealed record GitHubNewRelease
     /// <summary>Gets the branch or commit SHA that the tag is created from, when the tag does not exist.</summary>
     public required string TargetCommitish { get; init; }
 
+    /// <summary>Gets the description of the release, in Markdown.</summary>
+    public required string Body { get; init; }
+
     /// <summary>Gets a value indicating whether the release is a prerelease.</summary>
     public required bool Prerelease { get; init; }
 

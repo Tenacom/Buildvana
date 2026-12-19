@@ -199,8 +199,9 @@ internal sealed class GitHostTests
         await Assert.That(host.IsPrivateRepositoryAsync).Throws<BuildFailedException>();
 
         var publisher = host.CreateReleasePublisher();
-        await publisher.BeginAsync().ConfigureAwait(false);
-        await publisher.PublishAsync("1.0.0", "abc123", []).ConfigureAwait(false);
+        await publisher.EnsureAccessAsync().ConfigureAwait(false);
+        await publisher.StageAsync("1.0.0", "abc123", []).ConfigureAwait(false);
+        await publisher.PublishAsync().ConfigureAwait(false);
         await publisher.UndoAsync().ConfigureAwait(false);
 
         var notice = reporter.Messages.Single(x => x.Level == MessageLevel.Notice).Message;

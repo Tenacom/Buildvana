@@ -18,11 +18,10 @@ using Louis.Diagnostics;
 namespace Buildvana.Tool.Services.Hosts.GitLab;
 
 /// <summary>
-/// The release publisher of a <see cref="GitLabHost"/>: the assets uploaded to a generic package, then a release
-/// that links them.
+/// Publishes a release on a <see cref="GitLabHost"/>, with its assets in a generic package. This class cannot be
+/// inherited.
 /// </summary>
 /// <remarks>
-/// <para>GitLab has no draft releases, so nothing exists on the host before <see cref="PublishAsync"/>.</para>
 /// <para>The generic package is named after the repository, and its version is the release tag.</para>
 /// </remarks>
 internal sealed class GitLabReleasePublisher : ReleasePublisher
@@ -34,6 +33,7 @@ internal sealed class GitLabReleasePublisher : ReleasePublisher
     private readonly IReporter _reporter;
     private readonly IGitService _git;
 
+    private (string Tag, List<GitLabReleaseLink> Links)? _stage;
     private string? _releaseTag;
     private long? _packageId;
     private string? _packageVersion;
@@ -98,7 +98,7 @@ internal sealed class GitLabReleasePublisher : ReleasePublisher
     /// <para>This method creates nothing. It reads the releases of the project, which fails for a token that cannot
     /// reach them. With an access token, it also checks that the user of the token has the Maintainer role.</para>
     /// </remarks>
-    public override async Task BeginAsync()
+    public override async Task EnsureAccessAsync()
     {
         var project = _host.ProjectPath;
         _reporter.Info($"Checking access to the releases of {project}...");
@@ -133,7 +133,11 @@ internal sealed class GitLabReleasePublisher : ReleasePublisher
     }
 
     /// <inheritdoc/>
-    public override async Task PublishAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)
+    /// <remarks>
+    /// <para>The method uploads the assets to the generic package, and creates no release. GitLab has no draft
+    /// releases, so the release waits for <see cref="PublishAsync"/>.</para>
+    /// </remarks>
+    public override async Task StageAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)
     {
         Guard.IsNotNullOrEmpty(tag);
         Guard.IsNotNullOrEmpty(sha);
@@ -153,6 +157,18 @@ internal sealed class GitLabReleasePublisher : ReleasePublisher
                 $"Uploading asset {i + 1} of {assetCount}: {Path.GetFileName(asset.Path)} ({asset.Description})..."));
             links.Add(await UploadAssetAsync(tag, asset).ConfigureAwait(false));
         }
+
+        _stage = (tag, links);
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// <para>The method creates the release, with a link to each asset in the generic package.</para>
+    /// </remarks>
+    public override async Task PublishAsync()
+    {
+        var (tag, links) = _stage ?? ThrowHelper.ThrowInvalidOperationException<(string, List<GitLabReleaseLink>)>(
+            "Internal error: cannot publish a release before staging it.");
 
         var changelogUrl = _host.GetFileUrl("CHANGELOG.md", GitRef.Branch(_git.CurrentBranch));
         _reporter.Info($"Creating release {tag}...");
