@@ -45,21 +45,59 @@ Every command but `clean` runs [the SDK version check](../01-command-line.md#the
 ## `bv clean`
 
 ```text
-bv clean [OPTIONS]
+bv clean [AREA...] [OPTIONS]
 ```
 
-`bv clean` deletes every build artifact, intermediate output, and temporary file of the repository:
+`bv clean` deletes the output of builds and the caches of tools.
+It can do what `dotnet clean` does, and more.
 
-- `.vs\`, `_ReSharper.Caches\`, and `temp\` in the home directory;
-- [`.buildvana-temp\`](../../02-directory-structure.md#buildvana-temp), the scratch directory of `bv`;
-- [`artifacts\`](../../02-directory-structure.md#artifacts), the results of builds;
-- `TestResults\` in the home directory, where [`bv test`](#bv-test) writes the test results;
-- `bin\` and `obj\` of every project of the solution;
-- the build cache of every [hook](../03-hooks.md#cleaning-hook-build-caches).
+`bv clean` divides what it deletes into areas.
+You can specify one or more areas to wipe.
+`bv clean` wipes each area by deleting its contents:
 
-It leaves a `TestResults\` directory under a project alone.
+| Area        | Alias   | What the area holds                                                                                                                                                 |
+| ----------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `build`     |         | `bin\` and `obj\` of every project of the solution                                                                                                                  |
+| `artifacts` |         | [`artifacts\`](../../02-directory-structure.md#artifacts) in the home directory, the results of builds                                                              |
+| `scratch`   | `temp`  | [`.buildvana-temp\`](../../02-directory-structure.md#buildvana-temp) in the home directory, the scratch directory of `bv`                                           |
+| `test`      | `tests` | `TestResults\` in the home directory, where [`bv test`](#bv-test) writes the test results.<br>Note that `TestResults\` directories under projects are not affected. |
+| `hooks`     |         | the build cache of every [hook](../03-hooks.md#cleaning-hook-build-caches)                                                                                          |
+| `vs`        |         | `.vs\` in the home directory, which Visual Studio writes                                                                                                            |
+| `resharper` | `rs`    | `_ReSharper.Caches\` in the home directory, which ReSharper writes                                                                                                  |
+| `default`   |         | the areas `build`, `artifacts`, `scratch`, `test`, and `hooks`                                                                                                      |
+| `all`       |         | the areas of `default`, and the areas `vs` and `resharper`                                                                                                          |
+
+Without an argument, `bv clean` wipes the area `default`.
+It therefore leaves `.vs\` and `_ReSharper.Caches\` in place.
+This lets `bv clean` run concurrently with Visual Studio and ReSharper.
+
+`bv clean all` wipes all areas, including Visual Studio's and ReSharper's files that the `default` area leaves alone.
+
+With arguments, `bv clean` only wipes the specified areas:
+
+```shell
+bv clean artifacts test
+```
+
+An argument is the name or the alias of an area.
+Case is not important: `bv clean Artifacts ReSharper VS` wipes the areas `artifacts`, `resharper`, and `vs`.
+
+`bv clean` wipes the areas in the order of the table, whatever the order of the arguments.
+
+An argument that is not an area name or alias is refused with exit code 2.
+No wipe occurs in this case, even if some of the arguments are valid:
+
+```text
+error: Unknown area 'bogus' for command 'clean'. Accepted areas: build, artifacts, scratch, temp, test, tests, hooks, vs, resharper, rs, default, all.
+```
+
+`bv clean` needs the solution file of the home directory, whichever areas it wipes.
+In a home directory without one, `bv clean vs` fails with exit code 1, as `bv clean` does.
+
 `bv clean` runs no `dotnet` command, needs no SDK version check, and refuses a `--` separator, because it has nothing to forward to.
-It does what `dotnet clean` does, and more.
+
+The other commands of the build pipeline take no area.
+Their clean step wipes the area `default`, and so does the clean step of [`bv release`](release.md#the-steps).
 
 ## `bv restore`
 
@@ -67,7 +105,7 @@ It does what `dotnet clean` does, and more.
 bv restore [OPTIONS] [-- <ARGS FORWARDED TO DOTNET>]
 ```
 
-`bv restore` cleans, then runs `dotnet restore` on the solution, with `--disable-parallel`.
+`bv restore` cleans [the `default` area](#bv-clean), then runs `dotnet restore` on the solution, with `--disable-parallel`.
 
 ## `bv build`
 
@@ -75,7 +113,7 @@ bv restore [OPTIONS] [-- <ARGS FORWARDED TO DOTNET>]
 bv build [OPTIONS] [-- <ARGS FORWARDED TO DOTNET>]
 ```
 
-`bv build` cleans, restores, then runs `dotnet build` on the solution, with `--no-restore`.
+`bv build` cleans [the `default` area](#bv-clean), restores, then runs `dotnet build` on the solution, with `--no-restore`.
 
 `-f` or `--framework` names a target framework, and `bv build` then builds that target framework alone:
 
@@ -127,7 +165,7 @@ It gets the arguments that [The pipeline](#the-pipeline) lists, and the properti
 bv test [OPTIONS] [-- <ARGS FORWARDED TO DOTNET>]
 ```
 
-`bv test` cleans, restores, builds, then runs the tests of the solution.
+`bv test` cleans [the `default` area](#bv-clean), restores, builds, then runs the tests of the solution.
 
 Microsoft.Testing.Platform is the only test runner `bv` supports.
 A test project is a project whose `IsTestingPlatformApplication` property evaluates to `true`.
@@ -199,7 +237,7 @@ A tool that consumes coverage, such as the Codecov action, then reads several `*
 bv pack [OPTIONS] [-- <ARGS FORWARDED TO DOTNET>]
 ```
 
-`bv pack` cleans, restores, builds, tests, then runs `dotnet pack` on the solution, with `--no-restore` and `--no-build`.
+`bv pack` cleans [the `default` area](#bv-clean), restores, builds, tests, then runs `dotnet pack` on the solution, with `--no-restore` and `--no-build`.
 The packages go to `artifacts\<configuration>\`, such as `artifacts\Release\`.
 Buildvana SDK may make the `Pack` target produce other artifacts, such as setup executables, in the same directory.
 
@@ -220,8 +258,9 @@ A forwarded argument that moves the output, such as `-p:OutputPath=...`, makes t
 
 A malformed or unknown forwarded argument is an error from `dotnet`, or from the test application under `dotnet test`, and not from `bv`.
 
-Before `--`, a build pipeline command accepts the global options and its own [options](#options), and nothing else.
-Any other option, and any argument, is refused with exit code 2:
+Before `--`, a build pipeline command accepts the global options and its own [options](#options).
+`bv clean` also accepts the names of [areas](#bv-clean).
+Any other option, and any other argument, is refused with exit code 2:
 
 ```text
 error: Unknown option '-m:8' for command 'build'. Forward arguments to dotnet after '--', e.g. 'bv build -- -m:8'.
@@ -268,7 +307,9 @@ They are no home directory, no solution file, a `buildvana.jsonc` that does not 
 A file that `bv` cannot read or write is a cause at any step.
 Examples are a file of the evaluation that [The pipeline](#the-pipeline) describes, and the project file written under `.buildvana-temp\` for `--framework`.
 
-Code 2 is a refusal of the command line: an option the command does not accept before `--`, or an argument there.
+Code 2 is a refusal of the command line.
+Before `--`, `bv` refuses an option that the command does not accept.
+It also refuses an argument there, except the name of an [area](#bv-clean) after `bv clean`.
 An option of `bv` with a blank value, or with none, is refused too, also after `--`.
 
 Code 3 says that a `dotnet` command failed, and the message reports its exit code.
@@ -312,3 +353,22 @@ Remove the nearer file, or make it import the file of the same name above it:
 ```
 
 A nearer `Directory.Build.targets` imports `Directory.Build.targets` the same way.
+
+## Migration of the directories that `bv` no longer deletes
+
+Earlier versions of `bv` deleted three more directories of the home directory: `.vs\`, `_ReSharper.Caches\`, and `temp\`.
+`bv clean` deleted them, and so did the clean step of `bv restore`, `bv build`, `bv test`, `bv pack`, and `bv release`.
+
+`bv clean` without an argument and the clean step now wipe the area `default`, as [`bv clean`](#bv-clean) says.
+That area holds none of the three directories.
+
+The areas `vs` and `resharper` hold `.vs\` and `_ReSharper.Caches\`.
+To delete both directories with everything in `default`, run `bv clean` with the area `all`:
+
+```shell
+bv clean all
+```
+
+No area holds `temp\`, because Buildvana writes nothing there.
+`temp` is an alias of the area `scratch`, so `bv clean temp` deletes `.buildvana-temp\`, and leaves `temp\` in place.
+When a tool of yours writes to `temp\`, its housekeeping is up to you.
