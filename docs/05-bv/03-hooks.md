@@ -354,7 +354,8 @@ It compiles under the same rules as the rest of the repository, warnings as erro
 
 The .NET SDK caches the build of a file-based app, and the cache may miss a change to an implicit build file.
 `bv clean` clears the cache of every `.cs` file under `.buildvana/hooks/`, by deleting the artifacts directory of each.
-It also deletes `.buildvana-temp/`, the last args files included.
+Those caches are the [area](05-commands/build-pipeline.md#bv-clean) `hooks` of `bv clean`, so `bv clean hooks` clears them and deletes nothing else.
+Without an argument, `bv clean` also deletes `.buildvana-temp/`, the last args files included.
 A CI runner starts from an empty cache.
 
 ## Contract evolution
