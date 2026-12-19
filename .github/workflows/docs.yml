@@ -50,12 +50,14 @@ jobs:
     # The order is by version and not by date, because a servicing branch releases a lower version after a higher one.
     # Of two releases with the same numbers, the stable one is the higher.
     # While the repository has no stable release, both parts describe the release with the highest version.
+    # A release whose tag is not a bare version, such as v1.0.0-alpha.1, has no place in that order, and the selection skips it.
     - name: Select the releases
       id: releases
       shell: bash
       run: |
         gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --exclude-drafts --json tagName,isPrerelease --jq '
-          if length == 0 then error("The repository has no release to describe.") else . end
+          map(select(.tagName | test("^[0-9]+(\\.[0-9]+)*(-|$)")))
+          | if length == 0 then error("The repository has no release to describe.") else . end
           | sort_by((.tagName | split("-")[0] | split(".") | map(tonumber)) + [if .isPrerelease then 0 else 1 end])
           | { preview: last, stable: (map(select(.isPrerelease | not)) | last) }
           | "stable=\((.stable // .preview).tagName)", "preview=\(.preview.tagName)"
