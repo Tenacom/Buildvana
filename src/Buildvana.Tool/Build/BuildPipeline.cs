@@ -263,7 +263,8 @@ internal sealed class BuildPipeline
         foreach (var projectFile in selection.UnreachedProjects)
         {
             var project = Path.GetFileName(projectFile);
-            _reporter.Notice($"Building {project} for every target framework: Buildvana SDK does not reach it, so its target frameworks are unknown.");
+            _reporter.Notice(
+                $"Building {project} for every target framework: Buildvana SDK does not reach it, so its target frameworks are unknown.");
         }
 
         foreach (var targetFramework in selection.UnmatchedFrameworks)
@@ -320,7 +321,8 @@ internal sealed class BuildPipeline
                 _reporter.Detail($"Running the {targetFramework} tests of {project}.");
                 break;
             case TestSkipReason.UnsupportedHost:
-                _reporter.Notice($"Skipping the {targetFramework} tests of {project}: they run on {application.RequiredOperatingSystem} alone.");
+                _reporter.Notice(
+                    $"Skipping the {targetFramework} tests of {project}: they run on {application.RequiredOperatingSystem} alone.");
                 break;
             case TestSkipReason.NotRequested:
                 _reporter.Info($"Skipping the {targetFramework} tests of {project}: --framework does not name {targetFramework}.");
