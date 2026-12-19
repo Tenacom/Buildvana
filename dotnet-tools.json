@@ -3,7 +3,7 @@
   "isRoot": true,
   "tools": {
     "bv": {
-      "version": "3.0.1-preview",
+      "version": "3.0.5-preview",
       "commands": [
         "bv"
       ],
