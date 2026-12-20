@@ -105,6 +105,7 @@ resharper_use_utf8_string_literal_highlighting = warning
 # NUnit
 
 # Potential Code Quality Issues
+resharper_must_use_return_value_highlighting = warning
 resharper_merge_cast_with_type_check_highlighting = warning
 
 # Redundancies in Code
