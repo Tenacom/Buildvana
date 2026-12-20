@@ -308,7 +308,7 @@ markdownlint runs with the configuration in `.markdownlint-cli2.jsonc`, which ho
 The tool runs in two ways:
 
 - `dotnet run .claude/tools/lint-docs.cs` runs it alone, from the home directory.
-- `dotnet run .claude/tools/inspect.cs --gate` runs it as its first phase.
+- `dotnet run .claude/tools/inspect.cs --gate` and `dotnet run .claude/tools/inspect.cs --docs` run it as their first phase.
 
 The tool reads these files: the root `README.md`, `CHANGELOG.md`, the `NuGet-README.md` files, and the files under `docs/`. A `README.md` elsewhere gets no check.
 

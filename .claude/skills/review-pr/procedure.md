@@ -185,8 +185,8 @@ completed, stop and tell the user why.
 
 ## What the gate and CI already cover
 
-- `dotnet run .claude/tools/inspect.cs --gate` runs before every push to the PR branch.
-  It checks the documentation, builds the code, runs the tests, and analyzes the solution
+- `dotnet run .claude/tools/inspect.cs --gate` runs before every push to the PR branch
+  that changes more than documentation. It checks the documentation, builds the code, runs the tests, and analyzes the solution
   with ReSharper at WARNING severity and above. The CI that `rules/project/repository.md`
   names runs the build and the tests again at every push.
 - The checks are the result of that CI on the head commit. A passing check is a fact

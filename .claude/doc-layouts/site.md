@@ -178,6 +178,8 @@ The generator shows no folder without a page. A planned folder therefore reaches
 
 The generator runs as a phase of `inspect.cs --gate`. It reads the packages the gate built, and the gate reports each of its warnings as an error.
 
+`inspect.cs --docs` runs the generator the same way, without a build. It reads the packages that the last `bv pack` left.
+
 A warning of the generator is a defect of one of two things:
 
 - an XML comment, such as a `cref` that names no member;

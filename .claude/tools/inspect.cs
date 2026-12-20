@@ -28,6 +28,12 @@
  *                                                 panel lists hints too. Rejected together with --gate rather
  *                                                 than ignored, because a switch that silently does nothing is
  *                                                 worse than one that refuses.
+ *   `dotnet run .claude/tools/inspect.cs --docs`  the documentation phases of the gate alone: `lint-docs.cs`,
+ *                                                 then the generator of the documentation site when the home
+ *                                                 directory holds `docgen.json`. No build runs, so the generator
+ *                                                 reads the packages that an earlier `bv pack` left. Exits
+ *                                                 non-zero if anything at all was reported. Rejected together
+ *                                                 with --gate or --all.
  *
  * Both modes write one `path(line,col): severity ID: message` per diagnostic to standard output and nothing
  * else, which is what the `$msCompile` problem matcher consumes; progress and failure context go to standard
@@ -52,10 +58,11 @@ const string BuildConfiguration = "Release";
 // The configuration file of the generator of the documentation site. A repository without the file has no site.
 const string DocgenConfigFileName = "docgen.json";
 
-const string Usage = "Usage: dotnet run .claude/tools/inspect.cs [--gate | --all]";
+const string Usage = "Usage: dotnet run .claude/tools/inspect.cs [--gate | --all | --docs]";
 
 var gate = false;
 var all = false;
+var docs = false;
 foreach (var argument in args)
 {
     if (string.Equals(argument, "--gate", StringComparison.Ordinal))
@@ -70,6 +77,12 @@ foreach (var argument in args)
         continue;
     }
 
+    if (string.Equals(argument, "--docs", StringComparison.Ordinal))
+    {
+        docs = true;
+        continue;
+    }
+
     Console.Error.WriteLine($"Unknown argument: {argument}");
     Console.Error.WriteLine(Usage);
     return 2;
@@ -78,6 +91,13 @@ foreach (var argument in args)
 if (gate && all)
 {
     Console.Error.WriteLine("--all cannot be combined with --gate: the gate reports at WARNING severity and above.");
+    Console.Error.WriteLine(Usage);
+    return 2;
+}
+
+if (docs && (gate || all))
+{
+    Console.Error.WriteLine("--docs cannot be combined with --gate or --all: it runs neither the build nor the inspection.");
     Console.Error.WriteLine(Usage);
     return 2;
 }
@@ -126,7 +146,7 @@ var lintDocs = Run(
     "dotnet",
     ["run", lintDocsPath, repoRoot],
     repoRoot,
-    line => gate && line.StartsWith("=== ", StringComparison.Ordinal));
+    line => (gate || docs) && line.StartsWith("=== ", StringComparison.Ordinal));
 var docsDiagnostics = lintDocs.Lines.Where(line => findingRegex.IsMatch(line)).ToList();
 
 // lint-docs exits 1 on findings. `dotnet run` exits 1 when it cannot build the tool, with compiler errors in
@@ -146,6 +166,27 @@ if (lintDocsFailed)
 foreach (var diagnostic in docsDiagnostics)
 {
     Console.WriteLine(diagnostic);
+}
+
+if (docs)
+{
+    _ = Directory.CreateDirectory(scratchPath);
+    File.WriteAllLines(Path.Combine(scratchPath, "lint-docs.log"), lintDocs.Lines);
+    var hasSite = File.Exists(Path.Combine(repoRoot, DocgenConfigFileName));
+    var siteDiagnostics = new List<string>();
+    if (hasSite && !TryRunGenerator(repoRoot, scratchPath, siteDiagnostics))
+    {
+        return 2;
+    }
+
+    var docsPassed = docsDiagnostics.Count == 0 && siteDiagnostics.Count == 0;
+    if (docsPassed)
+    {
+        var docsPhases = hasSite ? "lint-docs nor the generator of the documentation site" : "lint-docs";
+        Console.Error.WriteLine($"=== docs passed: neither {docsPhases} reported anything ===");
+    }
+
+    return docsPassed ? 0 : 1;
 }
 
 // The gate stands in for the whole pre-push sanity check, so it packs: that runs the tests and leaves the
@@ -218,60 +259,13 @@ if (!buildIsClean)
         : 2;
 }
 
-// The generator reads the packages that `docgen.json` names, which only `bv pack` produces, so it runs in the gate
-// alone. Its findings do not stop the inspection: the gate reports everything it can in one run.
+// The generator reads the packages that `docgen.json` names, which only `bv pack` produces, so it runs after a
+// build in the gate alone. Its findings do not stop the inspection: the gate reports everything it can in one run.
 var docgenDiagnostics = new List<string>();
 var runDocgen = gate && File.Exists(Path.Combine(repoRoot, DocgenConfigFileName));
-if (runDocgen)
+if (runDocgen && !TryRunGenerator(repoRoot, scratchPath, docgenDiagnostics))
 {
-    Console.Error.WriteLine("info: running the generator of the documentation site...");
-
-    string[] docgenArguments = [
-        "Meziantou.DocumentationGenerator",
-        "build",
-        "--output",
-        Path.Combine(scratchPath, "docgen-site"),
-        "--warnaserror",
-    ];
-
-    var docgen = Run("dotnet", docgenArguments, repoRoot, _ => false);
-    File.WriteAllLines(Path.Combine(scratchPath, "docgen.log"), docgen.Lines);
-
-    // A diagnostic of the generator is `<origin>: error DG1234: <message>`, where the origin names a package, a
-    // target framework, and a symbol, or a file of the site. It becomes the message of a diagnostic of `docgen`.
-    var docgenRegex = new Regex(
-        @"^(?<origin>.+?): (?<severity>error|warning) (?<code>DG\d+): (?<message>.*)$",
-        RegexOptions.CultureInvariant);
-    foreach (var line in docgen.Lines)
-    {
-        var match = docgenRegex.Match(line);
-        if (match.Success)
-        {
-            var groups = match.Groups;
-            var message = $"{groups["origin"].Value}: {groups["message"].Value}";
-            docgenDiagnostics.Add($"docgen: {groups["severity"].Value} {groups["code"].Value}: {message}");
-        }
-    }
-
-    // The generator exits 1 on a failed build, with or without diagnostics. `dotnet` exits non-zero as well when
-    // the tool is not in the manifest. Without a diagnostic, nothing was checked.
-    if (docgen.ExitCode != 0 && docgenDiagnostics.Count == 0)
-    {
-        Console.Error.WriteLine($"The generator of the documentation site failed with exit code {docgen.ExitCode}.");
-        Console.Error.WriteLine($"Last {TailLineCount} lines of {Path.Combine(scratchPath, "docgen.log")}:");
-        foreach (var line in docgen.Lines.TakeLast(TailLineCount))
-        {
-            Console.Error.WriteLine(line);
-        }
-
-        return 2;
-    }
-
-    Console.Error.WriteLine($"=== docgen: {docgenDiagnostics.Count} diagnostic(s) ===");
-    foreach (var diagnostic in docgenDiagnostics)
-    {
-        Console.WriteLine(diagnostic);
-    }
+    return 2;
 }
 
 // --all has to name the lowest severity rather than leave the option out: inspectcode's own default is
@@ -445,6 +439,63 @@ static string FindSolutionFileName(string homeDirectory)
     }
 
     return candidates.Length > 0 ? Path.GetFileName(candidates[0]) : string.Empty;
+}
+
+// Runs the generator of the documentation site, adds each of its diagnostics to the list, and prints them. Returns
+// false when the generator failed without a diagnostic, which means that nothing was checked.
+static bool TryRunGenerator(string repoRoot, string scratchPath, List<string> diagnostics)
+{
+    Console.Error.WriteLine("info: running the generator of the documentation site...");
+
+    string[] arguments = [
+        "Meziantou.DocumentationGenerator",
+        "build",
+        "--output",
+        Path.Combine(scratchPath, "docgen-site"),
+        "--warnaserror",
+    ];
+
+    var docgen = Run("dotnet", arguments, repoRoot, _ => false);
+    var logPath = Path.Combine(scratchPath, "docgen.log");
+    File.WriteAllLines(logPath, docgen.Lines);
+
+    // A diagnostic of the generator is `<origin>: error DG1234: <message>`, where the origin names a package, a
+    // target framework, and a symbol, or a file of the site. It becomes the message of a diagnostic of `docgen`.
+    var docgenRegex = new Regex(
+        @"^(?<origin>.+?): (?<severity>error|warning) (?<code>DG\d+): (?<message>.*)$",
+        RegexOptions.CultureInvariant);
+    foreach (var line in docgen.Lines)
+    {
+        var match = docgenRegex.Match(line);
+        if (match.Success)
+        {
+            var groups = match.Groups;
+            var message = $"{groups["origin"].Value}: {groups["message"].Value}";
+            diagnostics.Add($"docgen: {groups["severity"].Value} {groups["code"].Value}: {message}");
+        }
+    }
+
+    // The generator exits 1 on a failed build, with or without diagnostics. `dotnet` exits non-zero as well when
+    // the tool is not in the manifest.
+    if (docgen.ExitCode != 0 && diagnostics.Count == 0)
+    {
+        Console.Error.WriteLine($"The generator of the documentation site failed with exit code {docgen.ExitCode}.");
+        Console.Error.WriteLine($"Last {TailLineCount} lines of {logPath}:");
+        foreach (var line in docgen.Lines.TakeLast(TailLineCount))
+        {
+            Console.Error.WriteLine(line);
+        }
+
+        return false;
+    }
+
+    Console.Error.WriteLine($"=== docgen: {diagnostics.Count} diagnostic(s) ===");
+    foreach (var diagnostic in diagnostics)
+    {
+        Console.WriteLine(diagnostic);
+    }
+
+    return true;
 }
 
 static (int ExitCode, List<string> Lines) Run(
