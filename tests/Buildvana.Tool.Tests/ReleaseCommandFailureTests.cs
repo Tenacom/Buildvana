@@ -76,6 +76,29 @@ internal sealed class ReleaseCommandFailureTests
     }
 
     [Test]
+    public async Task Release_WhenStagingFails_PushesNoPackage_AndResetsTheBranch()
+    {
+        using var harness = new ReleaseHarness(new() {
+            OnStaging = () => throw new BuildFailedException("The server said no."),
+        });
+        var initialSha = harness.Repo.HeadSha;
+
+        // ReSharper disable once AccessToDisposedClosure // False positive: the assertion invokes Act before the harness is disposed
+        Task<int> Act() => harness.RunAsync();
+
+        _ = await Assert.That(Act).Throws<BuildFailedException>();
+
+        await Assert.That(harness.Events.Select(static x => x.Name)).DoesNotContain("nuget-push");
+        await Assert.That(harness.Repo.GetCommits(1)[0].Sha).IsEqualTo(initialSha);
+        await Assert.That(harness.Repo.GetRemoteTipSha()).IsEqualTo(initialSha);
+        await Assert.That(harness.Repo.TagNames.Count).IsEqualTo(0);
+        await Assert.That(harness.Repo.GetRemoteTagSha(ReleasedVersion)).IsNull();
+        var publisher = await Assert.That(harness.Publisher).IsNotNull();
+        await Assert.That(publisher.IsPublished).IsFalse();
+        await Assert.That(publisher.IsUndone).IsTrue();
+    }
+
+    [Test]
     public async Task Release_WithoutRepositoryUrl_FailsBeforeBuilding()
     {
         using var harness = new ReleaseHarness(new() { RepositoryUrl = null });
