@@ -17,9 +17,19 @@ Every project has one target framework, as "Target platforms" below says, so eve
 Project names follow a four-tier convention:
 
 - `Buildvana.Core.*`: internal libraries shared between sibling projects in this repo, not packaged. A Core library may depend on other `Buildvana.Core.*` libraries, on `Buildvana.Runtime`, and on ordinary BCL and NuGet dependencies. It must stay host-agnostic, so it holds no host reference, MSBuild included. `Buildvana.Runtime` is allowed because its BCL-only dependency closure keeps the tier host-agnostic. See "Core tier layout" below.
-- `Buildvana.Runtime`: packaged library holding the typed model of Buildvana configuration and run-time information, such as hook args and well-known paths. Hooks consume it through an SDK-supplied version pin, and so do `bv` and the SDK tasks. Its serialization is source-generated, in `BuildvanaJsonContext`, so that the same code works in file-based apps, where reflection-based JSON serialization is disabled. Its public surface is an additive-only contract. Its dependency closure must stay BCL-only, so it references no unpackaged `Buildvana.Core.*` project, and the baseline-dependency allowance in `dependency-management.md` does not extend to it. The prohibition is one-directional, and `Buildvana.Core.*` projects may reference `Buildvana.Runtime`.
+- `Buildvana.Runtime`: packaged library holding the typed model of Buildvana configuration and run-time information, such as hook args and well-known paths. Hooks consume it through an SDK-supplied version pin, and so do `bv` and the SDK tasks. Its serialization is source-generated, in `BuildvanaJsonContext`, so that the same code works in file-based apps, where reflection-based JSON serialization is disabled. Its public surface is additive-only, as "The public surface of `Buildvana.Runtime`" below says. Its dependency closure must stay BCL-only, so it references no unpackaged `Buildvana.Core.*` project, and the baseline-dependency allowance in `dependency-management.md` does not extend to it. The prohibition is one-directional, and `Buildvana.Core.*` projects may reference `Buildvana.Runtime`.
 - `Buildvana.Sdk.*`: the MSBuild SDK and its components, such as tasks and source generators. Only `Buildvana.Sdk` is packaged, and it bundles the others.
 - `Buildvana.Tool`: the `bv` .NET CLI global tool, packaged as a `dotnet tool`.
+
+### The public surface of `Buildvana.Runtime`
+
+The public surface of `Buildvana.Runtime` is additive-only. Code in other repositories compiles against the package, as a hook does. That code must keep working with every later version of the package.
+
+- A shipped member is never removed, and never changes its meaning.
+- A member that must change gets a replacement beside it, and the old member gets `[Obsolete]`.
+- A major version of Buildvana is no exception. It signals a break in `bv`, in Buildvana SDK, or in `buildvana.jsonc`, and never in `Buildvana.Runtime`.
+
+The hook types are the one exception, such as `HookArgs` and the args type of each event. They go together with hooks, in a preview of version 3.0. No code that references them is then left.
 
 ### `.Abstractions` discipline
 
