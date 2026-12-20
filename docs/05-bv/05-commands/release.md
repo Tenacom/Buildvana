@@ -3,7 +3,6 @@ title: Release
 ---
 
 `bv release` publishes a release of the repository: it builds, tags, pushes the packages, and creates the release on the Git host.
-This page says what the command checks, what it does step by step, and what it undoes when a step fails.
 
 ## Preconditions
 
@@ -51,10 +50,11 @@ Before building anything, `bv release` checks what a build cannot change:
 10. [`GITHUB_OUTPUT`](../02-environment-variables.md#github_output) is set, on GitHub Actions and on Gitea Actions.
     [`FORGEJO_OUTPUT`](../02-environment-variables.md#forgejo_output) is set, on Forgejo Actions, which takes Forgejo Runner 9.0.0 or later.
 
-[`bv info`](info.md) reports the release remote, the Git host, the token, and the committer identity, without releasing.
+[`bv info`](info.md) reports the release remote, the Git host, the token, and the committer identity.
 
-`bv` reads the latest versions from the tags reachable from `HEAD`, so the clone needs the full history.
-With `actions/checkout`, that is `fetch-depth: 0`.
+> [!IMPORTANT]
+> `bv` reads the latest versions from the tags reachable from `HEAD`, so the clone needs the full history.  
+> A release workflow that uses `actions/checkout` on GitHub, Gitea, or Forgejo should specify `fetch-depth: 0`.
 
 ## The release remote
 
@@ -74,8 +74,8 @@ When no remote matches, the release fails, and the message names the remotes of 
 
 ## The steps
 
-1. Check that the token can publish on the host, so that a token without permission fails the release early.
-   On GitHub, create a provisional draft release, named `<version> [provisional]`.
+1. Check the access of the token on the host, so that a token without access fails the release early.
+   On GitHub, read the repository, and check no permission, as [Publishing on GitHub](#publishing-on-github) says.
    On GitLab, read the releases of the project, and check the role of the token, as [Publishing on GitLab](#publishing-on-gitlab) says.
    On Gitea and Forgejo, read the repository, and check that its releases are enabled and that the token can push to it.
 2. Rewrite `VERSION` when the version spec change is not `none`, with the tag `versioning.prereleaseTag` names.
@@ -100,8 +100,10 @@ When no remote matches, the release fails, and the message names the remotes of 
 15. Create the post-release commit, when the `release/post-release` hook or the rewrites changed a file.
 16. Collect the release assets, and have the host check them, as [Publishing](#publishing) says.
 17. Create the release tag, push the commits, and push the tag, as [The release tag](#the-release-tag) says.
-18. Push the packages to the NuGet feed, as [Publishing](#publishing) says.
-19. Publish the release on the host, and write the `version` step output.
+18. On GitHub and on GitLab, upload the release assets to the host, as [Publishing](#publishing) says.
+    On GitHub, the assets go to a draft release, created in this step.
+19. Push the packages to the NuGet feed, as [Publishing](#publishing) says.
+20. Publish the release on the host, and write the `version` step output.
 
 Every step is undone when a later step fails, as [Rollback](#rollback) says.
 
@@ -205,7 +207,11 @@ When the path of a line names a file that does not exist, the release fails too.
 `bv` collects the assets before it pushes the commits.
 Such a line, or an asset refused by the host, therefore fails the release before anything leaves the clone.
 
-`bv` then publishes the release on the Git host, as the sections below say.
+On GitHub and on GitLab, `bv` uploads the assets to the Git host before it pushes the packages.
+A failed upload therefore fails the release before the packages reach the NuGet feed.
+On Gitea and on Forgejo, `bv` uploads the assets after it pushes the packages.
+
+After the push of the packages, `bv` publishes the release on the Git host, as the sections below say.
 On GitHub Actions and on Gitea Actions, `bv` appends `version=<version>` to the file [`GITHUB_OUTPUT`](../02-environment-variables.md#github_output) names, for the later steps of the job.
 On Forgejo Actions, the file is the one [`FORGEJO_OUTPUT`](../02-environment-variables.md#forgejo_output) names.
 The last line of a release is `notice: Published release <version> with <count> assets.`
@@ -216,11 +222,21 @@ The last line of a release is `notice: Published release <version> with <count> 
 For `github.com`, the API is at `https://api.github.com`.
 A host whose name ends in `.ghe.com` belongs to GitHub Enterprise Cloud with data residency, and its API is at `https://api.<host>`.
 `bv` takes any other host for a GitHub Enterprise Server, whose API is at `https://<host>/api/v3`.
-An asset upload goes to the address that GitHub states in the answer to the creation of the draft release.
 
-`bv` then uploads the assets, and turns the draft into the release.
-The release is named after the version, its tag is the release tag, and the prerelease flag follows the version.
+Before the release commit, `bv` reads the repository.
+When the token named by `hosts.github.tokenEnv` cannot reach the repository, the release fails.
+`bv` checks no permission of the token, because GitHub does not report the permissions of the `GITHUB_TOKEN` of a workflow.
+A token that cannot push therefore fails the release at the push of the commits.
+A token that can push can also create the release, because GitHub asks write access to the contents of the repository for both.
+
+After the push of the tag, `bv` creates a draft release on the release tag, and uploads the assets to it.
+An asset upload goes to the address that GitHub states in the answer to the creation of the draft.
+When an upload fails, the release fails before `bv` pushes anything to the NuGet feed.
+
+The draft is named after the version, and its prerelease flag follows the version.
 Its description is a link to `CHANGELOG.md` on the release branch, followed by the notes GitHub generates.
+
+After the push to the NuGet feed, `bv` publishes the draft, and changes nothing else of it.
 
 GitHub names each asset after its file, so two assets of a release differ in file name.
 Two assets with the same file name fail the release before the push of the commits.
@@ -251,10 +267,12 @@ A job token has the access of the user who started the job.
 It pushes only when the project enables "Allow Git push requests to the repository".
 The setting is under **Settings > CI/CD > Job token permissions**, and is generally available from GitLab 18.4.
 
-`bv` uploads each asset to the generic package registry of the project, as one file of one package.
+After the push of the tag, `bv` uploads each asset to the generic package registry of the project, as one file of one package.
 The package is named after the repository, the last segment of the path of `repository.url`.
 Its version is the release tag.
-`bv` then creates the release, named after the version, on the release tag.
+When an upload fails, the release fails before `bv` pushes anything to the NuGet feed.
+
+After the push to the NuGet feed, `bv` creates the release, named after the version, on the release tag.
 Each asset gets a release link of type `package`, which points at the package file.
 The name of the link is the description of the asset, and its direct asset path is `/<file name>`.
 
@@ -283,7 +301,8 @@ Its user needs write access to the code and to the releases of the repository.
 Before the release commit, `bv` reads the repository.
 The release fails when the releases of the repository are disabled, or when the token cannot push to the repository.
 Gitea does not state whether the token can write releases.
-A token without that access fails the release after the push of the tag, and the rollback deletes the tag.
+A token without that access fails the release after the push to the NuGet feed.
+The rollback then deletes the tag, and the packages stay on the feed.
 
 The Gitea runner puts no token in the environment of a step.
 The token of the job is the `GITEA_TOKEN` secret, so the step that runs `bv release` maps it to the variable:
@@ -298,7 +317,7 @@ By default, the token of the job has write access to its repository.
 When the settings of the repository or of its owner restrict the token, the job needs `contents: write` in its `permissions`.
 A push with the token of the job starts no workflow, so no workflow runs on the release tag.
 
-After the push of the tag, `bv` creates a draft release on the release tag, uploads the assets, and publishes the draft.
+After the push to the NuGet feed, `bv` creates a draft release on the release tag, uploads the assets, and publishes the draft.
 The release is named after the version, and the prerelease flag follows the version.
 Its description is a link to `CHANGELOG.md` on the release branch.
 
@@ -323,7 +342,8 @@ An access token limited to specific repositories must list this repository.
 Before the release commit, `bv` reads the repository.
 The release fails when the releases of the repository are disabled, or when the token cannot push to the repository.
 Forgejo does not state whether the token can write releases.
-A token without that access fails the release after the push of the tag, and the rollback deletes the tag.
+A token without that access fails the release after the push to the NuGet feed.
+The rollback then deletes the tag, and the packages stay on the feed.
 
 The Forgejo runner sets `FORGEJO_TOKEN` to the token of the job in the environment of every step.
 The default of `hosts.forgejo.tokenEnv` therefore needs no setup.
@@ -331,7 +351,7 @@ The token of the job has write access to its repository, and read access in a pu
 No setting changes either.
 A push with the token of the job starts no workflow, so no workflow runs on the release tag.
 
-After the push of the tag, `bv` creates a draft release on the release tag, uploads the assets, and publishes the draft.
+After the push to the NuGet feed, `bv` creates a draft release on the release tag, uploads the assets, and publishes the draft.
 The release is named after the version, and the prerelease flag follows the version.
 Its description is a link to `CHANGELOG.md` on the release branch.
 
@@ -351,7 +371,7 @@ The new changelog section gets a heading without a link, and its relative file l
 
 ## Rollback
 
-When a step fails, `bv release` undoes what the earlier steps did, in reverse order:
+When a step fails, `bv release` undoes what the earlier steps did, in this order:
 
 - it deletes the release tag from the release remote, when it was pushed, and from the clone;
 - it resets the branch to the commit before the release commit, post-release commit included;
@@ -362,6 +382,8 @@ When a step fails, `bv release` undoes what the earlier steps did, in reverse or
 
 A rollback action that fails is a warning, and the rollback goes on.
 Once the release is published and the step output is written, nothing is undone.
+
+A rollback does not remove a package from the NuGet feed.
 
 ## Options
 
