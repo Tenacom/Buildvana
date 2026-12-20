@@ -4,7 +4,7 @@ This file is specific to this repository. Rewrite it when `.claude` is copied to
 
 ## Baseline dependencies
 
-`Louis`, our own general-purpose library, and `CommunityToolkit.Diagnostics` rank alongside the BCL in this repository. Any other general-purpose, dependency-light utility library we adopt ranks the same. Where `architecture.md` calls for a BCL-only dependency closure, or for BCL-only types in public signatures, types from these libraries do not count against the rule.
+`Louis`, our own general-purpose library, ranks alongside the BCL in this repository. Any other general-purpose, dependency-light utility library we adopt ranks the same. Where `architecture.md` calls for a BCL-only dependency closure, or for BCL-only types in public signatures, types from these libraries do not count against the rule.
 
 The exception is `Buildvana.Runtime`, whose dependency closure must stay strictly BCL. Repository-owned hooks consume it, so every dependency it carries becomes one of theirs.
 
