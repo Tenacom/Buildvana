@@ -313,7 +313,6 @@ internal sealed class ServerReleaseTests
         await Assert.That(harness.Notices).Contains($"Published release {harness.ComputeVersion()} {expectedEnding}");
     }
 
-    // The tag goes before the commits it names, locally and on the remote, and the host-side release goes last.
     // A staged release is not published, so disposing it undoes the publisher with the rest.
     [Test]
     public async Task DisposeAsync_AfterStaging_UndoesThePublisher()
@@ -332,6 +331,7 @@ internal sealed class ServerReleaseTests
         await Assert.That(harness.Repo.TagNames.Count).IsEqualTo(0);
     }
 
+    // The tag goes before the commits it names, locally and on the remote, and the host-side release goes last.
     [Test]
     public async Task DisposeAsync_AfterPushingUpdates_DeletesTheTag_AndUndoesThePublisher()
     {
