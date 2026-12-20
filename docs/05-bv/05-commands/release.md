@@ -105,7 +105,7 @@ When no remote matches, the release fails, and the message names the remotes of 
 19. Push the packages to the NuGet feed, as [Publishing](#publishing) says.
 20. Publish the release on the host, and write the `version` step output.
 
-Every step is undone when a later step fails, as [Rollback](#rollback) says.
+When a step fails, `bv` undoes the steps before it, except the push to the NuGet feed, as [Rollback](#rollback) says.
 
 ## The release commit
 
