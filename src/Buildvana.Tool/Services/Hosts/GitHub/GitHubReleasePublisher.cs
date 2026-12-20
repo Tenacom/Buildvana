@@ -27,6 +27,7 @@ internal sealed class GitHubReleasePublisher : ReleasePublisher
     private readonly IGitService _git;
 
     private (GitHubRelease Release, string Tag)? _release;
+    private bool _staged;
     private bool _published;
 
     /// <summary>
@@ -119,13 +120,17 @@ internal sealed class GitHubReleasePublisher : ReleasePublisher
                 $"Uploading asset {i + 1} of {assetCount}: {Path.GetFileName(asset.Path)} ({asset.Description})..."));
             await UploadAssetAsync(release, asset).ConfigureAwait(false);
         }
+
+        _staged = true;
     }
 
     /// <inheritdoc/>
     public override async Task PublishAsync()
     {
-        var (release, tag) = _release ?? ThrowHelper.ThrowInvalidOperationException<(GitHubRelease, string)>(
-            "Internal error: cannot publish a release before staging it.");
+        var (release, tag) = _staged && _release is { } staged
+            ? staged
+            : ThrowHelper.ThrowInvalidOperationException<(GitHubRelease, string)>(
+                "Internal error: cannot publish a release before staging it.");
 
         _reporter.Info($"Publishing the draft release as {tag}...");
         var update = new GitHubReleaseUpdate { Draft = false };
