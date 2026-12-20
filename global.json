@@ -5,7 +5,7 @@
     "allowPrerelease": false
   },
   "msbuild-sdks": {
-    "Buildvana.Sdk": "3.0.10-preview",
+    "Buildvana.Sdk": "3.0.20-preview",
     "Microsoft.Build.NoTargets": "3.7.134"
   },
   "test": {
