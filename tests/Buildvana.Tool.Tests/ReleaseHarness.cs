@@ -221,6 +221,12 @@ internal sealed class ReleaseHarness : IDisposable
             stepOutputs: null);
 
     /// <summary>
+    /// Creates a release publisher for the Git host of the harness, the way <see cref="BeginReleaseAsync"/> does.
+    /// </summary>
+    /// <returns>The release publisher.</returns>
+    public ReleasePublisher CreateReleasePublisher() => _services.GetRequiredService<GitHost>().CreateReleasePublisher();
+
+    /// <summary>
     /// Computes the version of the repository as it now stands, the way a build of it would: this is what
     /// the pack step stamps on the packages, and what a later build of the released commit produces.
     /// </summary>
