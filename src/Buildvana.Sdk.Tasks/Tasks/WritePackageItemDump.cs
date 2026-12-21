@@ -131,9 +131,7 @@ public sealed class WritePackageItemDump : BuildvanaSdkTask
         }
         catch (Exception e) when (e.IsIORelatedException)
         {
-            BuildFailedException.ThrowNew(
-                string.Format(CultureInfo.InvariantCulture, Strings.CouldNotWriteFileFmt, path, e.Message),
-                e);
+            BuildFailedException.ThrowNew(string.Format(CultureInfo.InvariantCulture, Strings.CouldNotWriteFileFmt, path, e.Message), e);
         }
     }
 }

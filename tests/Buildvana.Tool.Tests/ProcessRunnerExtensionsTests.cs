@@ -67,8 +67,7 @@ internal sealed class ProcessRunnerExtensionsTests
         var runner = new FakeProcessRunner();
         var canceled = new CancellationToken(canceled: true);
 
-        await Assert.That(() => runner.RunOrFailBuildAsync("tool", [], cancellationToken: canceled))
-            .Throws<OperationCanceledException>();
+        await Assert.That(() => runner.RunOrFailBuildAsync("tool", [], cancellationToken: canceled)).Throws<OperationCanceledException>();
         await Assert.That(runner.Runs).IsEmpty();
     }
 

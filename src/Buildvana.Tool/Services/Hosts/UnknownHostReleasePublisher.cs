@@ -32,8 +32,7 @@ internal sealed class UnknownHostReleasePublisher(string hostName, IReporter rep
     /// <inheritdoc/>
     public override Task PublishAsync()
     {
-        var tag = _tag ?? InvalidOperationException.ThrowNew<string>(
-            "Internal error: cannot publish a release before staging it.");
+        var tag = _tag ?? InvalidOperationException.ThrowNew<string>("Internal error: cannot publish a release before staging it.");
 
         reporter.Notice($"No release page created for {tag}: bv cannot publish a release on {hostName}.");
         return Task.CompletedTask;

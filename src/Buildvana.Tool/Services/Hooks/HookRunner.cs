@@ -138,9 +138,7 @@ internal sealed class HookRunner
         // failure the runner would have reported on its own.
         if (acceptsPendingWork && result.ExitCode is not (0 or PendingWorkExitCode))
         {
-            BuildFailedException.ThrowNew(
-                ExitCodes.ExternalProgramFailed,
-                $"Hook {hookName} failed with exit code {result.ExitCode}.");
+            BuildFailedException.ThrowNew(ExitCodes.ExternalProgramFailed, $"Hook {hookName} failed with exit code {result.ExitCode}.");
         }
 
         _reporter.Notice($"Hook {hookName} ran.");
