@@ -180,7 +180,7 @@ internal sealed class DependenciesCommandHarness : IDisposable
     private ProcessResult RunDotNet(string executable, IReadOnlyList<string> args)
     {
         Record("tool");
-        return new ProcessResult($"{executable} {string.Join(' ', args)}", 0, string.Empty, string.Empty, TimeSpan.Zero);
+        return new ProcessResult(CommandLineFormatter.Format(executable, args), 0, string.Empty, string.Empty, TimeSpan.Zero);
     }
 
     private void Record(string name) => _steps.Add(new(name, _home.ReadFile(GlobalJsonName)));

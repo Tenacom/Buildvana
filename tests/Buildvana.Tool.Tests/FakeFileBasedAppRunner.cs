@@ -37,7 +37,7 @@ internal sealed class FakeFileBasedAppRunner : IFileBasedAppRunner
     {
         Runs.Add((path, environment, workingDirectory));
         OnRun?.Invoke(path, environment, workingDirectory);
-        var commandLine = $"dotnet run {path}";
+        var commandLine = CommandLineFormatter.Format("dotnet", ["run", path]);
         if (throwOnNonZero && ExitCode != 0)
         {
             BuildFailedException.ThrowNew(ExitCodes.ExternalProgramFailed, $"Process failed with exit code {ExitCode}: {commandLine}");

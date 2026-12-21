@@ -319,7 +319,7 @@ internal sealed class DelegationServiceTests
         using var home = CreateDelegatableHome("2.1.40-preview");
         var runner = new FakeProcessRunner {
             OnRun = static (executable, args) => new ProcessResult(
-                $"{executable} {string.Join(' ', args)}",
+                CommandLineFormatter.Format(executable, args),
                 0,
                 "Restored bv.\nRestored ngbv.",
                 string.Empty,
@@ -343,7 +343,7 @@ internal sealed class DelegationServiceTests
         using var home = CreateDelegatableHome("2.1.40-preview");
         var runner = new FakeProcessRunner {
             OnRun = static (executable, args) => new ProcessResult(
-                $"{executable} {string.Join(' ', args)}",
+                CommandLineFormatter.Format(executable, args),
                 1,
                 string.Empty,
                 "simulated failure",
