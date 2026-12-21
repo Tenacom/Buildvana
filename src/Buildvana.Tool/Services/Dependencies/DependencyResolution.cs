@@ -3,6 +3,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using Louis.Collections;
 using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
@@ -59,7 +60,7 @@ internal sealed record DependencyResolution
             NetSdk = inventory.NetSdk is { } netSdk ? Skipping(netSdk, policies) : null,
             Sdks = Skipping(inventory.Sdks, policies),
             Tools = Skipping(inventory.Tools, policies),
-            Packages = Skipping(inventory.Packages.Where(declaration => !gone.Contains(declaration)), policies),
+            Packages = Skipping(inventory.Packages.WhereNot(gone.Contains), policies),
         };
     }
 

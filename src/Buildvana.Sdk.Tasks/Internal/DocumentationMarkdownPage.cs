@@ -5,6 +5,7 @@ using System;
 using System.Collections.Frozen;
 using System.Linq;
 using System.Text;
+using Louis.Collections;
 using Meziantou.Framework.Markdown;
 using Meziantou.Framework.Markdown.Extensions.AutoIdentifiers;
 using Meziantou.Framework.Markdown.Extensions.Yaml;
@@ -57,7 +58,7 @@ internal sealed record DocumentationMarkdownPage(string? Title, string? Slug, Fr
         var anchors = document.Descendants<HeadingBlock>()
             .Where(heading => heading != leadingHeading)
             .Select(heading => heading.GetAttributes().Id)
-            .OfType<string>()
+            .WhereNotNull()
             .ToFrozenSet(StringComparer.Ordinal);
 
         return new(title, slug, anchors, leadingHeading?.GetAttributes().Id);

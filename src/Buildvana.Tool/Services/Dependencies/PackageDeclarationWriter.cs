@@ -8,6 +8,7 @@ using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Tool.Utilities;
+using Louis.Collections;
 using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
@@ -39,7 +40,7 @@ internal sealed class PackageDeclarationWriter(IHomeDirectoryProvider home, IRep
                 var targets = DeclarationWriting.TargetsOf(items);
                 var itemTypes = items
                     .Select(static move => move.Pin.ItemType)
-                    .OfType<string>()
+                    .WhereNotNull()
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray();
 
@@ -85,7 +86,7 @@ internal sealed class PackageDeclarationWriter(IHomeDirectoryProvider home, IRep
             var keys = DeclarationWriting.KeysOf(file);
             var itemTypes = file
                 .Select(static declaration => declaration.ItemType)
-                .OfType<string>()
+                .WhereNotNull()
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
