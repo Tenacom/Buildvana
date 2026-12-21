@@ -7,12 +7,12 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security;
-using System.Text;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Diagnostics;
 using Buildvana.Core.HomeDirectory;
 using Louis.Diagnostics;
+using Louis.Text;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -119,7 +119,7 @@ internal sealed class SidecarWriter(IHomeDirectoryProvider home, IReporter repor
             return false;
         }
 
-        File.WriteAllText(path, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        File.WriteAllText(path, content, Utf8Utility.Utf8NoBomEncoding);
         reporter.Detail($"Wrote {Name(path)}.");
         return true;
     }
