@@ -4,7 +4,7 @@
 using System;
 using Buildvana.Core;
 using Buildvana.Runtime;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Utilities;
 
@@ -30,7 +30,7 @@ internal static class RuntimeAccess
     /// </remarks>
     public static T Translate<T>(Func<T> accessor)
     {
-        Guard.IsNotNull(accessor);
+        Param.NotNull(accessor);
         try
         {
             return accessor();

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Buildvana.Core;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -42,8 +42,8 @@ internal sealed class DependencyApplier(
         IReadOnlySet<DependencyScope> scopes,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(resolution);
-        Guard.IsNotNull(scopes);
+        Param.NotNull(resolution);
+        Param.NotNull(scopes);
         if (scopes.Contains(DependencyScope.Packages))
         {
             packages.Write(resolution.Packages);
@@ -79,8 +79,8 @@ internal sealed class DependencyApplier(
     /// </remarks>
     public void ApplyNetSdk(DependencyResolution resolution, IReadOnlySet<DependencyScope> scopes)
     {
-        Guard.IsNotNull(resolution);
-        Guard.IsNotNull(scopes);
+        Param.NotNull(resolution);
+        Param.NotNull(scopes);
         if (scopes.Contains(DependencyScope.NetSdk) && resolution.NetSdk is { } baseline)
         {
             netSdk.Write(baseline);

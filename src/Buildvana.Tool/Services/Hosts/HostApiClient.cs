@@ -11,7 +11,7 @@ using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 using System.Threading.Tasks;
 using Buildvana.Core;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts;
 
@@ -40,9 +40,9 @@ internal abstract class HostApiClient : IDisposable
     /// instance.</param>
     protected HostApiClient(string apiName, Uri baseUrl, HttpMessageHandler handler)
     {
-        Guard.IsNotNullOrEmpty(apiName);
-        Guard.IsNotNull(baseUrl);
-        Guard.IsNotNull(handler);
+        Param.NotNullOrEmpty(apiName);
+        Param.NotNull(baseUrl);
+        Param.NotNull(handler);
 
         ApiName = apiName;
         BaseUrl = baseUrl;
@@ -170,7 +170,7 @@ internal abstract class HostApiClient : IDisposable
         Uri url,
         CancellationToken cancellationToken)
     {
-        Guard.IsNotNull(request);
+        Param.NotNull(request);
         try
         {
             return await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
@@ -203,7 +203,7 @@ internal abstract class HostApiClient : IDisposable
         HttpResponseMessage response,
         CancellationToken cancellationToken)
     {
-        Guard.IsNotNull(response);
+        Param.NotNull(response);
         if (response.IsSuccessStatusCode)
         {
             return;
@@ -251,7 +251,7 @@ internal abstract class HostApiClient : IDisposable
         CancellationToken cancellationToken)
         where T : class
     {
-        Guard.IsNotNull(response);
+        Param.NotNull(response);
         T? result;
         try
         {

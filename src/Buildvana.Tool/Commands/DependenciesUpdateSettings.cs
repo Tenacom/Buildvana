@@ -7,7 +7,7 @@ using System.ComponentModel;
 using Buildvana.Core;
 using Buildvana.Tool.CommandLine;
 using Buildvana.Tool.Services.Dependencies;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Commands;
@@ -117,8 +117,8 @@ internal sealed class DependenciesUpdateSettings
     /// </remarks>
     public static DependenciesUpdateSettings Parse(IReadOnlyList<string> positionals, IReadOnlyList<string> options)
     {
-        Guard.IsNotNull(positionals);
-        Guard.IsNotNull(options);
+        Param.NotNull(positionals);
+        Param.NotNull(options);
         var reader = new CliOptionReader(options);
         var settings = new DependenciesUpdateSettings {
             Filters = [.. positionals],

@@ -13,7 +13,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Buildvana.Core;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts.GitHub;
 
@@ -60,7 +60,7 @@ internal sealed class GitHubApiClient : HostApiClient
     public GitHubApiClient(string hostName, string token, HttpMessageHandler handler)
         : base("GitHub", GetBaseUrl(hostName), handler)
     {
-        Guard.IsNotNullOrEmpty(token);
+        Param.NotNullOrEmpty(token);
 
         _authorization = new AuthenticationHeaderValue("Bearer", token);
         var headers = DefaultRequestHeaders;
@@ -101,7 +101,7 @@ internal sealed class GitHubApiClient : HostApiClient
         GitHubNewRelease release,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(release);
+        Param.NotNull(release);
         return SendAsync(
             HttpMethod.Post,
             ApiUrl(RepositoryPath(owner, name) + "/releases"),
@@ -124,7 +124,7 @@ internal sealed class GitHubApiClient : HostApiClient
         GitHubReleaseNotesRequest request,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(request);
+        Param.NotNull(request);
         return SendAsync(
             HttpMethod.Post,
             ApiUrl(RepositoryPath(owner, name) + "/releases/generate-notes"),
@@ -149,7 +149,7 @@ internal sealed class GitHubApiClient : HostApiClient
         GitHubReleaseUpdate update,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(update);
+        Param.NotNull(update);
         return SendAsync(
             HttpMethod.Patch,
             ApiUrl(ReleasePath(owner, name, releaseId)),
@@ -249,10 +249,10 @@ internal sealed class GitHubApiClient : HostApiClient
         Stream contents,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(release);
-        Guard.IsNotNullOrEmpty(fileName);
-        Guard.IsNotNullOrEmpty(contentType);
-        Guard.IsNotNull(contents);
+        Param.NotNull(release);
+        Param.NotNullOrEmpty(fileName);
+        Param.NotNullOrEmpty(contentType);
+        Param.NotNull(contents);
 
         var url = GetUploadUrl(release, fileName, label);
         BuildFailedException.ThrowIfNot(
@@ -267,7 +267,7 @@ internal sealed class GitHubApiClient : HostApiClient
     /// <inheritdoc/>
     protected override void Authenticate(HttpRequestMessage request)
     {
-        Guard.IsNotNull(request);
+        Param.NotNull(request);
         request.Headers.Authorization = _authorization;
     }
 
@@ -278,7 +278,7 @@ internal sealed class GitHubApiClient : HostApiClient
     {
         // A GitHub error answer is JSON with a "message" member. A proxy in front of a server may answer with
         // anything else, and then the status code is the whole report.
-        Guard.IsNotNull(response);
+        Param.NotNull(response);
         GitHubErrorBody? body;
         try
         {
@@ -299,7 +299,7 @@ internal sealed class GitHubApiClient : HostApiClient
 
     private static Uri GetBaseUrl(string hostName)
     {
-        Guard.IsNotNullOrEmpty(hostName);
+        Param.NotNullOrEmpty(hostName);
         return string.Equals(hostName, GitHubComHostName, StringComparison.OrdinalIgnoreCase) ? new Uri("https://api.github.com/")
             : hostName.EndsWith(GheComHostSuffix, StringComparison.OrdinalIgnoreCase) ? new Uri($"https://api.{hostName}/")
             : new Uri($"https://{hostName}/api/v3/");
@@ -310,8 +310,8 @@ internal sealed class GitHubApiClient : HostApiClient
 
     private static string RepositoryPath(string owner, string name)
     {
-        Guard.IsNotNullOrEmpty(owner);
-        Guard.IsNotNullOrEmpty(name);
+        Param.NotNullOrEmpty(owner);
+        Param.NotNullOrEmpty(name);
         return $"repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(name)}";
     }
 
@@ -319,7 +319,7 @@ internal sealed class GitHubApiClient : HostApiClient
     // escaped within its segment.
     private static string EscapeRefName(string tagName)
     {
-        Guard.IsNotNullOrEmpty(tagName);
+        Param.NotNullOrEmpty(tagName);
         return string.Join('/', tagName.Split('/').Select(Uri.EscapeDataString));
     }
 

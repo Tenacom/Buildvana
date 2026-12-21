@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Buildvana.Core;
 using Buildvana.Tool.CommandLine;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Commands;
 
@@ -26,7 +26,7 @@ internal static class TargetFrameworkOption
     /// </exception>
     public static IReadOnlyList<string> Read(CliOptionReader reader)
     {
-        Guard.IsNotNull(reader);
+        Param.NotNull(reader);
         var frameworks = reader.ReadValues("--framework", "-f");
         if (frameworks.FirstOrDefault(string.IsNullOrWhiteSpace) is { } blank)
         {

@@ -11,7 +11,6 @@ using Buildvana.Tool.Services.Git;
 using Buildvana.Tool.Services.Hosts;
 using Buildvana.Tool.Services.Platforms;
 using Buildvana.Tool.Services.Versioning;
-using CommunityToolkit.Diagnostics;
 using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Release;
@@ -106,11 +105,11 @@ internal sealed class ServerRelease : IAsyncDisposable
         string remote,
         StepOutputWriter? stepOutputs)
     {
-        Guard.IsNotNull(reporter);
-        Guard.IsNotNull(git);
-        Guard.IsNotNull(version);
-        Guard.IsNotNull(publisher);
-        Guard.IsNotNullOrEmpty(remote);
+        Param.NotNull(reporter);
+        Param.NotNull(git);
+        Param.NotNull(version);
+        Param.NotNull(publisher);
+        Param.NotNullOrEmpty(remote);
         await publisher.EnsureAccessAsync().ConfigureAwait(false);
         var release = new ServerRelease(reporter, git, version, publisher, remote, stepOutputs);
 
@@ -140,8 +139,7 @@ internal sealed class ServerRelease : IAsyncDisposable
 
         if (_updatesPushed)
         {
-            ThrowHelper.ThrowInvalidOperationException(
-                "Internal error: cannot create the release commit when updates have already been pushed.");
+            InvalidOperationException.ThrowNew("Internal error: cannot create the release commit when updates have already been pushed.");
         }
 
         if (_repositoryUpdated)
@@ -183,17 +181,17 @@ internal sealed class ServerRelease : IAsyncDisposable
 
     public void UpdateRepository(params string[] files)
     {
-        Guard.IsNotNull(files);
+        Param.NotNull(files);
         EnsurePending();
 
         if (_updatesPushed)
         {
-            ThrowHelper.ThrowInvalidOperationException("Internal error: cannot update repository when updates have already been pushed.");
+            InvalidOperationException.ThrowNew("Internal error: cannot update repository when updates have already been pushed.");
         }
 
         if (_postReleaseCommits > 0)
         {
-            ThrowHelper.ThrowInvalidOperationException(
+            InvalidOperationException.ThrowNew(
                 "Internal error: cannot update the release commit after a post-release commit has been added.");
         }
 
@@ -231,19 +229,18 @@ internal sealed class ServerRelease : IAsyncDisposable
     /// </remarks>
     public void AddPostReleaseCommit(string message, params string[] files)
     {
-        Guard.IsNotNullOrEmpty(message);
-        Guard.IsNotNull(files);
+        Param.NotNullOrEmpty(message);
+        Param.NotNull(files);
         EnsurePending();
 
         if (_updatesPushed)
         {
-            ThrowHelper.ThrowInvalidOperationException(
-                "Internal error: cannot add a post-release commit when updates have already been pushed.");
+            InvalidOperationException.ThrowNew("Internal error: cannot add a post-release commit when updates have already been pushed.");
         }
 
         if (!_repositoryUpdated)
         {
-            ThrowHelper.ThrowInvalidOperationException(
+            InvalidOperationException.ThrowNew(
                 "Internal error: cannot add a post-release commit before the release commit has been created.");
         }
 
@@ -272,13 +269,13 @@ internal sealed class ServerRelease : IAsyncDisposable
 
         if (!_repositoryUpdated)
         {
-            ThrowHelper.ThrowInvalidOperationException(
+            InvalidOperationException.ThrowNew(
                 "Internal error: cannot push updates before the release commit has been created.");
         }
 
         if (_updatesPushed)
         {
-            ThrowHelper.ThrowInvalidOperationException("Internal error: updates have already been pushed.");
+            InvalidOperationException.ThrowNew("Internal error: updates have already been pushed.");
         }
 
         _publisher.EnsureAssetsAccepted(_assets);
@@ -318,11 +315,11 @@ internal sealed class ServerRelease : IAsyncDisposable
     public void AddAsset(string path, string? description = null, string? mimeType = null)
     {
         EnsurePending();
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
 
         if (_updatesPushed)
         {
-            ThrowHelper.ThrowInvalidOperationException(
+            InvalidOperationException.ThrowNew(
                 "Internal error: cannot add an asset when updates have already been pushed.");
         }
 
@@ -359,12 +356,11 @@ internal sealed class ServerRelease : IAsyncDisposable
     public async Task StageAsync()
     {
         EnsurePending();
-        var tag = _tag ?? ThrowHelper.ThrowInvalidOperationException<string>(
-            "Internal error: cannot stage a release before pushing updates.");
+        var tag = _tag ?? InvalidOperationException.ThrowNew<string>("Internal error: cannot stage a release before pushing updates.");
 
         if (_stagedTag is not null)
         {
-            ThrowHelper.ThrowInvalidOperationException("Internal error: release has already been staged.");
+            InvalidOperationException.ThrowNew("Internal error: release has already been staged.");
         }
 
         await _publisher.StageAsync(tag, ReleaseCommitSha, _assets).ConfigureAwait(false);
@@ -389,8 +385,7 @@ internal sealed class ServerRelease : IAsyncDisposable
     public async Task PublishAsync()
     {
         EnsurePending();
-        var tag = _stagedTag ?? ThrowHelper.ThrowInvalidOperationException<string>(
-            "Internal error: cannot publish a release before staging it.");
+        var tag = _stagedTag ?? InvalidOperationException.ThrowNew<string>("Internal error: cannot publish a release before staging it.");
 
         await _publisher.PublishAsync().ConfigureAwait(false);
         _stepOutputs?.Write("version", tag);
@@ -445,12 +440,12 @@ internal sealed class ServerRelease : IAsyncDisposable
     {
         if (IsDisposed)
         {
-            ThrowHelper.ThrowObjectDisposedException(nameof(ServerRelease));
+            ObjectDisposedException.ThrowNew(nameof(ServerRelease));
         }
 
         if (_published)
         {
-            ThrowHelper.ThrowInvalidOperationException("Internal error: release has already been published.");
+            InvalidOperationException.ThrowNew("Internal error: release has already been published.");
         }
     }
 

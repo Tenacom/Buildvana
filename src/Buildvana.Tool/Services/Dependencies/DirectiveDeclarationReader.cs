@@ -7,7 +7,7 @@ using Buildvana.Core;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Runtime;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -29,7 +29,7 @@ internal sealed class DirectiveDeclarationReader(IHomeDirectoryProvider home, Bu
     /// <exception cref="BuildFailedException">A directory or file could not be read.</exception>
     public DirectiveDeclarations Read()
     {
-        Guard.IsNotNull(config);
+        Param.NotNull(config);
         var scope = FileBasedAppScope.Parse(config.FileBasedApps);
         var declarations = new List<VersionDeclaration>();
         var references = new List<string>();

@@ -3,7 +3,7 @@
 
 using System;
 using Buildvana.Runtime;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.Versioning;
 
@@ -41,7 +41,7 @@ public sealed class VersionInfo
         string? prereleaseTag,
         AssemblyVersionPrecision assemblyVersionPrecision)
     {
-        Guard.IsNotNull(spec);
+        Param.NotNull(spec);
         Spec = spec;
         Height = height;
         CommitId = commitId;

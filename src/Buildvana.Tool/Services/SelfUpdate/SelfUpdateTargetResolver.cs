@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Buildvana.Core;
 using Buildvana.Tool.Services.Dependencies;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.SelfUpdate;
@@ -33,8 +33,8 @@ internal sealed class SelfUpdateTargetResolver
     /// <param name="ownVersion">The version of the running bv.</param>
     public SelfUpdateTargetResolver(IPackageVersionSource versionSource, NuGetVersion ownVersion)
     {
-        Guard.IsNotNull(versionSource);
-        Guard.IsNotNull(ownVersion);
+        Param.NotNull(versionSource);
+        Param.NotNull(ownVersion);
         _versionSource = versionSource;
         _ownVersion = ownVersion;
     }
@@ -62,8 +62,8 @@ internal sealed class SelfUpdateTargetResolver
         BvManifestEntry manifestEntry,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(request);
-        Guard.IsNotNull(manifestEntry);
+        Param.NotNull(request);
+        Param.NotNull(manifestEntry);
         if (request.To is { } stated)
         {
             return new SelfUpdateTarget(stated, $"The version given with --to is {stated.ToNormalizedString()}");

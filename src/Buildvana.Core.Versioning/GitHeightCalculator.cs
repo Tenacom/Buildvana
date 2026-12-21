@@ -3,8 +3,8 @@
 
 using System;
 using System.Collections.Generic;
-using CommunityToolkit.Diagnostics;
 using LibGit2Sharp;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.Versioning;
 
@@ -36,7 +36,7 @@ public sealed partial class GitHeightCalculator
     /// <param name="versionFileName">The path of the version file, relative to the root of the Git repository.</param>
     public GitHeightCalculator(string versionFileName)
     {
-        Guard.IsNotNullOrEmpty(versionFileName);
+        Param.NotNullOrEmpty(versionFileName);
         _versionFileName = versionFileName;
     }
 
@@ -51,7 +51,7 @@ public sealed partial class GitHeightCalculator
     /// <paramref name="repositoryDirectory"/>.</returns>
     public static string? TryGetRepositoryStateToken(string repositoryDirectory)
     {
-        Guard.IsNotNullOrEmpty(repositoryDirectory);
+        Param.NotNullOrEmpty(repositoryDirectory);
         if (!Repository.IsValid(repositoryDirectory))
         {
             return null;
@@ -74,8 +74,8 @@ public sealed partial class GitHeightCalculator
     /// <exception cref="BuildFailedException">There is no Git repository at <paramref name="repositoryDirectory"/>.</exception>
     public GitHeightResult Calculate(string repositoryDirectory, VersionSpec expected)
     {
-        Guard.IsNotNullOrEmpty(repositoryDirectory);
-        Guard.IsNotNull(expected);
+        Param.NotNullOrEmpty(repositoryDirectory);
+        Param.NotNull(expected);
         BuildFailedException.ThrowIfNot(Repository.IsValid(repositoryDirectory), $"There is no Git repository at {repositoryDirectory}");
         using var repository = new Repository(repositoryDirectory);
         var head = repository.Head;

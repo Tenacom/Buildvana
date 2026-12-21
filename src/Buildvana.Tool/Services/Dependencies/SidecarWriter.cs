@@ -12,7 +12,7 @@ using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Diagnostics;
 using Buildvana.Core.HomeDirectory;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -31,7 +31,7 @@ internal sealed class SidecarWriter(IHomeDirectoryProvider home, IReporter repor
     /// <exception cref="BuildFailedException">A file could not be read, written, or removed.</exception>
     public bool Write(TransitiveOverridePlan plan)
     {
-        Guard.IsNotNull(plan);
+        Param.NotNull(plan);
         var central = plan.Central.Count == 0 ? null : Compose(plan.Central, CentralItem);
         var changed = WriteOrRemove(home.GetFullPath(TransitiveOverrides.CentralFileName), central);
         foreach (var project in plan.Projects)

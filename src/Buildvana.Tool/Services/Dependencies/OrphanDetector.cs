@@ -10,7 +10,7 @@ using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Dependencies;
 using Buildvana.Tool.Services.Solution;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Common;
 
 namespace Buildvana.Tool.Services.Dependencies;
@@ -50,7 +50,7 @@ internal sealed class OrphanDetector(
         bool restoreOverridesAfterwards = false,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(inventory);
+        Param.NotNull(inventory);
         var candidates = inventory.Packages.Where(IsCentralDeclaration).ToArray();
         if (candidates.Length == 0)
         {

@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using Buildvana.Core;
 using Buildvana.Core.Dependencies;
 using Buildvana.Tool.Services.Solution;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -46,7 +46,7 @@ internal sealed class DependencyDiscovery(
         IReadOnlySet<DependencyScope> scopes,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(scopes);
+        Param.NotNull(scopes);
         var wantsSdks = scopes.Contains(DependencyScope.Sdks);
         var wantsPackages = scopes.Contains(DependencyScope.Packages);
         var globalJsonDeclarations = scopes.Contains(DependencyScope.NetSdk) || wantsSdks

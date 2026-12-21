@@ -9,7 +9,7 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.IO;
 using Buildvana.Tool.Services.Hosts;
 using Buildvana.Tool.Services.Versioning;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services;
 
@@ -46,9 +46,9 @@ internal sealed class ChangelogService
     /// </summary>
     public ChangelogService(IReporter reporter, GitHost host, VersionService version)
     {
-        Guard.IsNotNull(reporter);
-        Guard.IsNotNull(host);
-        Guard.IsNotNull(version);
+        Param.NotNull(reporter);
+        Param.NotNull(host);
+        Param.NotNull(version);
         _reporter = reporter;
         _host = host;
         _version = version;

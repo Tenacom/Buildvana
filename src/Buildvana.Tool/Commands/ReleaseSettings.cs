@@ -7,7 +7,7 @@ using System.ComponentModel;
 using Buildvana.Core;
 using Buildvana.Core.Versioning;
 using Buildvana.Tool.CommandLine;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Commands;
 
@@ -72,7 +72,7 @@ internal sealed class ReleaseSettings
     /// <exception cref="BuildFailedException">An option value is invalid.</exception>
     public static ReleaseSettings Parse(IReadOnlyList<string> options)
     {
-        Guard.IsNotNull(options);
+        Param.NotNull(options);
         var reader = new CliOptionReader(options);
         return new ReleaseSettings {
             Configuration = reader.ReadValue("--configuration", "-c"),

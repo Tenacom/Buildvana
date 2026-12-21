@@ -9,7 +9,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using Buildvana.Core;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services;
 
@@ -32,7 +32,7 @@ internal static partial class ChangelogUpdater
     /// <exception cref="BuildFailedException">The changelog contains no sections.</exception>
     public static bool HasUnreleasedChanges(IReadOnlyList<string> lines)
     {
-        Guard.IsNotNull(lines);
+        Param.NotNull(lines);
         var sectionHeadingRegex = GetSectionHeadingRegex();
         var subSectionHeadingRegex = GetSubsectionHeadingRegex();
         var lineIndex = 0;
@@ -77,8 +77,8 @@ internal static partial class ChangelogUpdater
         Func<string> makeSectionTitle,
         string? emptyChangelogSubstitute)
     {
-        Guard.IsNotNull(lines);
-        Guard.IsNotNull(makeSectionTitle);
+        Param.NotNull(lines);
+        Param.NotNull(makeSectionTitle);
 
         // Using a StringWriter instead of a StringBuilder allows for a custom line separator
         // Under Windows, a StringBuilder would only use "\r\n" as a line separator, which would be wrong in this case
@@ -242,9 +242,9 @@ internal static partial class ChangelogUpdater
         Func<string> makeSectionTitle,
         Func<string, Uri?> getFileUrl)
     {
-        Guard.IsNotNull(lines);
-        Guard.IsNotNull(makeSectionTitle);
-        Guard.IsNotNull(getFileUrl);
+        Param.NotNull(lines);
+        Param.NotNull(makeSectionTitle);
+        Param.NotNull(getFileUrl);
 
         // Using a StringWriter instead of a StringBuilder allows for a custom line separator
         // Under Windows, a StringBuilder would only use "\r\n" as a line separator, which would be wrong in this case
@@ -331,7 +331,7 @@ internal static partial class ChangelogUpdater
     /// </remarks>
     public static string MakeSectionTitle(string version, Uri? releaseUrl, DateTime date)
     {
-        Guard.IsNotNull(version);
+        Param.NotNull(version);
         return releaseUrl is null
             ? string.Create(CultureInfo.InvariantCulture, $"{version} ({date:yyyy-MM-dd})")
             : string.Create(CultureInfo.InvariantCulture, $"[{version}]({releaseUrl}) ({date:yyyy-MM-dd})");

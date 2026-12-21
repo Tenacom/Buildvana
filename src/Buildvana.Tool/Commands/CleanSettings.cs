@@ -6,7 +6,7 @@ using System.ComponentModel;
 using Buildvana.Core;
 using Buildvana.Tool.Build;
 using Buildvana.Tool.CommandLine;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Commands;
 
@@ -46,7 +46,7 @@ internal sealed class CleanSettings
     /// <see cref="ExitCodes.Usage"/>.</exception>
     public static CleanSettings Parse(IReadOnlyList<string> positionals)
     {
-        Guard.IsNotNull(positionals);
+        Param.NotNull(positionals);
         if (positionals.Count == 0)
         {
             return new CleanSettings();

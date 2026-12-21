@@ -2,7 +2,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.IO;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -41,7 +41,7 @@ internal static class TransitiveOverrides
     /// <returns>The full path of the file, whether or not it exists.</returns>
     public static string ProjectFilePath(string projectFullPath)
     {
-        Guard.IsNotNullOrEmpty(projectFullPath);
+        Param.NotNullOrEmpty(projectFullPath);
         var directory = Path.GetDirectoryName(projectFullPath) ?? string.Empty;
         return Path.Combine(directory, Path.GetFileNameWithoutExtension(projectFullPath) + ProjectFileSuffix);
     }

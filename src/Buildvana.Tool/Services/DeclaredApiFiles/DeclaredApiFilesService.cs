@@ -11,8 +11,8 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.IO;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
 using Louis.Collections;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.DeclaredApiFiles;
 
@@ -34,8 +34,8 @@ internal sealed class DeclaredApiFilesService
     /// </summary>
     public DeclaredApiFilesService(IHomeDirectoryProvider home, IReporter reporter)
     {
-        Guard.IsNotNull(home);
-        Guard.IsNotNull(reporter);
+        Param.NotNull(home);
+        Param.NotNull(reporter);
         _home = home;
         _reporter = reporter;
     }

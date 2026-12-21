@@ -5,7 +5,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using Buildvana.Core.HomeDirectory;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.Testing;
 
@@ -35,7 +35,7 @@ public sealed class TempHome : IDisposable
     /// <returns>The full path.</returns>
     public string GetFullPath(string name)
     {
-        Guard.IsNotNull(name);
+        Param.NotNull(name);
         return Path.Combine(RootPath, name.Replace('/', Path.DirectorySeparatorChar));
     }
 

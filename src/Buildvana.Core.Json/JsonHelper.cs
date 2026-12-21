@@ -10,7 +10,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Buildvana.Core.Diagnostics;
 using Buildvana.Core.IO;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.Json;
 
@@ -52,7 +52,7 @@ public sealed partial class JsonHelper : IJsonHelper
     /// <inheritdoc cref="IJsonHelper.LoadObject"/>
     public JsonObject LoadObject(string path)
     {
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
 
         JsonNode? node;
         try
@@ -85,8 +85,8 @@ public sealed partial class JsonHelper : IJsonHelper
     /// <inheritdoc cref="IJsonHelper.SaveObject"/>
     public void SaveObject(JsonNode json, string path)
     {
-        Guard.IsNotNull(json);
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNull(json);
+        Param.NotNullOrEmpty(path);
 
         var writerOptions = new JsonWriterOptions {
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
@@ -107,23 +107,23 @@ public sealed partial class JsonHelper : IJsonHelper
     /// <inheritdoc cref="IJsonHelper.RewriteStringValues"/>
     public bool RewriteStringValues(string path, JsonStringValueRewriter rewriter)
     {
-        Guard.IsNotNullOrEmpty(path);
-        Guard.IsNotNull(rewriter);
+        Param.NotNullOrEmpty(path);
+        Param.NotNull(rewriter);
         return Rewrite(path, (jsonSpan, offset) => CollectValueEdits(jsonSpan, offset, rewriter, booleanRewriter: null));
     }
 
     /// <inheritdoc cref="IJsonHelper.RewriteBooleanValues"/>
     public bool RewriteBooleanValues(string path, JsonBooleanValueRewriter rewriter)
     {
-        Guard.IsNotNullOrEmpty(path);
-        Guard.IsNotNull(rewriter);
+        Param.NotNullOrEmpty(path);
+        Param.NotNull(rewriter);
         return Rewrite(path, (jsonSpan, offset) => CollectValueEdits(jsonSpan, offset, stringRewriter: null, rewriter));
     }
 
     /// <inheritdoc cref="IJsonHelper.GetPropertyValue{T}"/>
     public T GetPropertyValue<T>(JsonObject json, string propertyName, string objectDescription = "JSON object")
     {
-        Guard.IsNotNull(json);
+        Param.NotNull(json);
 
         BuildFailedException.ThrowIfNot(json.TryGetPropertyValue(propertyName, out var property), $"Json property {propertyName} not found in {objectDescription}.");
         switch (property)

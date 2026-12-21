@@ -12,7 +12,7 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Dependencies;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Tool.Services.Solution;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Common;
 using NuGet.Versioning;
 
@@ -72,9 +72,9 @@ internal sealed partial class OverrideLifecycle(
         IReadOnlyList<VersionDeclaration> removed,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(evaluations);
-        Guard.IsNotNull(packages);
-        Guard.IsNotNull(removed);
+        Param.NotNull(evaluations);
+        Param.NotNull(packages);
+        Param.NotNull(removed);
         var projects = OverrideProject.Create(home, evaluations, packages, removed);
         if (projects.Count == 0)
         {

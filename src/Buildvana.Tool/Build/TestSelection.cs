@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Buildvana.Runtime;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Build;
 
@@ -79,9 +79,9 @@ internal sealed class TestSelection
         Func<string, bool> isHostOperatingSystem,
         IReadOnlyCollection<string> requestedFrameworks)
     {
-        Guard.IsNotNull(solution);
-        Guard.IsNotNull(isHostOperatingSystem);
-        Guard.IsNotNull(requestedFrameworks);
+        Param.NotNull(solution);
+        Param.NotNull(isHostOperatingSystem);
+        Param.NotNull(requestedFrameworks);
         var requested = new HashSet<string>(requestedFrameworks, StringComparer.OrdinalIgnoreCase);
         List<TestApplication> applications = [];
         foreach (var project in solution.Projects)

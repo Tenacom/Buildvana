@@ -10,7 +10,7 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.Git;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Buildvana.Tool.Services.Hosts.GitLab;
@@ -46,7 +46,7 @@ internal sealed class GitLabHost : GitHost, IDisposable
     public GitLabHost(IServiceProvider services, GitUrlInfo url, HttpMessageHandler? handler = null)
         : base(url)
     {
-        Guard.IsNotNull(services);
+        Param.NotNull(services);
         _services = services;
         _config = services.GetRequiredService<BuildvanaConfig>().Hosts.GitLab;
         ProjectPath = $"{Owner}/{Repository}";
@@ -106,7 +106,7 @@ internal sealed class GitLabHost : GitHost, IDisposable
     /// </remarks>
     public override Uri GetFileUrl(string path, GitRef gitRef)
     {
-        Guard.IsNotNull(gitRef);
+        Param.NotNull(gitRef);
         return _urls.File(path, gitRef.Name);
     }
 

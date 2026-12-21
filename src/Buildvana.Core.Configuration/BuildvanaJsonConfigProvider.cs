@@ -10,7 +10,7 @@ using System.Text.Json.Nodes;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.IO;
 using Buildvana.Core.Json.Schema;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.Configuration;
 
@@ -43,7 +43,7 @@ public sealed class BuildvanaJsonConfigProvider
     /// <param name="home">The provider of the home directory the configuration file is looked for in.</param>
     public BuildvanaJsonConfigProvider(IHomeDirectoryProvider home)
     {
-        Guard.IsNotNull(home);
+        Param.NotNull(home);
         _lazyPath = new Lazy<string?>(() => FindFile(home));
 
         // Reads the path through its own Lazy, so that a run holding both facts has probed exactly once.

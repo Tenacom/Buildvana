@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Buildvana.Runtime;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.Versioning;
 
@@ -24,7 +24,7 @@ public sealed class VersioningSettings
     /// <param name="config">The Buildvana configuration to read the <c>release</c> and <c>versioning</c> sections from.</param>
     public VersioningSettings(BuildvanaConfig config)
     {
-        Guard.IsNotNull(config);
+        Param.NotNull(config);
         PublicReleaseBranchPatterns = config.Release.Branches;
         PrereleaseTag = config.Versioning.PrereleaseTag;
         AssemblyVersionPrecision = config.Versioning.AssemblyVersionPrecision;
@@ -61,7 +61,7 @@ public sealed class VersioningSettings
     /// <exception cref="BuildFailedException">A configured pattern is not a valid regular expression, or matching timed out.</exception>
     public bool IsPublicReleaseBranch(string branch)
     {
-        Guard.IsNotNull(branch);
+        Param.NotNull(branch);
         if (branch.Length == 0)
         {
             return false;

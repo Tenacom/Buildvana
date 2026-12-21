@@ -3,7 +3,7 @@
 
 using Buildvana.Core;
 using Buildvana.Core.Configuration;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.CommandLine;
 
@@ -32,7 +32,7 @@ internal static class CommandLineOverridesParser
     /// </exception>
     public static CommandLineOverrides Parse(CommandParameters parameters)
     {
-        Guard.IsNotNull(parameters);
+        Param.NotNull(parameters);
         var reader = new CliOptionReader(parameters.Options);
 
         // -c among the forwarded arguments belongs to bv: it decides the build, and `dotnet restore` rejects it.

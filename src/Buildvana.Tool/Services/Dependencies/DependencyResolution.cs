@@ -3,7 +3,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -51,9 +51,9 @@ internal sealed record DependencyResolution
         EffectivePolicyResolver policies,
         IReadOnlyList<VersionDeclaration> removed)
     {
-        Guard.IsNotNull(inventory);
-        Guard.IsNotNull(policies);
-        Guard.IsNotNull(removed);
+        Param.NotNull(inventory);
+        Param.NotNull(policies);
+        Param.NotNull(removed);
         var gone = new HashSet<VersionDeclaration>(removed);
         return new DependencyResolution {
             NetSdk = inventory.NetSdk is { } netSdk ? Skipping(netSdk, policies) : null,

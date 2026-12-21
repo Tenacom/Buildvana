@@ -12,7 +12,7 @@ using Buildvana.Tool.Infrastructure;
 using Buildvana.Tool.Infrastructure.Delegation;
 using Buildvana.Tool.Services.Solution;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hooks;
 
@@ -52,7 +52,7 @@ internal abstract class HookArgsFactory<TArgs>(
     /// </remarks>
     protected RuntimeInfo CreateRuntimeInfo(string artifactsPath)
     {
-        Guard.IsNotNullOrEmpty(artifactsPath);
+        Param.NotNullOrEmpty(artifactsPath);
         return new() {
             Version = OwnVersion.Value.ToNormalizedString(),
             DelegatingVersion = Environment.GetEnvironmentVariable(DelegationService.DelegatedEnvVar),

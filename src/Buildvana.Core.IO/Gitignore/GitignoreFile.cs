@@ -3,7 +3,7 @@
 
 using System;
 using System.Collections.Generic;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.IO.Gitignore;
 
@@ -32,7 +32,7 @@ public sealed class GitignoreFile
     /// <returns>The parsed pattern list.</returns>
     public static GitignoreFile Parse(IReadOnlyList<string> lines)
     {
-        Guard.IsNotNull(lines);
+        Param.NotNull(lines);
         var patterns = new List<GitignorePattern>();
         foreach (var line in lines)
         {

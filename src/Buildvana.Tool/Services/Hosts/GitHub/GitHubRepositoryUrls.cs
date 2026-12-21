@@ -2,7 +2,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts.GitHub;
 
@@ -31,9 +31,9 @@ internal sealed class GitHubRepositoryUrls
     /// <param name="repositoryName">The name of the repository.</param>
     public GitHubRepositoryUrls(string hostName, string repositoryOwner, string repositoryName)
     {
-        Guard.IsNotNullOrEmpty(hostName);
-        Guard.IsNotNullOrEmpty(repositoryOwner);
-        Guard.IsNotNullOrEmpty(repositoryName);
+        Param.NotNullOrEmpty(hostName);
+        Param.NotNullOrEmpty(repositoryOwner);
+        Param.NotNullOrEmpty(repositoryName);
 
         _repository = $"https://{hostName}/{repositoryOwner}/{repositoryName}";
         Repository = new Uri(_repository);
@@ -51,7 +51,7 @@ internal sealed class GitHubRepositoryUrls
     /// <returns>The URL of the release.</returns>
     public Uri ReleaseTag(string version)
     {
-        Guard.IsNotNullOrEmpty(version);
+        Param.NotNullOrEmpty(version);
         return new Uri($"{_repository}/releases/tag/{version}");
     }
 
@@ -65,7 +65,7 @@ internal sealed class GitHubRepositoryUrls
     /// <see cref="RepositoryFilePath.ToUrlPath"/> says.</exception>
     public Uri File(string path, string commitish)
     {
-        Guard.IsNotNullOrEmpty(commitish);
+        Param.NotNullOrEmpty(commitish);
         return new Uri($"{_repository}/blob/{commitish}/{RepositoryFilePath.ToUrlPath(path)}");
     }
 }

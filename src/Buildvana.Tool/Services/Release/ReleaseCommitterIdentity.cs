@@ -4,7 +4,7 @@
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.Git;
 using Buildvana.Tool.Services.Platforms;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Release;
 
@@ -28,8 +28,8 @@ internal static class ReleaseCommitterIdentity
         CIPlatform platform,
         GitIdentity? gitConfigurationIdentity)
     {
-        Guard.IsNotNull(config);
-        Guard.IsNotNull(platform);
+        Param.NotNull(config);
+        Param.NotNull(platform);
         if (config.Identity is { } configured)
         {
             return (new GitIdentity(configured.Name, configured.Email), "git.identity");

@@ -3,7 +3,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 using Spectre.Console;
 
@@ -32,8 +32,8 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     /// <param name="scopes">The selected scopes.</param>
     public void Write(DependencyInventory inventory, IReadOnlySet<DependencyScope> scopes)
     {
-        Guard.IsNotNull(inventory);
-        Guard.IsNotNull(scopes);
+        Param.NotNull(inventory);
+        Param.NotNull(scopes);
         if (scopes.Contains(DependencyScope.NetSdk))
         {
             WriteNetSdk(inventory.NetSdk);
@@ -61,7 +61,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     /// <param name="overrides">The entries, as read from the files.</param>
     public void WriteOverrides(IReadOnlyList<TransitiveOverrideEntry> overrides)
     {
-        Guard.IsNotNull(overrides);
+        Param.NotNull(overrides);
         WriteHeading("Transitive overrides");
         if (overrides.Count == 0)
         {
@@ -95,8 +95,8 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
         bool listUpToDate,
         bool applied)
     {
-        Guard.IsNotNull(resolution);
-        Guard.IsNotNull(scopes);
+        Param.NotNull(resolution);
+        Param.NotNull(scopes);
         if (scopes.Contains(DependencyScope.NetSdk))
         {
             WriteNetSdkUpdate(resolution.NetSdk, listUpToDate, applied);
@@ -126,7 +126,7 @@ internal sealed class DependencyReportRenderer(IAnsiConsole console, EffectivePo
     /// <see langword="false"/>.</param>
     public void WritePrune(IReadOnlyList<VersionDeclaration> orphans, bool removed)
     {
-        Guard.IsNotNull(orphans);
+        Param.NotNull(orphans);
         WriteHeading("Orphaned NuGet package versions");
         if (orphans.Count == 0)
         {

@@ -4,7 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -21,7 +21,7 @@ internal sealed class AdvisoryIndex
     /// <param name="advisories">The advisories, each with the id of the covered package, in any order.</param>
     public AdvisoryIndex(IReadOnlyList<(string PackageId, PackageAdvisory Advisory)> advisories)
     {
-        Guard.IsNotNull(advisories);
+        Param.NotNull(advisories);
         _advisories = advisories
             .GroupBy(static entry => entry.PackageId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(
@@ -42,7 +42,7 @@ internal sealed class AdvisoryIndex
     /// <returns>The advisories of the package, or an empty list for none.</returns>
     public IReadOnlyList<PackageAdvisory> For(string packageId)
     {
-        Guard.IsNotNullOrWhiteSpace(packageId);
+        Param.NotNullOrWhiteSpace(packageId);
         return _advisories.TryGetValue(packageId, out var advisories) ? advisories : [];
     }
 }

@@ -4,7 +4,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Buildvana.Runtime;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Utilities;
 
@@ -30,7 +30,7 @@ internal sealed class AdditionalGroupMatcher(IReadOnlyList<AdditionalPackagesCon
     /// <see langword="null"/> if no group matches the file.</returns>
     public AdditionalGroupMatch? Match(string relativePath)
     {
-        Guard.IsNotNull(relativePath);
+        Param.NotNull(relativePath);
         return _groups.FirstOrDefault(group => group.Files.Contains(relativePath));
     }
 }

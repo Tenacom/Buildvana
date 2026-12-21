@@ -4,7 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Git;
 
@@ -37,7 +37,7 @@ internal sealed class GitUrlInfo
 
     public static bool TryCreate(Uri url, [MaybeNullWhen(false)] out GitUrlInfo result)
     {
-        Guard.IsNotNull(url);
+        Param.NotNull(url);
 
         return TryCreate(url.AbsoluteUri, out result);
     }

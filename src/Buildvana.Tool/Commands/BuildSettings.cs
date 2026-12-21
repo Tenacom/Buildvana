@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using Buildvana.Core;
 using Buildvana.Tool.CommandLine;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Commands;
 
@@ -36,7 +36,7 @@ internal sealed class BuildSettings
     /// </remarks>
     public static BuildSettings Parse(IReadOnlyList<string> options)
     {
-        Guard.IsNotNull(options);
+        Param.NotNull(options);
         var reader = new CliOptionReader(options);
         return new BuildSettings {
             Frameworks = TargetFrameworkOption.Read(reader),

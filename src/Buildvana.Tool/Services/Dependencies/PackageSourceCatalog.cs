@@ -7,7 +7,7 @@ using System.Linq;
 using Buildvana.Core;
 using Buildvana.Core.Diagnostics;
 using Buildvana.Core.HomeDirectory;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Configuration;
 
 namespace Buildvana.Tool.Services.Dependencies;
@@ -31,7 +31,7 @@ internal sealed class PackageSourceCatalog
     /// <param name="home">The provider of the home directory.</param>
     public PackageSourceCatalog(IHomeDirectoryProvider home)
     {
-        Guard.IsNotNull(home);
+        Param.NotNull(home);
         var settings = new Lazy<ISettings>(() => LoadSettings(home));
         var sources = new Lazy<IReadOnlyList<PackageSource>>(() => [.. SettingsUtility.GetEnabledSources(settings.Value)]);
         _sources = sources;
@@ -62,7 +62,7 @@ internal sealed class PackageSourceCatalog
     /// <exception cref="BuildFailedException">The NuGet configuration could not be read.</exception>
     public IReadOnlyList<PackageSource> SourcesFor(string packageId)
     {
-        Guard.IsNotNullOrWhiteSpace(packageId);
+        Param.NotNullOrWhiteSpace(packageId);
         if (!_mapping.Value.IsEnabled)
         {
             return Sources;

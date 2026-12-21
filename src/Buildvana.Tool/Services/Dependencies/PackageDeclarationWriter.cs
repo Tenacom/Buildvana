@@ -8,7 +8,7 @@ using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -28,7 +28,7 @@ internal sealed class PackageDeclarationWriter(IHomeDirectoryProvider home, IRep
     /// </exception>
     public void Write(IReadOnlyList<VersionResolution> resolutions)
     {
-        Guard.IsNotNull(resolutions);
+        Param.NotNull(resolutions);
         foreach (var file in DeclarationWriting.Moving(resolutions).GroupBy(static move => move.Pin.DeclaringFile))
         {
             var path = home.GetFullPath(file.Key);
@@ -77,7 +77,7 @@ internal sealed class PackageDeclarationWriter(IHomeDirectoryProvider home, IRep
     /// </exception>
     public void Remove(IReadOnlyList<VersionDeclaration> declarations)
     {
-        Guard.IsNotNull(declarations);
+        Param.NotNull(declarations);
         var items = declarations.Where(static declaration => declaration.ItemType is not null);
         foreach (var file in items.GroupBy(static declaration => declaration.DeclaringFile))
         {

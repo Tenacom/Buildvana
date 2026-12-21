@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using Buildvana.Core;
 using Buildvana.Core.Configuration;
 using Buildvana.Runtime;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -29,7 +29,7 @@ internal sealed class EffectivePolicyResolver
     /// <param name="config">The dependency configuration of <c>buildvana.jsonc</c>.</param>
     public EffectivePolicyResolver(DependenciesConfig config)
     {
-        Guard.IsNotNull(config);
+        Param.NotNull(config);
         _config = config;
         foreach (var group in config.AdditionalPackages)
         {
@@ -47,7 +47,7 @@ internal sealed class EffectivePolicyResolver
     /// not a policy string.</exception>
     public PackageUpdatePolicy Resolve(VersionDeclaration declaration)
     {
-        Guard.IsNotNull(declaration);
+        Param.NotNull(declaration);
         if (declaration.MetadataPolicy is { } metadataPolicy)
         {
             // The schema validates the policy strings of buildvana.jsonc, and nothing validates UpdatePolicy
@@ -69,7 +69,7 @@ internal sealed class EffectivePolicyResolver
     /// <c>packages</c> scope.</returns>
     public PackageUpdatePolicy ResolveTransitive(string packageId)
     {
-        Guard.IsNotNullOrWhiteSpace(packageId);
+        Param.NotNullOrWhiteSpace(packageId);
         return Parse(MatchingPattern(packageId) ?? _config.Scopes.Packages);
     }
 

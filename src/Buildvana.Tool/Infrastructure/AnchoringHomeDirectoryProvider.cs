@@ -3,7 +3,7 @@
 
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.IO;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Infrastructure;
 
@@ -36,7 +36,7 @@ internal sealed class AnchoringHomeDirectoryProvider : HomeDirectoryProvider
     /// <param name="inner">The provider that performs the actual discovery.</param>
     public AnchoringHomeDirectoryProvider(IHomeDirectoryProvider inner)
     {
-        Guard.IsNotNull(inner);
+        Param.NotNull(inner);
         _inner = inner;
     }
 

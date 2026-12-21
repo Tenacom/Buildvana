@@ -12,7 +12,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts.Gitea;
 
@@ -41,7 +41,7 @@ internal sealed class GiteaApiClient : HostApiClient
     public GiteaApiClient(string hostName, string token, HttpMessageHandler handler)
         : base("Gitea", GetBaseUrl(hostName), handler)
     {
-        Guard.IsNotNullOrEmpty(token);
+        Param.NotNullOrEmpty(token);
 
         _authorization = new AuthenticationHeaderValue("token", token);
         var headers = DefaultRequestHeaders;
@@ -84,7 +84,7 @@ internal sealed class GiteaApiClient : HostApiClient
         GiteaNewRelease release,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(release);
+        Param.NotNull(release);
         return SendAsync(
             HttpMethod.Post,
             ApiUrl(RepositoryPath(owner, name) + "/releases"),
@@ -109,7 +109,7 @@ internal sealed class GiteaApiClient : HostApiClient
         GiteaReleaseUpdate update,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(update);
+        Param.NotNull(update);
         return SendAsync(
             HttpMethod.Patch,
             ApiUrl(ReleasePath(owner, name, releaseId)),
@@ -177,8 +177,8 @@ internal sealed class GiteaApiClient : HostApiClient
         Stream contents,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNullOrEmpty(fileName);
-        Guard.IsNotNull(contents);
+        Param.NotNullOrEmpty(fileName);
+        Param.NotNull(contents);
 
         // The name query parameter takes precedence over the file name of the form field.
         var url = ApiUrl(ReleasePath(owner, name, releaseId) + "/assets?name=" + Uri.EscapeDataString(fileName));
@@ -194,7 +194,7 @@ internal sealed class GiteaApiClient : HostApiClient
     /// <inheritdoc/>
     protected override void Authenticate(HttpRequestMessage request)
     {
-        Guard.IsNotNull(request);
+        Param.NotNull(request);
         request.Headers.Authorization = _authorization;
     }
 
@@ -205,7 +205,7 @@ internal sealed class GiteaApiClient : HostApiClient
     {
         // A Gitea error answer is JSON with a "message" member. A proxy in front of a server may answer with
         // anything else, and then the status code is the whole report.
-        Guard.IsNotNull(response);
+        Param.NotNull(response);
         GiteaErrorBody? body;
         try
         {
@@ -226,7 +226,7 @@ internal sealed class GiteaApiClient : HostApiClient
 
     private static Uri GetBaseUrl(string hostName)
     {
-        Guard.IsNotNullOrEmpty(hostName);
+        Param.NotNullOrEmpty(hostName);
         return new Uri($"https://{hostName}/api/v1/");
     }
 
@@ -235,8 +235,8 @@ internal sealed class GiteaApiClient : HostApiClient
 
     private static string RepositoryPath(string owner, string name)
     {
-        Guard.IsNotNullOrEmpty(owner);
-        Guard.IsNotNullOrEmpty(name);
+        Param.NotNullOrEmpty(owner);
+        Param.NotNullOrEmpty(name);
         return $"repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(name)}";
     }
 
@@ -244,7 +244,7 @@ internal sealed class GiteaApiClient : HostApiClient
     // escaped within its segment.
     private static string EscapeRefName(string tagName)
     {
-        Guard.IsNotNullOrEmpty(tagName);
+        Param.NotNullOrEmpty(tagName);
         return string.Join('/', tagName.Split('/').Select(Uri.EscapeDataString));
     }
 

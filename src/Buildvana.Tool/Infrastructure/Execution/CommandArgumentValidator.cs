@@ -6,7 +6,7 @@ using System.Linq;
 using System.Reflection;
 using Buildvana.Core;
 using Buildvana.Tool.CommandLine;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Infrastructure.Execution;
 
@@ -29,9 +29,9 @@ internal static class CommandArgumentValidator
         ParsedCommandLine parsed,
         IReadOnlyList<string> positionals)
     {
-        Guard.IsNotNull(command);
-        Guard.IsNotNull(parsed);
-        Guard.IsNotNull(positionals);
+        Param.NotNull(command);
+        Param.NotNull(parsed);
+        Param.NotNull(positionals);
         if (parsed.Forwarded.Count > 0 && !command.ForwardsArguments)
         {
             throw new BuildFailedException(

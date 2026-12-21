@@ -13,7 +13,7 @@ using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.IO;
 using Buildvana.Runtime;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hooks;
 
@@ -37,9 +37,9 @@ internal sealed class HookRunner
     /// </summary>
     public HookRunner(IReporter reporter, IHomeDirectoryProvider home, IFileBasedAppRunner appRunner)
     {
-        Guard.IsNotNull(reporter);
-        Guard.IsNotNull(home);
-        Guard.IsNotNull(appRunner);
+        Param.NotNull(reporter);
+        Param.NotNull(home);
+        Param.NotNull(appRunner);
         _reporter = reporter;
         _home = home;
         _appRunner = appRunner;
@@ -69,7 +69,7 @@ internal sealed class HookRunner
         CancellationToken cancellationToken = default)
         where TArgs : HookArgs, IHookEvent
     {
-        Guard.IsNotNull(createArgs);
+        Param.NotNull(createArgs);
         var hookName = $"{TArgs.Context}/{TArgs.Event}";
         var relativePath = WellKnownPaths.GetHookFile(TArgs.Context, TArgs.Event);
         var path = _home.GetFullPath(relativePath);
@@ -80,7 +80,7 @@ internal sealed class HookRunner
         }
 
         var args = await createArgs(cancellationToken).ConfigureAwait(false);
-        Guard.IsNotNull(args);
+        Param.NotNull(args);
         var argsPath = _home.GetFullPath(WellKnownPaths.GetHookArgsFile(TArgs.Context, TArgs.Event));
         return await RunHookAsync(hookName, path, argsPath, args, acceptsPendingWork, cancellationToken).ConfigureAwait(false);
     }

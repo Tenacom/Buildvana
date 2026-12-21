@@ -5,7 +5,7 @@ using System.Threading;
 using Buildvana.Core;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.IO;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using Microsoft.VisualStudio.SolutionPersistence.Serializer;
 
 namespace Buildvana.Tool.Services.Solution;
@@ -20,7 +20,7 @@ internal sealed class HomeDirectorySolutionContextFactory : ISolutionContextFact
 
     public HomeDirectorySolutionContextFactory(IHomeDirectoryProvider home)
     {
-        Guard.IsNotNull(home);
+        Param.NotNull(home);
         _home = home;
     }
 

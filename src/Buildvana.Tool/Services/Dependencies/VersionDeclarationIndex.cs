@@ -7,7 +7,7 @@ using System.Linq;
 using Buildvana.Core;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -43,7 +43,7 @@ internal sealed class VersionDeclarationIndex(IHomeDirectoryProvider home, IRead
     /// </remarks>
     public VersionManagement Classify(string declaringFile, string itemType, string id, string versionText)
     {
-        Guard.IsNotNullOrEmpty(declaringFile);
+        Param.NotNullOrEmpty(declaringFile);
         var trimmed = versionText.Trim();
         var declarations = Read(declaringFile)
             .Where(declaration => string.Equals(declaration.ItemType, itemType, StringComparison.OrdinalIgnoreCase)

@@ -1,7 +1,7 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts;
 
@@ -37,7 +37,7 @@ internal sealed record GitRef
     /// <returns>A newly-created <see cref="GitRef"/>.</returns>
     public static GitRef Tag(string name)
     {
-        Guard.IsNotNullOrEmpty(name);
+        Param.NotNullOrEmpty(name);
         return new(GitRefKind.Tag, name);
     }
 
@@ -48,7 +48,7 @@ internal sealed record GitRef
     /// <returns>A newly-created <see cref="GitRef"/>.</returns>
     public static GitRef Branch(string name)
     {
-        Guard.IsNotNullOrEmpty(name);
+        Param.NotNullOrEmpty(name);
         return new(GitRefKind.Branch, name);
     }
 
@@ -59,7 +59,7 @@ internal sealed record GitRef
     /// <returns>A newly-created <see cref="GitRef"/>.</returns>
     public static GitRef Commit(string sha)
     {
-        Guard.IsNotNullOrEmpty(sha);
+        Param.NotNullOrEmpty(sha);
         return new(GitRefKind.Commit, sha);
     }
 }

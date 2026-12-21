@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Diagnostics;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Configuration;
 using NuGet.Credentials;
 using NuGet.Protocol;
@@ -42,8 +42,8 @@ internal sealed class NuGetPackageVersionSource : IPackageVersionSource, IDispos
     /// <param name="reporter">The reporter for the messages of the NuGet client libraries.</param>
     public NuGetPackageVersionSource(PackageSourceCatalog catalog, IReporter reporter)
     {
-        Guard.IsNotNull(catalog);
-        Guard.IsNotNull(reporter);
+        Param.NotNull(catalog);
+        Param.NotNull(reporter);
         _catalog = catalog;
         _logger = new NuGetReporterLogger(reporter);
 
@@ -58,7 +58,7 @@ internal sealed class NuGetPackageVersionSource : IPackageVersionSource, IDispos
     /// <inheritdoc/>
     public async Task<PackageVersionCatalog> GetVersionsAsync(string packageId, CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNullOrWhiteSpace(packageId);
+        Param.NotNullOrWhiteSpace(packageId);
         if (_known.TryGetValue(packageId, out var known))
         {
             return known;

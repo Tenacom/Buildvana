@@ -14,7 +14,7 @@ using Buildvana.Core.Diagnostics;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.Process;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Solution;
 
@@ -65,9 +65,9 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
         IReadOnlyDictionary<string, string> properties,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(target);
-        Guard.IsNotNull(solution);
-        Guard.IsNotNull(properties);
+        Param.NotNull(target);
+        Param.NotNull(solution);
+        Param.NotNull(properties);
         var projectPaths = solution.ProjectPaths;
         if (projectPaths.Count == 0)
         {

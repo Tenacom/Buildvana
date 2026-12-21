@@ -7,7 +7,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Buildvana.Core.Diagnostics;
 using Buildvana.Core.IO.Gitignore;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.IO;
 
@@ -67,7 +67,7 @@ public sealed class FileFinder
         CaseSensitivityMode caseSensitivity = CaseSensitivityMode.SystemDefault,
         Func<string, bool>? isExcludedDirectory = null)
     {
-        Guard.IsNotNullOrEmpty(basePath);
+        Param.NotNullOrEmpty(basePath);
         _basePath = Path.GetFullPath(basePath);
         _exclusions = GitignoreFile.Parse(exclusionPatterns ?? []);
         _ignoresCase = caseSensitivity.IgnoresCase();

@@ -3,7 +3,7 @@
 
 using System;
 using System.Globalization;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.ConsoleOutput;
 
@@ -42,7 +42,7 @@ public static class AnsiEscapes
         var value = (int)color;
         if (value is < 0 or > 15)
         {
-            return ThrowHelper.ThrowArgumentOutOfRangeException<string>(nameof(color), color, "Unknown console color.");
+            return ArgumentOutOfRangeException.ThrowNew<string>(nameof(color), color, "Unknown console color.");
         }
 
         // ConsoleColor packs channels blue-lowest (B=1, G=2, R=4); SGR packs them red-lowest (R=1, G=2, B=4):

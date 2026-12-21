@@ -9,7 +9,7 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.Json;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.Dependencies;
@@ -32,7 +32,7 @@ internal sealed class SdkPinWriter(IHomeDirectoryProvider home, IJsonHelper json
     /// </exception>
     public void Write(IReadOnlyList<VersionResolution> resolutions)
     {
-        Guard.IsNotNull(resolutions);
+        Param.NotNull(resolutions);
         foreach (var file in DeclarationWriting.Moving(resolutions).GroupBy(static move => move.Pin.DeclaringFile))
         {
             var path = home.GetFullPath(file.Key);

@@ -4,7 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Infrastructure.Execution;
 
@@ -97,7 +97,7 @@ internal sealed class CommandNode
     /// <returns>The matching child node, or <see langword="null"/> if there is none.</returns>
     public CommandNode? FindChild(string name)
     {
-        Guard.IsNotNullOrEmpty(name);
+        Param.NotNullOrEmpty(name);
         return _children.GetValueOrDefault(name);
     }
 

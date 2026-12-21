@@ -1,11 +1,12 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Tool.Services.Release;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts;
 
@@ -24,7 +25,7 @@ internal sealed class UnknownHostReleasePublisher(string hostName, IReporter rep
     /// <inheritdoc/>
     public override Task StageAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)
     {
-        Guard.IsNotNullOrEmpty(tag);
+        Param.NotNullOrEmpty(tag);
         _tag = tag;
         return Task.CompletedTask;
     }
@@ -32,7 +33,7 @@ internal sealed class UnknownHostReleasePublisher(string hostName, IReporter rep
     /// <inheritdoc/>
     public override Task PublishAsync()
     {
-        var tag = _tag ?? ThrowHelper.ThrowInvalidOperationException<string>(
+        var tag = _tag ?? InvalidOperationException.ThrowNew<string>(
             "Internal error: cannot publish a release before staging it.");
 
         reporter.Notice($"No release page created for {tag}: bv cannot publish a release on {hostName}.");

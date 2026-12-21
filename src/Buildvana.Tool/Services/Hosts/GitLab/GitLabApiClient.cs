@@ -17,6 +17,7 @@ using System.Threading.Tasks;
 using Buildvana.Core;
 using Buildvana.Tool.Utilities;
 using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts.GitLab;
 
@@ -53,12 +54,12 @@ internal sealed partial class GitLabApiClient : HostApiClient
     public GitLabApiClient(string hostName, string token, GitLabTokenKind tokenKind, HttpMessageHandler handler)
         : base("GitLab", GetBaseUrl(hostName), handler)
     {
-        Guard.IsNotNullOrEmpty(token);
+        Param.NotNullOrEmpty(token);
 
         _tokenHeader = tokenKind switch {
             GitLabTokenKind.AccessToken => AccessTokenHeader,
             GitLabTokenKind.JobToken => JobTokenHeader,
-            _ => ThrowHelper.ThrowArgumentOutOfRangeException<string>(nameof(tokenKind), tokenKind, "Unknown token kind."),
+            _ => ArgumentOutOfRangeException.ThrowNew<string>(nameof(tokenKind), tokenKind, "Unknown token kind."),
         };
 
         _token = token;
@@ -80,7 +81,7 @@ internal sealed partial class GitLabApiClient : HostApiClient
     /// </remarks>
     public static bool IsValidPackageFileName(string fileName)
     {
-        Guard.IsNotNull(fileName);
+        Param.NotNull(fileName);
         return fileName is { Length: > 0 }
             && fileName[0] is not ('~' or '@')
             && fileName[^1] is not ('~' or '@')
@@ -100,7 +101,7 @@ internal sealed partial class GitLabApiClient : HostApiClient
     /// </remarks>
     public static bool IsValidDirectAssetPath(string path)
     {
-        Guard.IsNotNull(path);
+        Param.NotNull(path);
         return path.Length <= DirectAssetPathMaxLength && GetDirectAssetPathRegex().IsMatch(path);
     }
 
@@ -210,7 +211,7 @@ internal sealed partial class GitLabApiClient : HostApiClient
         GitLabNewRelease release,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(release);
+        Param.NotNull(release);
         return SendAsync(
             HttpMethod.Post,
             ApiUrl(ProjectPath(projectPath) + "/releases"),
@@ -236,7 +237,7 @@ internal sealed partial class GitLabApiClient : HostApiClient
         string tagName,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNullOrEmpty(tagName);
+        Param.NotNullOrEmpty(tagName);
         var url = ApiUrl(ProjectPath(projectPath) + "/releases/" + Uri.EscapeDataString(tagName));
         using var request = CreateRequest(HttpMethod.Delete, url);
         using var response = await SendCoreAsync(request, url, cancellationToken).ConfigureAwait(false);
@@ -269,7 +270,7 @@ internal sealed partial class GitLabApiClient : HostApiClient
         Stream contents,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(contents);
+        Param.NotNull(contents);
         BuildFailedException.ThrowIfNot(
             IsValidPackageFileName(fileName),
             $"'{fileName}' is not a valid file name in the GitLab generic package registry.");
@@ -291,9 +292,9 @@ internal sealed partial class GitLabApiClient : HostApiClient
     /// <returns>The URL of the file.</returns>
     public Uri GetPackageFileUrl(string projectPath, string packageName, string packageVersion, string fileName)
     {
-        Guard.IsNotNullOrEmpty(packageName);
-        Guard.IsNotNullOrEmpty(packageVersion);
-        Guard.IsNotNullOrEmpty(fileName);
+        Param.NotNullOrEmpty(packageName);
+        Param.NotNullOrEmpty(packageVersion);
+        Param.NotNullOrEmpty(fileName);
         var path = $"{ProjectPath(projectPath)}/packages/generic/{Uri.EscapeDataString(packageName)}/"
             + $"{Uri.EscapeDataString(packageVersion)}/{Uri.EscapeDataString(fileName)}";
         return ApiUrl(path);
@@ -316,7 +317,7 @@ internal sealed partial class GitLabApiClient : HostApiClient
     /// <inheritdoc/>
     protected override void Authenticate(HttpRequestMessage request)
     {
-        Guard.IsNotNull(request);
+        Param.NotNull(request);
         request.Headers.Add(_tokenHeader, _token);
     }
 
@@ -329,7 +330,7 @@ internal sealed partial class GitLabApiClient : HostApiClient
         // that maps each member of the request to its errors. Some answers state an "error" member instead.
         // A proxy in front of a server may answer with anything else, and then the status code is the whole
         // report.
-        Guard.IsNotNull(response);
+        Param.NotNull(response);
         JsonDocument document;
         try
         {
@@ -362,13 +363,13 @@ internal sealed partial class GitLabApiClient : HostApiClient
 
     private static Uri GetBaseUrl(string hostName)
     {
-        Guard.IsNotNullOrEmpty(hostName);
+        Param.NotNullOrEmpty(hostName);
         return new Uri($"https://{hostName}/api/v4/");
     }
 
     private static string ProjectPath(string projectPath)
     {
-        Guard.IsNotNullOrEmpty(projectPath);
+        Param.NotNullOrEmpty(projectPath);
         return "projects/" + Uri.EscapeDataString(projectPath);
     }
 

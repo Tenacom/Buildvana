@@ -8,7 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Buildvana.Core;
 using Buildvana.Core.Configuration;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.Dependencies;
@@ -56,8 +56,8 @@ internal sealed class DependencyResolver(
         DependencyResolutionRequest request,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(inventory);
-        Guard.IsNotNull(request);
+        Param.NotNull(inventory);
+        Param.NotNull(request);
         var errors = new List<BuildDiagnostic>();
         await EnsureStatedVersionExistsAsync(request, errors, cancellationToken).ConfigureAwait(false);
         var netSdk = inventory.NetSdk is null

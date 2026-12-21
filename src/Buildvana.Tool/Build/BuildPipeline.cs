@@ -16,6 +16,7 @@ using Buildvana.Tool.Services;
 using Buildvana.Tool.Services.Hooks;
 using Buildvana.Tool.Services.Solution;
 using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Build;
 
@@ -44,12 +45,12 @@ internal sealed class BuildPipeline
         HookRunner hookRunner,
         BuildvanaConfig config)
     {
-        Guard.IsNotNull(solution);
-        Guard.IsNotNull(solutionInfo);
-        Guard.IsNotNull(dotnet);
-        Guard.IsNotNull(reporter);
-        Guard.IsNotNull(hookRunner);
-        Guard.IsNotNull(config);
+        Param.NotNull(solution);
+        Param.NotNull(solutionInfo);
+        Param.NotNull(dotnet);
+        Param.NotNull(reporter);
+        Param.NotNull(hookRunner);
+        Param.NotNull(config);
         _solution = solution;
         _solutionInfo = solutionInfo;
         _dotnet = dotnet;
@@ -142,7 +143,7 @@ internal sealed class BuildPipeline
         // configuration does not have to inject the resolved configuration just to repeat it; only
         // `bv release` states one explicitly (release.configuration).
         configuration ??= _config.DotNet.Configuration;
-        Guard.IsNotNullOrEmpty(configuration);
+        Param.NotNullOrEmpty(configuration);
         await RunStepAsync(
             step,
             () => step switch {
@@ -151,7 +152,7 @@ internal sealed class BuildPipeline
                 BuildStep.Build => BuildAsync(configuration, targetFrameworks ?? [], cancellationToken),
                 BuildStep.Test => TestAsync(configuration, targetFrameworks ?? [], cancellationToken),
                 BuildStep.Pack => PackAsync(configuration, cancellationToken),
-                _ => ThrowHelper.ThrowArgumentOutOfRangeException<Task>(nameof(step), step, "Unknown build step."),
+                _ => ArgumentOutOfRangeException.ThrowNew<Task>(nameof(step), step, "Unknown build step."),
             }).ConfigureAwait(false);
     }
 
@@ -328,7 +329,7 @@ internal sealed class BuildPipeline
                 _reporter.Info($"Skipping the {targetFramework} tests of {project}: --framework does not name {targetFramework}.");
                 break;
             default:
-                ThrowHelper.ThrowArgumentOutOfRangeException(nameof(application), application.SkipReason, "Unknown skip reason.");
+                ArgumentOutOfRangeException.ThrowNew(nameof(application), application.SkipReason, "Unknown skip reason.");
                 break;
         }
     }

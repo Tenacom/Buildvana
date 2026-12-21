@@ -13,7 +13,7 @@ using Buildvana.Tool.Services.Hosts.Gitea;
 using Buildvana.Tool.Services.Hosts.GitHub;
 using Buildvana.Tool.Services.Hosts.GitLab;
 using Buildvana.Tool.Services.Platforms;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Buildvana.Tool.Services.Hosts;
@@ -25,7 +25,7 @@ internal abstract class GitHost
 {
     private protected GitHost(GitUrlInfo url)
     {
-        Guard.IsNotNull(url);
+        Param.NotNull(url);
         BuildFailedException.ThrowIf(
             url.PathSegments.Count < 2,
             $"'{url.Url}' names no repository: the path of a repository URL holds an owner and a name.");
@@ -88,7 +88,7 @@ internal abstract class GitHost
     /// that is not a Git URL.</exception>
     public static GitHost Create(IServiceProvider services)
     {
-        Guard.IsNotNull(services);
+        Param.NotNull(services);
         var config = services.GetRequiredService<BuildvanaConfig>();
         var url = ParseRepositoryUrl(config.Repository);
         return DetectKind(config.Repository, url, services.GetRequiredService<CIPlatform>()) switch {
@@ -109,7 +109,7 @@ internal abstract class GitHost
     /// or not a Git URL.</exception>
     public static GitUrlInfo ParseRepositoryUrl(RepositoryConfig repository)
     {
-        Guard.IsNotNull(repository);
+        Param.NotNull(repository);
         var url = repository.Url;
         BuildFailedException.ThrowIf(
             string.IsNullOrEmpty(url),
@@ -131,9 +131,9 @@ internal abstract class GitHost
     /// name of <paramref name="url"/>; otherwise, <see langword="null"/>.</returns>
     public static HostKind? DetectKind(RepositoryConfig repository, GitUrlInfo url, CIPlatform platform)
     {
-        Guard.IsNotNull(repository);
-        Guard.IsNotNull(url);
-        Guard.IsNotNull(platform);
+        Param.NotNull(repository);
+        Param.NotNull(url);
+        Param.NotNull(platform);
         if (repository.Host != HostKind.Auto)
         {
             return repository.Host;
