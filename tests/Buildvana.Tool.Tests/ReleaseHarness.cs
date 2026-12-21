@@ -276,7 +276,7 @@ internal sealed class ReleaseHarness : IDisposable
     }
 
     private static ProcessResult Result(string executable, IReadOnlyList<string> args, int exitCode)
-        => new($"{executable} {string.Join(' ', args)}", exitCode, string.Empty, string.Empty, TimeSpan.Zero);
+        => new(CommandLineFormatter.Format(executable, args), exitCode, string.Empty, string.Empty, TimeSpan.Zero);
 
     private static GitUrlInfo ParseRepositoryUrl(IServiceProvider services)
         => GitHost.ParseRepositoryUrl(services.GetRequiredService<BuildvanaConfig>().Repository);

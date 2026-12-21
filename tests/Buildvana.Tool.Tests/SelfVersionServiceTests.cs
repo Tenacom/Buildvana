@@ -179,7 +179,7 @@ internal sealed class SelfVersionServiceTests
                     File.WriteAllText(manifestPath, """{ "version": 1, "isRoot": true, "tools": { } }""");
                 }
 
-                return new ProcessResult($"{executable} {string.Join(' ', args)}", 0, string.Empty, string.Empty, TimeSpan.Zero);
+                return new ProcessResult(CommandLineFormatter.Format(executable, args), 0, string.Empty, string.Empty, TimeSpan.Zero);
             },
         };
         var service = CreateService(home, "2.1.41-preview", runner);
@@ -871,7 +871,7 @@ internal sealed class SelfVersionServiceTests
         WriteToolManifest(home, "2.1.40-preview");
         var runner = new FakeProcessRunner {
             OnRun = static (executable, args) => new ProcessResult(
-                $"{executable} {string.Join(' ', args)}",
+                CommandLineFormatter.Format(executable, args),
                 1,
                 string.Empty,
                 "simulated failure",

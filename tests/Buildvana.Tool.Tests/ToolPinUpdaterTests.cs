@@ -57,7 +57,8 @@ internal sealed class ToolPinUpdaterTests
     {
         using var home = new TempHome();
         var runner = new FakeProcessRunner {
-            OnRun = static (_, args) => new ProcessResult(string.Join(' ', args), 1, string.Empty, "boom", TimeSpan.Zero),
+            OnRun = static (executable, args)
+                => new ProcessResult(CommandLineFormatter.Format(executable, args), 1, string.Empty, "boom", TimeSpan.Zero),
         };
 
         var resolutions = new[] { Moving("ngbv", "0.5.1", "0.6.0"), Moving("bv", "2.1.0", "2.2.0") };
