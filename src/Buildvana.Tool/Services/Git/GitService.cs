@@ -168,7 +168,7 @@ internal sealed class GitService : IGitService, IDisposable
                 || pathInRepo.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
             if (isOutsideRepo)
             {
-                throw new BuildFailedException($"Git: cannot stage '{path}' because it is not in the repository.");
+                BuildFailedException.ThrowNew($"Git: cannot stage '{path}' because it is not in the repository.");
             }
 
             return pathInRepo;
@@ -296,7 +296,7 @@ internal sealed class GitService : IGitService, IDisposable
         }
         catch (LibGit2SharpException ex)
         {
-            throw new BuildFailedException($"Git: cannot fetch tags from '{remote}': {ex.Message}", ex);
+            BuildFailedException.ThrowNew($"Git: cannot fetch tags from '{remote}': {ex.Message}", ex);
         }
 
         _reporter.Notice($"Fetched tags from '{remote}'.");
@@ -351,19 +351,19 @@ internal sealed class GitService : IGitService, IDisposable
         {
             // LibGit2Sharp refuses a push that is not a fast-forward before the remote sees it.
             var destination = refSpec[(refSpec.IndexOf(':', StringComparison.Ordinal) + 1)..];
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 $"Git: cannot push '{destination}' to '{remote}', because the remote has commits that the local reference lacks.",
                 ex);
         }
         catch (LibGit2SharpException ex)
         {
-            throw new BuildFailedException($"Git: cannot push to '{remote}': {ex.Message}", ex);
+            BuildFailedException.ThrowNew($"Git: cannot push to '{remote}': {ex.Message}", ex);
         }
 
         if (rejections.Count > 0)
         {
             var details = string.Join("; ", rejections.Select(x => $"{x.Reference}: {x.Message}"));
-            throw new BuildFailedException($"Git: '{remote}' rejected the push. {details}");
+            BuildFailedException.ThrowNew($"Git: '{remote}' rejected the push. {details}");
         }
     }
 

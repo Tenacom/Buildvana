@@ -85,7 +85,7 @@ internal sealed class VersionAdvanceSettings
         var parsed = Enum.TryParse<VersionSpecChange>(Change, ignoreCase: true, out var value) && Enum.IsDefined(value);
         return parsed
             ? value
-            : throw new BuildFailedException(
+            : BuildFailedException.ThrowNew<VersionSpecChange>(
                 ExitCodes.Usage,
                 $"Invalid value '{Change}' for CHANGE. Valid values: none, unstable, stable, minor, major.");
     }

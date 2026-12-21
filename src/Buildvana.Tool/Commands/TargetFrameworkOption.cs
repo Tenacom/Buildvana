@@ -30,7 +30,7 @@ internal static class TargetFrameworkOption
         var frameworks = reader.ReadValues("--framework", "-f");
         if (frameworks.FirstOrDefault(string.IsNullOrWhiteSpace) is { } blank)
         {
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 ExitCodes.Usage,
                 $"Invalid value '{blank}' for --framework. Expected a target framework, such as 'net10.0'.");
         }

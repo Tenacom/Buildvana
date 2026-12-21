@@ -122,7 +122,7 @@ internal sealed class GitLabReleasePublisher : ReleasePublisher
         if (member.AccessLevel < MaintainerAccessLevel)
         {
             var level = member.AccessLevel.ToString(CultureInfo.InvariantCulture);
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 $"The GitLab token has access level {level} on {project}, below the Maintainer role. "
                 + "A release needs the Maintainer role, because a rollback deletes the generic package.");
         }

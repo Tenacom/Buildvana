@@ -86,7 +86,7 @@ internal sealed class SelfUpdateSettings
 
         return NuGetVersion.TryParse(To, out var version)
             ? version
-            : throw new BuildFailedException(
+            : BuildFailedException.ThrowNew<NuGetVersion>(
                 ExitCodes.Usage,
                 $"Invalid value '{To}' for --to. Expected a version, e.g. 2.1.0 or 2.1.0-preview.");
     }
@@ -115,6 +115,6 @@ internal sealed class SelfUpdateSettings
         }
 
         var names = given.Count == 2 ? $"{given[0]} and {given[1]}" : $"{given[0]}, {given[1]}, and {given[2]}";
-        throw new BuildFailedException(ExitCodes.Usage, $"{names} each name the target version, so they do not go together.");
+        BuildFailedException.ThrowNew(ExitCodes.Usage, $"{names} each name the target version, so they do not go together.");
     }
 }

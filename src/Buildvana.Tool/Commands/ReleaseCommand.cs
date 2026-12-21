@@ -83,7 +83,7 @@ internal sealed class ReleaseCommand(
         var postReleaseHookArgsFactory = services.GetRequiredService<PostReleaseHookArgsFactory>();
 
         var identity = ReleaseCommitterIdentity.Resolve(config.Git, platform, git.CommitterIdentity)?.Identity
-            ?? throw new BuildFailedException(
+            ?? BuildFailedException.ThrowNew<GitIdentity>(
                 "Cannot determine a committer identity for release commits. "
                 + "Set git.identity in buildvana.jsonc, or configure git config user.name/user.email.");
         git.CommitterIdentity = identity;
@@ -259,7 +259,7 @@ internal sealed class ReleaseCommand(
                 release.UpdateRepository([.. postPackHookUpdates]);
                 if (!string.Equals(version.CurrentStr, releasedVersion, StringComparison.Ordinal))
                 {
-                    throw new BuildFailedException(
+                    BuildFailedException.ThrowNew(
                         $"The {PostPackHookArgs.Context}/{PostPackHookArgs.Event} hook moved the version from {releasedVersion} "
                         + $"to {version.CurrentStr}. The artifacts carry {releasedVersion}.");
                 }
@@ -335,7 +335,7 @@ internal sealed class ReleaseCommand(
                     var parts = line.Split('\t');
                     if (parts.Length != 3)
                     {
-                        throw new BuildFailedException(
+                        BuildFailedException.ThrowNew(
                             ExitCodes.BuildvanaSdkFailed,
                             string.Create(
                                 CultureInfo.InvariantCulture,
@@ -344,7 +344,7 @@ internal sealed class ReleaseCommand(
 
                     if (!File.Exists(parts[0]))
                     {
-                        throw new BuildFailedException(
+                        BuildFailedException.ThrowNew(
                             ExitCodes.BuildvanaSdkFailed,
                             string.Create(
                                 CultureInfo.InvariantCulture,

@@ -71,7 +71,7 @@ internal sealed class SelfUpdateTargetResolver
         {
             return manifestEntry.Version is { } manifestVersion
                 ? new SelfUpdateTarget(manifestVersion, $"The tool manifest has {ToolPackageId} {manifestVersion.ToNormalizedString()}")
-                : throw new BuildFailedException(
+                : BuildFailedException.ThrowNew<SelfUpdateTarget>(
                     $"--repair updates the repository to the {ToolPackageId} version that the tool manifest states, "
                     + $"but {ToolManifest.FileName} has no {ToolPackageId} entry. "
                     + $"Run '{ToolPackageId} self-update' without --repair to update the repository to the latest version.");

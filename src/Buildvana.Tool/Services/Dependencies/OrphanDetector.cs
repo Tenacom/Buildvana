@@ -132,7 +132,7 @@ internal sealed class OrphanDetector(
         {
             if (entry is { Level: LogLevel.Error, IsAuditCode: false })
             {
-                throw new BuildFailedException(
+                BuildFailedException.ThrowNew(
                     ExitCodes.ExternalProgramFailed,
                     $"The restore of '{assets.ProjectFullPath}' failed: {entry.Code}: {entry.Message}");
             }

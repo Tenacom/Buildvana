@@ -84,7 +84,7 @@ public sealed class ConvertPfxToSnk : BuildvanaSdkTask
         }
         catch (Exception e) when (e.IsIORelatedException)
         {
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 string.Format(CultureInfo.InvariantCulture, Strings.CouldNotWriteFileFmt, outputPath, e.Message),
                 e);
         }

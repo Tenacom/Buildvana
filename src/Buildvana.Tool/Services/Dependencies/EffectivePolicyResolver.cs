@@ -53,7 +53,7 @@ internal sealed class EffectivePolicyResolver
             // metadata before this point.
             return PackageUpdatePolicy.TryParse(metadataPolicy, out var stated)
                 ? stated
-                : throw new BuildFailedException(
+                : BuildFailedException.ThrowNew<PackageUpdatePolicy>(
                     $"'{metadataPolicy}' is not an update policy. {declaration.Id} states it as UpdatePolicy metadata in {declaration.DeclaringFile}.");
         }
 

@@ -303,7 +303,7 @@ internal sealed class BuildvanaVersionUpdaterTests
         var reporter = new CaptureReporter();
         var updater = new BuildvanaVersionUpdater(
             home.Provider,
-            new Lazy<BuildvanaConfig>(static () => throw new BuildFailedException("unreadable")),
+            new Lazy<BuildvanaConfig>(static () => BuildFailedException.ThrowNew<BuildvanaConfig>("unreadable")),
             reporter);
 
         var versions = updater.FindVersions();

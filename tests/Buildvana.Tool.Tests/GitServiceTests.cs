@@ -140,7 +140,7 @@ internal sealed class GitServiceTests
 
         // ReSharper disable once AccessToDisposedClosure // False positive: the assertion runs Act before the enclosing scope disposes git
         Task<(bool Result, IReadOnlyList<string> ChangedFiles)> Act()
-            => git.TrackChangesAsync<bool>(() => throw new BuildFailedException("Operation failed."));
+            => git.TrackChangesAsync(() => BuildFailedException.ThrowNew<Task<bool>>("Operation failed."));
 
         _ = await Assert.That(Act).Throws<BuildFailedException>();
     }

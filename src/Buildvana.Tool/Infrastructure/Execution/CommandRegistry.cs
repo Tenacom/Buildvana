@@ -76,7 +76,7 @@ internal static class CommandRegistry
         Param.NotNullOrEmpty(command);
         Param.NotNull(positionals);
         var node = FindTopLevel(command)
-            ?? throw new BuildFailedException(
+            ?? BuildFailedException.ThrowNew<CommandNode>(
                 ExitCodes.Usage,
                 $"Unknown command '{command}'. Run 'bv --help' for the list of commands.");
 
@@ -98,7 +98,7 @@ internal static class CommandRegistry
         if (index < positionals.Count && node.HasChildren)
         {
             var valid = string.Join(", ", node.Children.Select(static c => c.Name));
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 ExitCodes.Usage,
                 $"Unknown subcommand '{positionals[index]}' for 'bv {node.FullName}'. Valid subcommands: {valid}.");
         }

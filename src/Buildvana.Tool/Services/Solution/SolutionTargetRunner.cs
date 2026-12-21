@@ -104,7 +104,7 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
         }
         catch (Exception e) when (e.IsIORelatedException)
         {
-            throw new BuildFailedException($"Could not prepare '{directory}': {e.Message}", e);
+            BuildFailedException.ThrowNew($"Could not prepare '{directory}': {e.Message}", e);
         }
     }
 
@@ -116,7 +116,7 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
         }
         catch (Exception e) when (e.IsIORelatedException)
         {
-            throw new BuildFailedException($"Could not write '{path}': {e.Message}", e);
+            BuildFailedException.ThrowNew($"Could not write '{path}': {e.Message}", e);
         }
     }
 
@@ -140,7 +140,7 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
         {
             var content = File.ReadAllText(path);
             return JsonSerializer.Deserialize(content, target.TypeInfo)
-                ?? throw new BuildFailedException(
+                ?? BuildFailedException.ThrowNew<T>(
                     ExitCodes.BuildvanaSdkFailed,
                     $"The {target.ContentDescription} in '{path}' read as nothing.");
         }
@@ -187,7 +187,7 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
             reporter.ChildError(line, Verbosity.Quiet);
         }
 
-        throw new BuildFailedException(
+        BuildFailedException.ThrowNew(
             ExitCodes.ExternalProgramFailed,
             $"MSBuild could not evaluate the solution's projects (exit code {result.ExitCode}).");
     }

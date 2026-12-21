@@ -96,7 +96,7 @@ public sealed class ProcessRunner : IProcessRunner
         // ExitCodes states.
         if (throwOnNonZero && result.ExitCode != 0)
         {
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 ExitCodes.ExternalProgramFailed,
                 BuildFailureMessage(executable, result, stdoutCapture, stderrCapture));
         }
@@ -175,7 +175,7 @@ public sealed class ProcessRunner : IProcessRunner
         try
         {
             return System.Diagnostics.Process.Start(startInfo)
-                ?? throw new BuildFailedException($"Failed to start '{startInfo.FileName}'.");
+                ?? BuildFailedException.ThrowNew<System.Diagnostics.Process>($"Failed to start '{startInfo.FileName}'.");
         }
         catch (Win32Exception e)
         {

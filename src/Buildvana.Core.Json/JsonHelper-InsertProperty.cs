@@ -75,7 +75,7 @@ public sealed partial class JsonHelper
                 var description = parentPath.Count == 0
                     ? "a root object"
                     : $"an object at '{string.Join('.', parentPath)}'";
-                throw new BuildFailedException($"{path} does not contain {description}.");
+                BuildFailedException.ThrowNew($"{path} does not contain {description}.");
             }
 
             return TryGetInsertionPoints(

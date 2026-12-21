@@ -6,6 +6,7 @@ using Buildvana.Core;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.IO;
 using Louis.Diagnostics;
+using Microsoft.VisualStudio.SolutionPersistence;
 using Microsoft.VisualStudio.SolutionPersistence.Serializer;
 
 namespace Buildvana.Tool.Services.Solution;
@@ -25,7 +26,7 @@ internal sealed class HomeDirectorySolutionContextFactory : ISolutionContextFact
 
     /// <inheritdoc/>
     public SolutionContext Create()
-        => TryCreate() ?? throw new BuildFailedException($"Cannot find a solution file in '{_home.HomeDirectory}'.");
+        => TryCreate() ?? BuildFailedException.ThrowNew<SolutionContext>($"Cannot find a solution file in '{_home.HomeDirectory}'.");
 
     /// <inheritdoc/>
     public SolutionContext? TryCreate()
@@ -37,7 +38,7 @@ internal sealed class HomeDirectorySolutionContextFactory : ISolutionContextFact
         }
 
         var serializer = SolutionSerializers.GetSerializerByMoniker(path)
-            ?? throw new BuildFailedException($"No serializer supports solution file '{path}'.");
+            ?? BuildFailedException.ThrowNew<ISolutionSerializer>($"No serializer supports solution file '{path}'.");
 
         // The package's serializers read the file synchronously; sync-waiting on the returned task is fine here.
         var model = serializer.OpenAsync(path, CancellationToken.None).GetAwaiter().GetResult();

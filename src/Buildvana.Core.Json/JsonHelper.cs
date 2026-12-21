@@ -43,9 +43,10 @@ public sealed partial class JsonHelper : IJsonHelper
         }
 
         return node switch {
-            null => throw new BuildFailedException($"{description} was parsed as JSON null."),
+            null => BuildFailedException.ThrowNew<JsonObject>($"{description} was parsed as JSON null."),
             JsonObject obj => obj,
-            object other => throw new BuildFailedException($"{description} was parsed as a {other.GetType().Name}, not a {nameof(JsonObject)}."),
+            object other => BuildFailedException.ThrowNew<JsonObject>(
+                $"{description} was parsed as a {other.GetType().Name}, not a {nameof(JsonObject)}."),
         };
     }
 
@@ -76,9 +77,10 @@ public sealed partial class JsonHelper : IJsonHelper
         }
 
         return node switch {
-            null => throw new BuildFailedException($"{path} was parsed as JSON null."),
+            null => BuildFailedException.ThrowNew<JsonObject>($"{path} was parsed as JSON null."),
             JsonObject obj => obj,
-            object other => throw new BuildFailedException($"{path} was parsed as a {other.GetType().Name}, not a {nameof(JsonObject)}."),
+            object other => BuildFailedException.ThrowNew<JsonObject>(
+                $"{path} was parsed as a {other.GetType().Name}, not a {nameof(JsonObject)}."),
         };
     }
 

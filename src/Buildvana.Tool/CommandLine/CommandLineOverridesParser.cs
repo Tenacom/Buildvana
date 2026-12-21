@@ -53,7 +53,7 @@ internal static class CommandLineOverridesParser
         var configuration = reader.ReadValue("--configuration", "-c");
         return configuration is null || !string.IsNullOrWhiteSpace(configuration)
             ? configuration
-            : throw new BuildFailedException(
+            : BuildFailedException.ThrowNew<string?>(
                 ExitCodes.Usage,
                 $"Invalid value '{configuration}' for --configuration. Expected the name of a configuration, such as 'Release'.");
     }

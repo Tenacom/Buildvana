@@ -135,7 +135,7 @@ internal sealed class HookRunnerTests
         using var home = new TempHome();
         _ = WriteHookFile(home, "release", "post-release");
         var appRunner = new FakeFileBasedAppRunner {
-            OnRun = (_, _, _) => throw new BuildFailedException("Hook failed."),
+            OnRun = (_, _, _) => BuildFailedException.ThrowNew("Hook failed."),
         };
         var runner = new HookRunner(NullReporter.Instance, home.Provider, appRunner);
         var args = SampleArgs(home);

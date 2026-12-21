@@ -67,7 +67,7 @@ public static partial class UserFile
         }
         catch (Exception e) when (e.IsIORelatedException)
         {
-            throw new BuildFailedException($"Could not write to {path}: {e.Message}", e);
+            BuildFailedException.ThrowNew($"Could not write to {path}: {e.Message}", e);
         }
     }
 
@@ -87,7 +87,7 @@ public static partial class UserFile
         }
         catch (Exception e) when (e.IsIORelatedException)
         {
-            throw new BuildFailedException($"Could not write to {path}: {e.Message}", e);
+            BuildFailedException.ThrowNew($"Could not write to {path}: {e.Message}", e);
         }
     }
 }
