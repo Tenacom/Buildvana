@@ -4,10 +4,10 @@
 using System.Diagnostics;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
-using Buildvana.Core.Process;
 using Buildvana.Core.Testing;
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.Dependencies;
+using Louis.Processes;
 
 // The reader runs `dotnet msbuild -getItem` on each file of a group.
 // The fake process runner answers with the JSON that MSBuild would write.

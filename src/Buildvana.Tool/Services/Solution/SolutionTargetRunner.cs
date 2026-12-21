@@ -12,9 +12,9 @@ using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Diagnostics;
 using Buildvana.Core.HomeDirectory;
-using Buildvana.Core.Process;
 using Buildvana.Tool.Utilities;
 using Louis.Diagnostics;
+using Louis.Processes;
 
 namespace Buildvana.Tool.Services.Solution;
 
@@ -169,11 +169,10 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
             $"-verbosity:{reporter.Verbosity}",
         ];
 
-        var result = await processRunner.RunAsync(
-            DotNetMuxer.Path,
-            args,
-            throwOnNonZero: false,
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+        var options = new ProcessRunOptions { OutputEncoding = DotNetMuxer.OutputEncoding, ThrowOnNonZeroExitCode = false };
+        var result = await processRunner
+            .RunOrFailBuildAsync(DotNetMuxer.Path, args, options, cancellationToken)
+            .ConfigureAwait(false);
 
         if (result.ExitCode == 0)
         {

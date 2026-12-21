@@ -9,9 +9,9 @@ using System.Threading.Tasks;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
-using Buildvana.Core.Process;
 using Buildvana.Tool.Utilities;
 using Louis.Diagnostics;
+using Louis.Processes;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.SelfUpdate;
@@ -73,7 +73,7 @@ internal sealed class SelfUpdateHandoff
     /// <returns>A task that represents the asynchronous operation. The task result is the exit code of the
     /// handed-off run.</returns>
     /// <exception cref="BuildFailedException">The handed-off run could not be started.</exception>
-    public Task<int> RunAsync(
+    public async Task<int> RunAsync(
         NuGetVersion target,
         bool force,
         NuGetVersion? previousVersion,
@@ -90,11 +90,20 @@ internal sealed class SelfUpdateHandoff
         var hasNologo = _globalOptions.Any(static token => string.Equals(token, NologoOption, StringComparison.OrdinalIgnoreCase));
         IEnumerable<string> globalOptions = hasNologo ? _globalOptions : [.. _globalOptions, NologoOption];
         IEnumerable<string> options = force ? ["--to", targetText, "--force"] : ["--to", targetText];
-        return _processRunner.RunWithInheritedStdioAsync(
-            DotNetMuxer.Path,
-            ["tool", "run", ToolManifest.BvPackageId, "--", .. globalOptions, "self-update", .. options],
-            environment: new Dictionary<string, string?> { [FromEnvVar] = previousVersion?.ToNormalizedString() ?? string.Empty },
-            workingDirectory: _home.HomeDirectory,
-            cancellationToken: cancellationToken);
+        var runOptions = new ProcessRunOptions {
+            Environment = new Dictionary<string, string?> { [FromEnvVar] = previousVersion?.ToNormalizedString() ?? string.Empty },
+            WorkingDirectory = _home.HomeDirectory,
+            InheritStandardStreams = true,
+            ThrowOnNonZeroExitCode = false,
+        };
+        var result = await _processRunner
+            .RunOrFailBuildAsync(
+                DotNetMuxer.Path,
+                ["tool", "run", ToolManifest.BvPackageId, "--", .. globalOptions, "self-update", .. options],
+                runOptions,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return result.ExitCode;
     }
 }

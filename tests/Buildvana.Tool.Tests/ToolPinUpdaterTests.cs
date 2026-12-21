@@ -5,9 +5,9 @@ using System.Diagnostics;
 using Buildvana.Core;
 using Buildvana.Core.Configuration;
 using Buildvana.Core.ConsoleOutput;
-using Buildvana.Core.Process;
 using Buildvana.Core.Testing;
 using Buildvana.Tool.Services.Dependencies;
+using Louis.Processes;
 using NuGet.Versioning;
 
 internal sealed class ToolPinUpdaterTests

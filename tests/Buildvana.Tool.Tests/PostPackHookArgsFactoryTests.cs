@@ -3,11 +3,11 @@
 
 using Buildvana.Core.Configuration;
 using Buildvana.Core.ConsoleOutput;
-using Buildvana.Core.Process;
 using Buildvana.Core.Testing;
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.Hooks;
 using Buildvana.Tool.Services.Solution;
+using Louis.Processes;
 using NuGet.Versioning;
 
 // PostReleaseHookArgsFactoryTests covers the RuntimeInfo section, which HookArgsFactory<TArgs> assembles for

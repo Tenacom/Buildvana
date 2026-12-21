@@ -10,9 +10,9 @@ using System.Threading.Tasks;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
-using Buildvana.Core.Process;
 using Buildvana.Runtime;
 using Buildvana.Tool.Utilities;
+using Louis.Processes;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -147,11 +147,10 @@ internal sealed class AdditionalGroupDeclarationReader(
     {
         reporter.Detail($"Reading the '{itemName}' items of '{relativePath}'...");
         string[] args = ["msbuild", home.GetFullPath(relativePath), "-nologo", $"-getItem:{itemName}"];
-        var result = await processRunner.RunAsync(
-            DotNetMuxer.Path,
-            args,
-            throwOnNonZero: false,
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+        var options = new ProcessRunOptions { OutputEncoding = DotNetMuxer.OutputEncoding, ThrowOnNonZeroExitCode = false };
+        var result = await processRunner
+            .RunOrFailBuildAsync(DotNetMuxer.Path, args, options, cancellationToken)
+            .ConfigureAwait(false);
 
         if (result.ExitCode == 0)
         {

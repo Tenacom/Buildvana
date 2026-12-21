@@ -14,9 +14,9 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.IO;
 using Buildvana.Core.Json;
-using Buildvana.Core.Process;
 using Buildvana.Tool.Utilities;
 using Louis.Diagnostics;
+using Louis.Processes;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.SelfUpdate;
@@ -373,13 +373,15 @@ internal sealed partial class SelfVersionService
     }
 
     private async Task RunDotNetAsync(string[] args, CancellationToken cancellationToken)
-        => _ = await _processRunner.RunAsync(
-            DotNetMuxer.Path,
-            args,
-            workingDirectory: _home.HomeDirectory,
-            onStdout: line => _reporter.ChildOutput(line, null),
-            onStderr: line => _reporter.ChildError(line, null),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+    {
+        var options = new ProcessRunOptions {
+            WorkingDirectory = _home.HomeDirectory,
+            OutputEncoding = DotNetMuxer.OutputEncoding,
+            OnStandardOutputLine = line => _reporter.ChildOutput(line, null),
+            OnStandardErrorLine = line => _reporter.ChildError(line, null),
+        };
+        _ = await _processRunner.RunOrFailBuildAsync(DotNetMuxer.Path, args, options, cancellationToken).ConfigureAwait(false);
+    }
 
     private string UpdateGlobalJson(string? currentVersionText, NuGetVersion? currentVersion, NuGetVersion target)
     {

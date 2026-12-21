@@ -6,10 +6,10 @@ using System.Text.Json;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Dependencies;
-using Buildvana.Core.Process;
 using Buildvana.Core.Testing;
 using Buildvana.Tool.Services.Dependencies;
 using Buildvana.Tool.Services.Solution;
+using Louis.Processes;
 
 // The reader runs MSBuild.
 // A fake process runner writes the package item dumps into the directory named on the command line.

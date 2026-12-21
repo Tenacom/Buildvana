@@ -101,7 +101,6 @@
     <Project Path="src/Buildvana.Core.HomeDirectory/Buildvana.Core.HomeDirectory.csproj" />
     <Project Path="src/Buildvana.Core.IO/Buildvana.Core.IO.csproj" />
     <Project Path="src/Buildvana.Core.Json/Buildvana.Core.Json.csproj" />
-    <Project Path="src/Buildvana.Core.Process/Buildvana.Core.Process.csproj" />
     <Project Path="src/Buildvana.Core.ProjectEvaluation/Buildvana.Core.ProjectEvaluation.csproj" />
     <Project Path="src/Buildvana.Core.Testing/Buildvana.Core.Testing.csproj" />
     <Project Path="src/Buildvana.Core.Versioning/Buildvana.Core.Versioning.csproj" />
@@ -120,7 +119,6 @@
     <Project Path="tests/Buildvana.Core.IO.Tests/Buildvana.Core.IO.Tests.csproj" />
     <Project Path="tests/Buildvana.Core.Json.Tests/Buildvana.Core.Json.Tests.csproj" />
     <Project Path="tests/Buildvana.Core.MSBuild.Tests/Buildvana.Core.MSBuild.Tests.csproj" />
-    <Project Path="tests/Buildvana.Core.Process.Tests/Buildvana.Core.Process.Tests.csproj" />
     <Project Path="tests/Buildvana.Core.Testing.Tests/Buildvana.Core.Testing.Tests.csproj" />
     <Project Path="tests/Buildvana.Core.Versioning.Tests/Buildvana.Core.Versioning.Tests.csproj" />
     <Project Path="tests/Buildvana.Runtime.Tests/Buildvana.Runtime.Tests.csproj" />

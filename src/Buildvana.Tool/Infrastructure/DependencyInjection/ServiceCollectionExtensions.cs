@@ -6,7 +6,6 @@ using Buildvana.Core.Configuration;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.Json;
-using Buildvana.Core.Process;
 using Buildvana.Core.Versioning;
 using Buildvana.Runtime;
 using Buildvana.Tool.Build;
@@ -25,6 +24,7 @@ using Buildvana.Tool.Services.Solution;
 using Buildvana.Tool.Services.Versioning;
 using Buildvana.Tool.Utilities;
 using Louis.Fluency;
+using Louis.Processes;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Buildvana.Tool.Infrastructure.DependencyInjection;

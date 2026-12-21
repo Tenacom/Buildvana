@@ -5,11 +5,11 @@ using System.Text.Json;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Dependencies;
 using Buildvana.Core.Json;
-using Buildvana.Core.Process;
 using Buildvana.Core.Testing;
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.Dependencies;
 using Buildvana.Tool.Services.Solution;
+using Louis.Processes;
 
 // These tests run the real readers on a small repository on disk.
 // A fake process runner stands in for MSBuild, and writes the package item dumps.

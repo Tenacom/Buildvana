@@ -6,10 +6,10 @@ using Buildvana.Core;
 using Buildvana.Core.Configuration;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Json;
-using Buildvana.Core.Process;
 using Buildvana.Core.Testing;
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.SelfUpdate;
+using Louis.Processes;
 using NuGet.Versioning;
 using TUnit.Assertions.Enums;
 

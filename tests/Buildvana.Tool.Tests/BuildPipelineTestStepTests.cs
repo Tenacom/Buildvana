@@ -3,7 +3,6 @@
 
 using System.Text.Json;
 using Buildvana.Core.ConsoleOutput;
-using Buildvana.Core.Process;
 using Buildvana.Core.ProjectEvaluation;
 using Buildvana.Core.Testing;
 using Buildvana.Runtime;
@@ -13,6 +12,7 @@ using Buildvana.Tool.Services.Hooks;
 using Buildvana.Tool.Services.Platforms;
 using Buildvana.Tool.Services.Solution;
 using Buildvana.Tool.Services.Versioning;
+using Louis.Processes;
 
 // The process runner is a fake. It writes what the project evaluation target of Buildvana SDK would write, and
 // records the `dotnet test` invocation.

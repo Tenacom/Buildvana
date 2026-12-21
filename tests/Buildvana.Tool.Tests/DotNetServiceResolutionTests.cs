@@ -4,7 +4,6 @@
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
-using Buildvana.Core.Process;
 using Buildvana.Core.Testing;
 using Buildvana.Tool.CommandLine;
 using Buildvana.Tool.Commands;
@@ -14,6 +13,7 @@ using Buildvana.Tool.Services.Platforms;
 using Buildvana.Tool.Services.Solution;
 using Buildvana.Tool.Services.Versioning;
 using Louis.Fluency;
+using Louis.Processes;
 using Microsoft.Extensions.DependencyInjection;
 using Spectre.Console;
 using Spectre.Console.Testing;

@@ -4,13 +4,13 @@
 using Buildvana.Core.Configuration;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
-using Buildvana.Core.Process;
 using Buildvana.Core.Testing;
 using Buildvana.Runtime;
 using Buildvana.Tool.Infrastructure.Delegation;
 using Buildvana.Tool.Services.Hooks;
 using Buildvana.Tool.Services.Solution;
 using Buildvana.Tool.Utilities;
+using Louis.Processes;
 using NuGet.Versioning;
 
 internal sealed class PostReleaseHookArgsFactoryTests
