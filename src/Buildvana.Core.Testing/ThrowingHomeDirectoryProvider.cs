@@ -14,5 +14,5 @@ public sealed class ThrowingHomeDirectoryProvider : HomeDirectoryProvider
 {
     /// <inheritdoc/>
     /// <exception cref="BuildFailedException">Always thrown.</exception>
-    protected override string Resolve() => throw new BuildFailedException("Home directory not defined.");
+    protected override string Resolve() => BuildFailedException.ThrowNew<string>("Home directory not defined.");
 }

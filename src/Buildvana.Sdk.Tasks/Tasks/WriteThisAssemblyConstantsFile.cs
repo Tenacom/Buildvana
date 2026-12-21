@@ -64,7 +64,9 @@ public sealed class WriteThisAssemblyConstantsFile : BuildvanaSdkTask
         }
         catch (Exception e) when (e.IsIORelatedException)
         {
-            throw new BuildFailedException(string.Format(CultureInfo.InvariantCulture, Strings.CouldNotWriteFileFmt, outputPath, e.Message), e);
+            BuildFailedException.ThrowNew(
+                string.Format(CultureInfo.InvariantCulture, Strings.CouldNotWriteFileFmt, outputPath, e.Message),
+                e);
         }
     }
 

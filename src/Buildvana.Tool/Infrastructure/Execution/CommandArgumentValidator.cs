@@ -34,7 +34,7 @@ internal static class CommandArgumentValidator
         Param.NotNull(positionals);
         if (parsed.Forwarded.Count > 0 && !command.ForwardsArguments)
         {
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 ExitCodes.Usage,
                 $"Command '{command.Name}' does not forward arguments; remove the '--' separator and everything after it.");
         }
@@ -49,7 +49,7 @@ internal static class CommandArgumentValidator
         {
             if (arguments[i].Required)
             {
-                throw new BuildFailedException(
+                BuildFailedException.ThrowNew(
                     ExitCodes.Usage,
                     $"Missing required argument <{arguments[i].Name}> for command '{command.Name}'.");
             }

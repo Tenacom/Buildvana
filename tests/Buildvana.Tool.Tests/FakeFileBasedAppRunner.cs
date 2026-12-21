@@ -40,7 +40,7 @@ internal sealed class FakeFileBasedAppRunner : IFileBasedAppRunner
         var commandLine = $"dotnet run {path}";
         if (throwOnNonZero && ExitCode != 0)
         {
-            throw new BuildFailedException(ExitCodes.ExternalProgramFailed, $"Process failed with exit code {ExitCode}: {commandLine}");
+            BuildFailedException.ThrowNew(ExitCodes.ExternalProgramFailed, $"Process failed with exit code {ExitCode}: {commandLine}");
         }
 
         return Task.FromResult(new ProcessResult(commandLine, ExitCode, string.Empty, string.Empty, TimeSpan.Zero));

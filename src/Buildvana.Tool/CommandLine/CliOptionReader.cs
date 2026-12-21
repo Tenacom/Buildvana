@@ -87,7 +87,7 @@ internal sealed class CliOptionReader
         var raw = ReadValue(longName, shortName);
         return raw is null ? null
             : bool.TryParse(raw, out var value) ? value
-            : throw new BuildFailedException(ExitCodes.Usage, $"Invalid value '{raw}' for {longName}. Expected 'true' or 'false'.");
+            : BuildFailedException.ThrowNew<bool>(ExitCodes.Usage, $"Invalid value '{raw}' for {longName}. Expected 'true' or 'false'.");
     }
 
     /// <summary>
@@ -124,7 +124,7 @@ internal sealed class CliOptionReader
             {
                 if (i + 1 >= _tokens.Count)
                 {
-                    throw new BuildFailedException(ExitCodes.Usage, $"Option '{token}' requires a value.");
+                    BuildFailedException.ThrowNew(ExitCodes.Usage, $"Option '{token}' requires a value.");
                 }
 
                 values.Add(_tokens[i + 1]);

@@ -104,7 +104,7 @@ internal sealed partial class OverrideLifecycle(
             assets = Read(projects);
         }
 
-        throw new BuildFailedException(
+        BuildFailedException.ThrowNew(
             $"The transitive overrides did not settle in {MaxPasses} passes, so the dependency graph was left as the last pass wrote it.");
     }
 
@@ -266,7 +266,7 @@ internal sealed partial class OverrideLifecycle(
             var message = $"The restore of '{assets.ProjectFullPath}' could not read a package source in full, "
                 + $"so the overrides were left as they were. {entry.Message}";
 
-            throw new BuildFailedException(ExitCodes.ExternalProgramFailed, message);
+            BuildFailedException.ThrowNew(ExitCodes.ExternalProgramFailed, message);
         }
 
         // NU1905 means that an audit source provided no vulnerability data.
@@ -279,7 +279,7 @@ internal sealed partial class OverrideLifecycle(
 
         if (entry is { Level: LogLevel.Error, IsAuditFinding: false })
         {
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 ExitCodes.ExternalProgramFailed,
                 $"The restore of '{assets.ProjectFullPath}' failed: {entry.Code}: {entry.Message}");
         }

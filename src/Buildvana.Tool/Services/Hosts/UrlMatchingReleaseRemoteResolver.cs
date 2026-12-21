@@ -54,14 +54,14 @@ internal sealed class UrlMatchingReleaseRemoteResolver : ReleaseRemoteResolver
             var list = remotes.Count == 0
                 ? "The clone has no remotes."
                 : "The remotes of the clone are " + string.Join(", ", remotes.Select(x => $"'{x.Name}' ({x.Url})")) + ".";
-            throw new BuildFailedException($"No remote of the clone names repository.url '{_repository.Url}'. {list}");
+            BuildFailedException.ThrowNew($"No remote of the clone names repository.url '{_repository.Url}'. {list}");
         }
 
         var pushable = matches.FirstOrDefault(x => IsHttp(x.Url));
         if (pushable is null)
         {
             var match = matches[0];
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 $"Remote '{match.Name}' names repository.url, but bv cannot push to '{match.Url}': "
                 + "LibGit2Sharp pushes over HTTP and HTTPS alone. Add a remote with the HTTPS URL of the repository.");
         }

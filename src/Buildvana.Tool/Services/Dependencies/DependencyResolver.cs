@@ -76,7 +76,7 @@ internal sealed class DependencyResolver(
         EnsureStatedVersionHasAPin(request, resolution, errors);
         if (errors.Count > 0)
         {
-            throw new BuildFailedException("Some pins cannot be resolved, so nothing was updated.", errors);
+            BuildFailedException.ThrowNew("Some pins cannot be resolved, so nothing was updated.", errors);
         }
 
         return resolution;

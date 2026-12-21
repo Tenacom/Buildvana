@@ -31,5 +31,6 @@ public sealed class DiscoveredHomeDirectoryProvider : HomeDirectoryProvider
     protected override string Resolve()
         => HomeDirectoryDiscovery.TryDiscover(_startDirectory, out var homeDirectory)
             ? homeDirectory
-            : throw new BuildFailedException($"Home directory not defined (no buildvana.jsonc, .git, or .git/HEAD found at or above '{_startDirectory}').");
+            : BuildFailedException.ThrowNew<string>(
+                $"Home directory not defined (no buildvana.jsonc, .git, or .git/HEAD found at or above '{_startDirectory}').");
 }

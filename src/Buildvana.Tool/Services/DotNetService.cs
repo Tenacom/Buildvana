@@ -401,7 +401,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
     {
         Param.NotNull(feeds);
         return (isPrerelease ? feeds.Prerelease : feeds.Release)
-            ?? throw new BuildFailedException(
+            ?? BuildFailedException.ThrowNew<NuGetFeedConfig>(
                 "No NuGet feed is configured. "
                 + "Set 'nuget.feeds.release' (and optionally 'nuget.feeds.prerelease') in buildvana.jsonc.");
     }
@@ -462,7 +462,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
         }
         catch (Exception e) when (e.IsIORelatedException)
         {
-            throw new BuildFailedException($"Could not write '{path}': {e.Message}", e);
+            BuildFailedException.ThrowNew($"Could not write '{path}': {e.Message}", e);
         }
     }
 

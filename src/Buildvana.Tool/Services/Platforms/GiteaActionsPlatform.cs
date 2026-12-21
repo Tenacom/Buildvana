@@ -72,5 +72,5 @@ internal sealed class GiteaActionsPlatform : CIPlatform
     public override StepOutputWriter OpenStepOutputs()
         => _stepOutputsPath is { Length: > 0 } path
             ? new GitHubActionsStepOutputWriter(path)
-            : throw new BuildFailedException($"Required environment variable {StepOutputsVariable} is missing or empty.");
+            : BuildFailedException.ThrowNew<StepOutputWriter>($"Required environment variable {StepOutputsVariable} is missing or empty.");
 }

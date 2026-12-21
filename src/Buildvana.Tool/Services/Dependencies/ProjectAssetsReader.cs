@@ -55,7 +55,7 @@ internal static partial class ProjectAssetsReader
     {
         if (!File.Exists(assetsFilePath))
         {
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 ExitCodes.ExternalProgramFailed,
                 $"The restore of '{projectFullPath}' wrote no dependency graph: '{assetsFilePath}' does not exist.");
         }
@@ -78,7 +78,7 @@ internal static partial class ProjectAssetsReader
         // Every file it can parse has a project section, so a null PackageSpec also means a file it could not parse.
         var isUnreadable = lockFile.Version == int.MinValue || lockFile.PackageSpec is null;
         return isUnreadable
-            ? throw new BuildFailedException(
+            ? BuildFailedException.ThrowNew<LockFile>(
                 ExitCodes.ExternalProgramFailed,
                 $"Could not read the dependency graph in '{assetsFilePath}'.{messages.Summary}")
             : lockFile;

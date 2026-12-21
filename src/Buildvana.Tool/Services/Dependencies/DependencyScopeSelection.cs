@@ -42,7 +42,7 @@ internal static class DependencyScopeSelection
         Param.NotNull(reporter);
         if (included.Count > 0 && excluded.Count > 0)
         {
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 ExitCodes.Usage,
                 "The options naming the scopes to manage and the options naming the scopes to leave out cannot be mixed.");
         }
@@ -91,7 +91,7 @@ internal static class DependencyScopeSelection
         var isNetSdkOnly = selected.Count == 1 && selected.Contains(DependencyScope.NetSdk);
         if (statesVersion && !isNetSdkOnly)
         {
-            throw new BuildFailedException(ExitCodes.Usage, message);
+            BuildFailedException.ThrowNew(ExitCodes.Usage, message);
         }
 
         return selected;

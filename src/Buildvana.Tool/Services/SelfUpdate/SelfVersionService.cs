@@ -123,20 +123,20 @@ internal sealed partial class SelfVersionService
         var (version, missingReason) = ReadBuildvanaSdkVersion();
         if (version is null)
         {
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 $"SDK version check failed: {missingReason}. This bv is version {OwnVersionText}. {fix}");
         }
 
         if (!NuGetVersion.TryParse(version, out var sdkVersion))
         {
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 $"SDK version check failed: the {SdkPackageId} version in {GlobalJsonFileName} ('{version}') is not a valid version. "
                 + $"This bv is version {OwnVersionText}. {fix}");
         }
 
         if (!VersionComparer.VersionRelease.Equals(sdkVersion, _ownVersion))
         {
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 $"SDK version check failed: {GlobalJsonFileName} has {SdkPackageId} {sdkVersion.ToNormalizedString()}, "
                 + $"but this bv is version {OwnVersionText}. {fix}");
         }
@@ -225,7 +225,7 @@ internal sealed partial class SelfVersionService
         var problem = manifestEntry.VersionText is null
             ? "has no version"
             : $"states version '{manifestEntry.VersionText}', which is not a valid version";
-        throw new BuildFailedException(
+        BuildFailedException.ThrowNew(
             $"Cannot update this repository: the {ToolPackageId} entry in {ToolManifest.FileName} {problem}. "
             + $"Fix or remove the entry, then run '{ToolPackageId} self-update' again.");
     }
@@ -293,7 +293,7 @@ internal sealed partial class SelfVersionService
         var offenders = newerVersions.Count <= 2
             ? string.Join(" and ", newerVersions)
             : $"{string.Join(", ", newerVersions.GetRange(0, newerVersions.Count - 1))}, and {newerVersions[^1]}";
-        throw new BuildFailedException(
+        BuildFailedException.ThrowNew(
             $"{targetDescription}, but {offenders}: updating would be a downgrade. "
             + $"Run 'dotnet {ToolPackageId} self-update --to <version>' with a version at or above every Buildvana version, "
             + $"or pass --force to downgrade to {targetText}.");
@@ -329,7 +329,7 @@ internal sealed partial class SelfVersionService
             await RunDotNetAsync(["new", "tool-manifest"], cancellationToken).ConfigureAwait(false);
             if (!File.Exists(manifestPath))
             {
-                throw new BuildFailedException(
+                BuildFailedException.ThrowNew(
                     $"'dotnet new tool-manifest' did not create {ToolManifest.FileName} in the home directory.");
             }
         }

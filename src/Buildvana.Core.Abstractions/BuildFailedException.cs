@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core;
 
@@ -14,7 +15,7 @@ namespace Buildvana.Core;
 /// to whatever failure mechanism their runtime expects (e.g., <c>TaskLoggingHelper.LogError</c>,
 /// a non-zero process exit code, etc.).</para>
 /// </summary>
-public sealed class BuildFailedException : Exception
+public sealed partial class BuildFailedException : Exception
 {
     private const string DefaultMessage = "The build failed.";
 
@@ -22,6 +23,7 @@ public sealed class BuildFailedException : Exception
     /// Initializes a new instance of the <see cref="BuildFailedException"/> class
     /// with <see cref="ExitCodes.Failure"/> and a generic message.
     /// </summary>
+    [ThrowNew]
     public BuildFailedException()
         : this(ExitCodes.Failure, DefaultMessage)
     {
@@ -32,6 +34,7 @@ public sealed class BuildFailedException : Exception
     /// with <see cref="ExitCodes.Failure"/> and the specified <paramref name="message"/>.
     /// </summary>
     /// <param name="message">A message explaining the reason for failing the build.</param>
+    [ThrowNew]
     public BuildFailedException(string message)
         : this(ExitCodes.Failure, message)
     {
@@ -44,6 +47,7 @@ public sealed class BuildFailedException : Exception
     /// </summary>
     /// <param name="message">A message explaining the reason for failing the build.</param>
     /// <param name="innerException">The exception that caused the build to fail.</param>
+    [ThrowNew]
     public BuildFailedException(string message, Exception innerException)
         : this(ExitCodes.Failure, message, innerException)
     {
@@ -55,6 +59,7 @@ public sealed class BuildFailedException : Exception
     /// </summary>
     /// <param name="exitCode">The exit code that should be surfaced to the host's runtime, where applicable.</param>
     /// <param name="message">A message explaining the reason for failing the build.</param>
+    [ThrowNew]
     public BuildFailedException(int exitCode, string message)
         : base(message)
     {
@@ -70,6 +75,7 @@ public sealed class BuildFailedException : Exception
     /// <param name="exitCode">The exit code that should be surfaced to the host's runtime, where applicable.</param>
     /// <param name="message">A message explaining the reason for failing the build.</param>
     /// <param name="innerException">The exception that caused the build to fail.</param>
+    [ThrowNew]
     public BuildFailedException(int exitCode, string message, Exception innerException)
         : base(message, innerException)
     {
@@ -83,6 +89,7 @@ public sealed class BuildFailedException : Exception
     /// </summary>
     /// <param name="message">A message explaining the reason for failing the build.</param>
     /// <param name="diagnostics">The diagnostics describing why the build failed.</param>
+    [ThrowNew]
     public BuildFailedException(string message, IReadOnlyList<BuildDiagnostic> diagnostics)
         : this(ExitCodes.Failure, message, diagnostics)
     {
@@ -95,6 +102,7 @@ public sealed class BuildFailedException : Exception
     /// <param name="exitCode">The exit code that should be surfaced to the host's runtime, where applicable.</param>
     /// <param name="message">A message explaining the reason for failing the build.</param>
     /// <param name="diagnostics">The diagnostics describing why the build failed.</param>
+    [ThrowNew]
     public BuildFailedException(int exitCode, string message, IReadOnlyList<BuildDiagnostic> diagnostics)
         : base(message)
     {

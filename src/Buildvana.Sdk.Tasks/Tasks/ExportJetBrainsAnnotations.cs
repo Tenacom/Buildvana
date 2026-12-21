@@ -45,7 +45,7 @@ public sealed class ExportJetBrainsAnnotations : BuildvanaSdkTask
         }
         catch (Exception e) when (!e.IsFatalException)
         {
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 string.Format(CultureInfo.InvariantCulture, Strings.JetBrainsAnnotations.ExportFailedFmt, AssemblyName, e.Message),
                 e);
         }

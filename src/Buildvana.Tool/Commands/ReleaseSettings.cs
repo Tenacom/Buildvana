@@ -97,7 +97,7 @@ internal sealed class ReleaseSettings
         var parsed = Enum.TryParse<VersionSpecChange>(Bump, ignoreCase: true, out var value) && Enum.IsDefined(value);
         return parsed
             ? value
-            : throw new BuildFailedException(
+            : BuildFailedException.ThrowNew<VersionSpecChange>(
                 ExitCodes.Usage,
                 $"Invalid value '{Bump}' for --bump. Valid values: none, unstable, stable, minor, major.");
     }

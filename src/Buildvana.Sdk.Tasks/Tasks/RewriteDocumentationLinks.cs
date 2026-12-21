@@ -225,7 +225,7 @@ public sealed class RewriteDocumentationLinks : BuildvanaSdkTask
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 string.Format(CultureInfo.InvariantCulture, Strings.CouldNotWriteFileFmt, OutputFile, e.Message),
                 e);
         }

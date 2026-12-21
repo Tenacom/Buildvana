@@ -52,7 +52,7 @@ internal sealed class ReleaseCommandFailureTests
     public async Task Release_WhenPublicationFails_ResetsAndForcePushesTheBranch()
     {
         using var harness = new ReleaseHarness(new() {
-            OnPublishing = () => throw new BuildFailedException("The server said no."),
+            OnPublishing = () => BuildFailedException.ThrowNew("The server said no."),
         });
         var initialSha = harness.Repo.HeadSha;
 
@@ -79,7 +79,7 @@ internal sealed class ReleaseCommandFailureTests
     public async Task Release_WhenStagingFails_PushesNoPackage_AndResetsTheBranch()
     {
         using var harness = new ReleaseHarness(new() {
-            OnStaging = () => throw new BuildFailedException("The server said no."),
+            OnStaging = () => BuildFailedException.ThrowNew("The server said no."),
         });
         var initialSha = harness.Repo.HeadSha;
 
@@ -185,7 +185,7 @@ internal sealed class ReleaseCommandFailureTests
     {
         using var harness = new ReleaseHarness(new() { WithHook = true });
         var initialSha = harness.Repo.HeadSha;
-        harness.HookBehavior = () => throw new BuildFailedException("The hook said no.");
+        harness.HookBehavior = () => BuildFailedException.ThrowNew("The hook said no.");
 
         // ReSharper disable once AccessToDisposedClosure // False positive: the assertion invokes Act before the harness is disposed
         Task<int> Act() => harness.RunAsync();

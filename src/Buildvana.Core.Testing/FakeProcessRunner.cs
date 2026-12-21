@@ -64,7 +64,7 @@ public sealed class FakeProcessRunner : IProcessRunner
         InvokePerLine(result.StandardError, onStderr);
         if (throwOnNonZero && result.ExitCode != 0)
         {
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 ExitCodes.ExternalProgramFailed,
                 $"Process failed with exit code {result.ExitCode}: {commandLine}");
         }

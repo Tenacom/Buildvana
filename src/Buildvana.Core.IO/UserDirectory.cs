@@ -74,7 +74,7 @@ public static class UserDirectory
         }
         catch (Exception e) when (e.IsIORelatedException)
         {
-            throw new BuildFailedException($"Could not delete directory {path}: {e.Message}", e);
+            BuildFailedException.ThrowNew($"Could not delete directory {path}: {e.Message}", e);
         }
     }
 
@@ -105,7 +105,7 @@ public static class UserDirectory
         }
         catch (Exception e) when (e.IsIORelatedException)
         {
-            throw new BuildFailedException($"Could not delete directory {path}: {e.Message}", e);
+            BuildFailedException.ThrowNew($"Could not delete directory {path}: {e.Message}", e);
         }
     }
 
@@ -172,7 +172,7 @@ public static class UserDirectory
         }
         catch (Exception e) when (e.IsIORelatedException)
         {
-            throw new BuildFailedException($"Could not make {path} the current directory: {e.Message}", e);
+            BuildFailedException.ThrowNew($"Could not make {path} the current directory: {e.Message}", e);
         }
     }
 }

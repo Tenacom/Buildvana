@@ -57,7 +57,7 @@ internal sealed class CleanSettings
         {
             if (!CleanAreaNames.TryParse(name, out var named))
             {
-                throw new BuildFailedException(
+                BuildFailedException.ThrowNew(
                     ExitCodes.Usage,
                     $"Unknown area '{name}' for command 'clean'. Accepted areas: {string.Join(", ", CleanAreaNames.Names)}.");
             }

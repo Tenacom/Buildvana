@@ -209,7 +209,7 @@ internal abstract class HostApiClient : IDisposable
 
         var message = await ReadErrorMessageAsync(response, cancellationToken).ConfigureAwait(false);
         var status = string.Create(CultureInfo.InvariantCulture, $"{(int)response.StatusCode} {response.ReasonPhrase}");
-        throw new BuildFailedException(message is null
+        BuildFailedException.ThrowNew(message is null
             ? $"The {ApiName} API answered {Describe(method, url)} with {status}."
             : $"The {ApiName} API answered {Describe(method, url)} with {status}: {message}");
     }
@@ -266,7 +266,7 @@ internal abstract class HostApiClient : IDisposable
                 exception);
         }
 
-        return result ?? throw new BuildFailedException($"The {ApiName} API answered {Describe(method, url)} with null.");
+        return result ?? BuildFailedException.ThrowNew<T>($"The {ApiName} API answered {Describe(method, url)} with null.");
     }
 
     /// <summary>

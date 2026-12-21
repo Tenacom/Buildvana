@@ -149,48 +149,54 @@ internal sealed class DependenciesUpdateSettings
 
         return NuGetVersion.TryParse(text, out var version)
             ? version
-            : throw new BuildFailedException(ExitCodes.Usage, $"'{text}' is not a version.");
+            : BuildFailedException.ThrowNew<NuGetVersion>(ExitCodes.Usage, $"'{text}' is not a version.");
     }
 
     private static void Validate(DependenciesUpdateSettings settings)
     {
         if (settings is { All: true, Check: false })
         {
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 ExitCodes.Usage,
                 "--all lists what a check run would otherwise leave out, so it goes with --check.");
         }
 
         if (settings.To is not null && settings.Check)
         {
-            throw new BuildFailedException(ExitCodes.Usage, "--to states a version to write, so it does not go with --check.");
+            BuildFailedException.ThrowNew(ExitCodes.Usage, "--to states a version to write, so it does not go with --check.");
         }
 
         if (settings is { Latest: true, To: not null })
         {
-            throw new BuildFailedException(ExitCodes.Usage, "--latest and --to each say where the named pins go, so they do not go together.");
+            BuildFailedException.ThrowNew(
+                ExitCodes.Usage,
+                "--latest and --to each say where the named pins go, so they do not go together.");
         }
 
         if (settings is { Latest: true, Check: true })
         {
-            throw new BuildFailedException(ExitCodes.Usage, "--latest moves the named pins past their policy, so it does not go with --check.");
+            BuildFailedException.ThrowNew(
+                ExitCodes.Usage,
+                "--latest moves the named pins past their policy, so it does not go with --check.");
         }
 
         if (settings is { NetSdk: true, Filters.Count: > 0 })
         {
-            throw new BuildFailedException(
+            BuildFailedException.ThrowNew(
                 ExitCodes.Usage,
                 "The .NET SDK has no package id, so --netsdk does not go with an argument naming pins.");
         }
 
         if (settings.To is not null && settings.Filters.Count > 1)
         {
-            throw new BuildFailedException(ExitCodes.Usage, "--to states the version of one package id, so it takes one argument at most.");
+            BuildFailedException.ThrowNew(ExitCodes.Usage, "--to states the version of one package id, so it takes one argument at most.");
         }
 
         if (settings.To is not null && settings.Filters is [var filter] && filter.Contains('*', StringComparison.Ordinal))
         {
-            throw new BuildFailedException(ExitCodes.Usage, $"--to states the version of one package, so '{filter}' must be an id, not a pattern.");
+            BuildFailedException.ThrowNew(
+                ExitCodes.Usage,
+                $"--to states the version of one package, so '{filter}' must be an id, not a pattern.");
         }
     }
 }
