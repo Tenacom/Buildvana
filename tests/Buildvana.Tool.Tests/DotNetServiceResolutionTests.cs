@@ -13,6 +13,7 @@ using Buildvana.Tool.Services;
 using Buildvana.Tool.Services.Platforms;
 using Buildvana.Tool.Services.Solution;
 using Buildvana.Tool.Services.Versioning;
+using Louis.Fluency;
 using Microsoft.Extensions.DependencyInjection;
 using Spectre.Console;
 using Spectre.Console.Testing;
@@ -98,8 +99,7 @@ internal sealed class DotNetServiceResolutionTests
         IAnsiConsole console,
         FakeProcessRunner processRunner,
         CIPlatform? platform)
-    {
-        var collection = new ServiceCollection()
+        => new ServiceCollection()
             .AddSingleton(console)
             .AddSingleton<IReporter>(new CaptureReporter())
             .AddSingleton(new GlobalSettings(null, false, false, true, true, true, false))
@@ -108,12 +108,7 @@ internal sealed class DotNetServiceResolutionTests
             .AddBvServices()
 
             // The boundaries, faked. Registered last, so that they win over what AddBvServices registers.
-            .AddSingleton<IProcessRunner>(processRunner);
-        if (platform is not null)
-        {
-            _ = collection.AddSingleton(platform);
-        }
-
-        return collection.BuildServiceProvider();
-    }
+            .AddSingleton<IProcessRunner>(processRunner)
+            .IfNotNull(platform, static (services, p) => services.AddSingleton(p))
+            .BuildServiceProvider();
 }

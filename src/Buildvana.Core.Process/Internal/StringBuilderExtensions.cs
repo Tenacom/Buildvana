@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using Louis.Fluency;
 
 namespace Buildvana.Core.Process.Internal;
 
@@ -31,14 +32,7 @@ internal static class StringBuilderExtensions
         }
 
         public StringBuilder AppendLines(IEnumerable<string> lines)
-        {
-            foreach (var line in lines)
-            {
-                @this = @this.AppendLine(line);
-            }
-
-            return @this;
-        }
+            => @this.ForEach(lines, static (sb, line) => sb.AppendLine(line));
 
         public StringBuilder AppendHeader(string? header) => header is null ? @this : @this.AppendLine(CultureInfo.InvariantCulture, $"=== {header} ===");
     }

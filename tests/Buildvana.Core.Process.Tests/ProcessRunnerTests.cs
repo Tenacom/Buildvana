@@ -115,6 +115,33 @@ internal sealed class ProcessRunnerTests
         }
     }
 
+    // Twin of the test above for the CliWrap-backed path, where the working directory reaches the child
+    // only when the Command returned by WithWorkingDirectory is the one that runs.
+    [Test]
+    public async Task Run_RunsInGivenWorkingDirectory()
+    {
+        var directory = Directory.CreateTempSubdirectory("bv-test-");
+        try
+        {
+            // The child proves its working directory by probing for a marker file that exists only there.
+            await File.WriteAllTextAsync(Path.Combine(directory.FullName, "marker.file"), string.Empty).ConfigureAwait(false);
+            var runner = new ProcessRunner();
+            var (executable, args) = ShellCommand(
+                "if exist marker.file (exit 7) else (exit 1)",
+                "if [ -e marker.file ]; then exit 7; else exit 1; fi");
+
+            var result = await runner
+                .RunAsync(executable, args, workingDirectory: directory.FullName, throwOnNonZero: false)
+                .ConfigureAwait(false);
+
+            await Assert.That(result.ExitCode).IsEqualTo(7);
+        }
+        finally
+        {
+            TestDirectory.Delete(directory.FullName);
+        }
+    }
+
     // A failing child is a failing child, whatever number it chose to say so with: the exception states that
     // an external program failed, and the child's own code stays in the message.
     [Test]
