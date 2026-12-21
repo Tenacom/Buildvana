@@ -16,7 +16,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Buildvana.Core;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
 using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts.GitLab;
@@ -189,7 +188,7 @@ internal sealed partial class GitLabApiClient : HostApiClient
         int count,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsInRange(count, 1, 101);
+        Param.Check(count).InRange(1, 101);
         var query = string.Create(CultureInfo.InvariantCulture, $"?per_page={count}");
         return SendAsync(
             HttpMethod.Get,

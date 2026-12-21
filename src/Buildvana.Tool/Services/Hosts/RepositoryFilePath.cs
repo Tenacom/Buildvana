@@ -3,7 +3,6 @@
 
 using System;
 using System.IO;
-using CommunityToolkit.Diagnostics;
 using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts;
@@ -32,12 +31,20 @@ internal static class RepositoryFilePath
         // so enough of them anywhere in the path walk out of the repository and even out of the owner
         // (".../blob/main/docs/../../../../../../etc/passwd" parses to "https://github.com/etc/passwd").
         var remotePath = path.Replace('\\', '/');
-        Guard.IsTrue(!Path.IsPathRooted(remotePath), nameof(path), "A path must be relative to be converted to a file URL.");
+        if (Path.IsPathRooted(remotePath))
+        {
+            ArgumentException.ThrowNew("A path must be relative to be converted to a file URL.", nameof(path));
+        }
+
         var hasParentSegment = remotePath == ".."
             || remotePath.StartsWith("../", StringComparison.Ordinal)
             || remotePath.EndsWith("/..", StringComparison.Ordinal)
             || remotePath.Contains("/../", StringComparison.Ordinal);
-        Guard.IsTrue(!hasParentSegment, nameof(path), "Only a path to a file in the repository can be converted to a file URL.");
+        if (hasParentSegment)
+        {
+            ArgumentException.ThrowNew("Only a path to a file in the repository can be converted to a file URL.", nameof(path));
+        }
+
         return remotePath;
     }
 }

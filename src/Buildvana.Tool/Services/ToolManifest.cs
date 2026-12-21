@@ -8,7 +8,6 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using Buildvana.Core;
 using Buildvana.Core.Json;
-using CommunityToolkit.Diagnostics;
 using Louis.Diagnostics;
 using NuGet.Versioning;
 
@@ -138,7 +137,7 @@ internal static class ToolManifest
     public static BuildFailedException LegacyManifestError(string homeDirectory, IReadOnlyList<string> relativePaths)
     {
         Param.NotNullOrEmpty(homeDirectory);
-        Guard.IsNotEmpty(relativePaths);
+        Param.CheckNotNull(relativePaths).NotEmpty();
         if (relativePaths.Count > 1)
         {
             var fixes = string.Join("; ", relativePaths.Select(path => FixFor(homeDirectory, path)));
