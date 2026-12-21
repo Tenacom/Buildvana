@@ -76,24 +76,15 @@ internal sealed partial class SelfVersionService
         NuGetVersion ownVersion,
         string? handedOffFrom = null)
     {
-        Param.NotNull(reporter);
-        Param.NotNull(home);
-        Param.NotNull(config);
-        Param.NotNull(jsonHelper);
-        Param.NotNull(processRunner);
-        Param.NotNull(versionUpdater);
-        Param.NotNull(targetResolver);
-        Param.NotNull(handoff);
-        Param.NotNull(ownVersion);
-        _reporter = reporter;
-        _home = home;
-        _config = config;
-        _jsonHelper = jsonHelper;
-        _processRunner = processRunner;
-        _versionUpdater = versionUpdater;
-        _targetResolver = targetResolver;
-        _handoff = handoff;
-        _ownVersion = ownVersion;
+        _reporter = Param.NotNull(reporter);
+        _home = Param.NotNull(home);
+        _config = Param.NotNull(config);
+        _jsonHelper = Param.NotNull(jsonHelper);
+        _processRunner = Param.NotNull(processRunner);
+        _versionUpdater = Param.NotNull(versionUpdater);
+        _targetResolver = Param.NotNull(targetResolver);
+        _handoff = Param.NotNull(handoff);
+        _ownVersion = Param.NotNull(ownVersion);
         _handedOffFrom = handedOffFrom;
     }
 

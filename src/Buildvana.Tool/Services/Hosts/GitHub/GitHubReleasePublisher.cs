@@ -40,14 +40,10 @@ internal sealed class GitHubReleasePublisher : ReleasePublisher
     /// <param name="git">The Git service.</param>
     public GitHubReleasePublisher(GitHubHost host, IReporter reporter, VersionService version, IGitService git)
     {
-        Param.NotNull(host);
-        Param.NotNull(reporter);
-        Param.NotNull(version);
-        Param.NotNull(git);
-        _host = host;
-        _reporter = reporter;
-        _version = version;
-        _git = git;
+        _host = Param.NotNull(host);
+        _reporter = Param.NotNull(reporter);
+        _version = Param.NotNull(version);
+        _git = Param.NotNull(git);
     }
 
     /// <inheritdoc/>

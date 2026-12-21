@@ -29,8 +29,7 @@ internal sealed class EffectivePolicyResolver
     /// <param name="config">The dependency configuration of <c>buildvana.jsonc</c>.</param>
     public EffectivePolicyResolver(DependenciesConfig config)
     {
-        Param.NotNull(config);
-        _config = config;
+        _config = Param.NotNull(config);
         foreach (var group in config.AdditionalPackages)
         {
             _groupPolicies[group.Caption] = group.Policy;

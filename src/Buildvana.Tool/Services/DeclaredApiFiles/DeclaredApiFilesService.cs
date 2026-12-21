@@ -34,10 +34,8 @@ internal sealed class DeclaredApiFilesService
     /// </summary>
     public DeclaredApiFilesService(IHomeDirectoryProvider home, IReporter reporter)
     {
-        Param.NotNull(home);
-        Param.NotNull(reporter);
-        _home = home;
-        _reporter = reporter;
+        _home = Param.NotNull(home);
+        _reporter = Param.NotNull(reporter);
     }
 
     /// <summary>

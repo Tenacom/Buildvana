@@ -46,8 +46,7 @@ internal sealed class GitLabHost : GitHost, IDisposable
     public GitLabHost(IServiceProvider services, GitUrlInfo url, HttpMessageHandler? handler = null)
         : base(url)
     {
-        Param.NotNull(services);
-        _services = services;
+        _services = Param.NotNull(services);
         _config = services.GetRequiredService<BuildvanaConfig>().Hosts.GitLab;
         ProjectPath = $"{Owner}/{Repository}";
         _urls = new GitLabRepositoryUrls(HostName, ProjectPath);

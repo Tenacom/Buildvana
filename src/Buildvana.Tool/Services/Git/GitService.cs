@@ -32,10 +32,8 @@ internal sealed class GitService : IGitService, IDisposable
 
     public GitService(IReporter reporter, IHomeDirectoryProvider home)
     {
-        Param.NotNull(reporter);
-        Param.NotNull(home);
-        _reporter = reporter;
-        _home = home;
+        _reporter = Param.NotNull(reporter);
+        _home = Param.NotNull(home);
         var homeDirectory = home.HomeDirectory;
         BuildFailedException.ThrowIfNot(Repository.IsValid(homeDirectory), $"There is no Git repository at {homeDirectory}");
         _repository = new Repository(homeDirectory);
@@ -75,8 +73,7 @@ internal sealed class GitService : IGitService, IDisposable
 
         set
         {
-            Param.NotNull(value);
-            field = value;
+            field = Param.NotNull(value);
         }
     }
 

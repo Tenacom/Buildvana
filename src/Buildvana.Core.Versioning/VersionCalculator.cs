@@ -33,12 +33,9 @@ public sealed class VersionCalculator
     /// <param name="heightCalculator">The calculator providing the Git height of the version line.</param>
     public VersionCalculator(IHomeDirectoryProvider home, VersioningSettings settings, GitHeightCalculator heightCalculator)
     {
-        Param.NotNull(home);
-        Param.NotNull(settings);
-        Param.NotNull(heightCalculator);
-        _home = home;
-        _settings = settings;
-        _heightCalculator = heightCalculator;
+        _home = Param.NotNull(home);
+        _settings = Param.NotNull(settings);
+        _heightCalculator = Param.NotNull(heightCalculator);
     }
 
     /// <summary>

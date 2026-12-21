@@ -36,14 +36,11 @@ internal sealed partial class VersionService
         IGitService git,
         DeclaredApiFilesService declaredApiFiles)
     {
-        Param.NotNull(reporter);
         Param.NotNull(home);
         Param.NotNull(settings);
-        Param.NotNull(git);
-        Param.NotNull(declaredApiFiles);
-        _reporter = reporter;
-        _declaredApiFiles = declaredApiFiles;
-        _git = git;
+        _reporter = Param.NotNull(reporter);
+        _declaredApiFiles = Param.NotNull(declaredApiFiles);
+        _git = Param.NotNull(git);
         _calculator = new(home, settings, new GitHeightCalculator(VersionFile.FileName));
         _current = _calculator.Calculate();
         Current = SemanticVersion.Parse(_current.SemVer);

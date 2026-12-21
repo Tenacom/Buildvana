@@ -41,12 +41,9 @@ internal sealed class SelfReferenceUpdater
         IHomeDirectoryProvider home,
         IJsonHelper jsonHelper)
     {
-        Param.NotNull(reporter);
-        Param.NotNull(home);
-        Param.NotNull(jsonHelper);
-        _reporter = reporter;
-        _home = home;
-        _jsonHelper = jsonHelper;
+        _reporter = Param.NotNull(reporter);
+        _home = Param.NotNull(home);
+        _jsonHelper = Param.NotNull(jsonHelper);
         _targets = [
             ("global.json", (p, produced) => UpdateJsonContainer(p, produced, container: "msbuild-sdks", versionPropertyName: null)),
             (ToolManifest.FileName, (p, produced) => UpdateJsonContainer(

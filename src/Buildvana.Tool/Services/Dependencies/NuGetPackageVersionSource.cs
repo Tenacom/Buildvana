@@ -42,9 +42,8 @@ internal sealed class NuGetPackageVersionSource : IPackageVersionSource, IDispos
     /// <param name="reporter">The reporter for the messages of the NuGet client libraries.</param>
     public NuGetPackageVersionSource(PackageSourceCatalog catalog, IReporter reporter)
     {
-        Param.NotNull(catalog);
         Param.NotNull(reporter);
-        _catalog = catalog;
+        _catalog = Param.NotNull(catalog);
         _logger = new NuGetReporterLogger(reporter);
 
         // An answer from the HTTP cache could miss the latest versions.

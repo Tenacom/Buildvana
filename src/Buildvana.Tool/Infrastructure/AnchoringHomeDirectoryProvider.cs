@@ -36,8 +36,7 @@ internal sealed class AnchoringHomeDirectoryProvider : HomeDirectoryProvider
     /// <param name="inner">The provider that performs the actual discovery.</param>
     public AnchoringHomeDirectoryProvider(IHomeDirectoryProvider inner)
     {
-        Param.NotNull(inner);
-        _inner = inner;
+        _inner = Param.NotNull(inner);
     }
 
     /// <inheritdoc />

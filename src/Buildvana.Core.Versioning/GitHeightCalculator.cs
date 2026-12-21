@@ -36,8 +36,7 @@ public sealed partial class GitHeightCalculator
     /// <param name="versionFileName">The path of the version file, relative to the root of the Git repository.</param>
     public GitHeightCalculator(string versionFileName)
     {
-        Param.NotNullOrEmpty(versionFileName);
-        _versionFileName = versionFileName;
+        _versionFileName = Param.NotNullOrEmpty(versionFileName);
     }
 
     /// <summary>

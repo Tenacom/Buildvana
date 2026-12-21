@@ -40,12 +40,10 @@ internal abstract class HostApiClient : IDisposable
     /// instance.</param>
     protected HostApiClient(string apiName, Uri baseUrl, HttpMessageHandler handler)
     {
-        Param.NotNullOrEmpty(apiName);
-        Param.NotNull(baseUrl);
         Param.NotNull(handler);
 
-        ApiName = apiName;
-        BaseUrl = baseUrl;
+        ApiName = Param.NotNullOrEmpty(apiName);
+        BaseUrl = Param.NotNull(baseUrl);
         _http = new HttpClient(handler);
     }
 

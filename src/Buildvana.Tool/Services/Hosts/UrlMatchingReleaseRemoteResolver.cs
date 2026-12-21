@@ -35,11 +35,9 @@ internal sealed class UrlMatchingReleaseRemoteResolver : ReleaseRemoteResolver
     /// <param name="config">The configuration.</param>
     public UrlMatchingReleaseRemoteResolver(IReporter reporter, IGitService git, BuildvanaConfig config)
     {
-        Param.NotNull(reporter);
-        Param.NotNull(git);
         Param.NotNull(config);
-        _reporter = reporter;
-        _git = git;
+        _reporter = Param.NotNull(reporter);
+        _git = Param.NotNull(git);
         _repository = config.Repository;
     }
 

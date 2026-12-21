@@ -24,8 +24,7 @@ public sealed class DiscoveredHomeDirectoryProvider : HomeDirectoryProvider
     /// process's working directory.</param>
     public DiscoveredHomeDirectoryProvider(string startDirectory)
     {
-        Param.NotNullOrEmpty(startDirectory);
-        _startDirectory = startDirectory;
+        _startDirectory = Param.NotNullOrEmpty(startDirectory);
     }
 
     /// <inheritdoc />

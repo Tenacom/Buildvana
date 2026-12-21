@@ -44,18 +44,12 @@ internal sealed class BuildPipeline
         HookRunner hookRunner,
         BuildvanaConfig config)
     {
-        Param.NotNull(solution);
-        Param.NotNull(solutionInfo);
-        Param.NotNull(dotnet);
-        Param.NotNull(reporter);
-        Param.NotNull(hookRunner);
-        Param.NotNull(config);
-        _solution = solution;
-        _solutionInfo = solutionInfo;
-        _dotnet = dotnet;
-        _reporter = reporter;
-        _hookRunner = hookRunner;
-        _config = config;
+        _solution = Param.NotNull(solution);
+        _solutionInfo = Param.NotNull(solutionInfo);
+        _dotnet = Param.NotNull(dotnet);
+        _reporter = Param.NotNull(reporter);
+        _hookRunner = Param.NotNull(hookRunner);
+        _config = Param.NotNull(config);
     }
 
     /// <summary>
