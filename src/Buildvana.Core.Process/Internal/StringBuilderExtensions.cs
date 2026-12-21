@@ -34,6 +34,7 @@ internal static class StringBuilderExtensions
         public StringBuilder AppendLines(IEnumerable<string> lines)
             => @this.ForEach(lines, static (sb, line) => sb.AppendLine(line));
 
-        public StringBuilder AppendHeader(string? header) => header is null ? @this : @this.AppendLine(CultureInfo.InvariantCulture, $"=== {header} ===");
+        public StringBuilder AppendHeader(string? header)
+            => header is null ? @this : @this.AppendLine(CultureInfo.InvariantCulture, $"=== {header} ===");
     }
 }

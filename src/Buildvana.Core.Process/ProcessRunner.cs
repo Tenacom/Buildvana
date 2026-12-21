@@ -195,7 +195,11 @@ public sealed class ProcessRunner : IProcessRunner
         }
     }
 
-    private static string BuildFailureMessage(string executable, ProcessResult result, HeadTailPipeTarget stdoutCapture, HeadTailPipeTarget stderrCapture)
+    private static string BuildFailureMessage(
+        string executable,
+        ProcessResult result,
+        HeadTailPipeTarget stdoutCapture,
+        HeadTailPipeTarget stderrCapture)
         => new StringBuilder()
             .AppendLine(CultureInfo.InvariantCulture, $"Command '{executable}' exited with code {result.ExitCode}.")
             .AppendHeader("full command line")
