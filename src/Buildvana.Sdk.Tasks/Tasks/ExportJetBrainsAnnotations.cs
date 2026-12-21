@@ -6,7 +6,6 @@ using System.Globalization;
 using System.Linq;
 using System.Xml.Linq;
 using Buildvana.Core;
-using Buildvana.Core.Diagnostics;
 using Buildvana.Sdk.Internal;
 using Buildvana.Sdk.Resources;
 using Microsoft.Build.Framework;

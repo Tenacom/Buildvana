@@ -4,7 +4,7 @@
 using System;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
-using Buildvana.Core.Diagnostics;
+using Buildvana.Sdk.Internal;
 using Microsoft.Build.Utilities;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 
