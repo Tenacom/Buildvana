@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Buildvana.Core.IO;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Utilities;
 
@@ -33,8 +33,8 @@ internal static partial class MsBuildPackageItemEditor
     /// UTF-8.</exception>
     public static IReadOnlyList<MsBuildPackageItem> ReadItems(string path, IReadOnlyCollection<string> itemTypes)
     {
-        Guard.IsNotNull(path);
-        Guard.IsNotNull(itemTypes);
+        Param.NotNull(path);
+        Param.NotNull(itemTypes);
         var (text, _) = TextSpliceHelper.ReadAllTextWithEncoding(path);
         return [.. Scan(text, itemTypes).Select(m => m.Item)];
     }
@@ -56,9 +56,9 @@ internal static partial class MsBuildPackageItemEditor
         IReadOnlyCollection<string> itemTypes,
         Func<MsBuildPackageItem, string?> getNewVersionText)
     {
-        Guard.IsNotNull(path);
-        Guard.IsNotNull(itemTypes);
-        Guard.IsNotNull(getNewVersionText);
+        Param.NotNull(path);
+        Param.NotNull(itemTypes);
+        Param.NotNull(getNewVersionText);
         var (text, encoding) = TextSpliceHelper.ReadAllTextWithEncoding(path);
         var edits = new List<TextEdit>();
         foreach (var match in Scan(text, itemTypes))

@@ -4,7 +4,7 @@
 using System;
 using System.IO;
 using System.Threading;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.Testing;
 
@@ -26,7 +26,7 @@ public static class TestDirectory
     /// after the last attempt.</exception>
     public static void Delete(string path)
     {
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
 
         // On Windows, an exited child process or an antivirus scan can hold a handle in the directory
         // for a while after the test is done with it.

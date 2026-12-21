@@ -4,7 +4,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using Buildvana.Core.Configuration;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.HomeDirectory;
 
@@ -34,7 +34,7 @@ public static class HomeDirectoryDiscovery
     /// <returns><see langword="true"/> if a home directory was discovered; otherwise, <see langword="false"/>.</returns>
     public static bool TryDiscover(string startDirectory, [MaybeNullWhen(false)] out string homeDirectory)
     {
-        Guard.IsNotNullOrEmpty(startDirectory);
+        Param.NotNullOrEmpty(startDirectory);
 
         var current = Path.GetFullPath(startDirectory);
         while (current is not null)
@@ -65,7 +65,7 @@ public static class HomeDirectoryDiscovery
     /// </remarks>
     public static bool ContainsMarker(string directory)
     {
-        Guard.IsNotNullOrEmpty(directory);
+        Param.NotNullOrEmpty(directory);
 
         var hasConfigFile = File.Exists(Path.Combine(directory, BuildvanaJsonConfig.FileName));
 

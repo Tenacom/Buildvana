@@ -11,7 +11,7 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.Process;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.SelfUpdate;
@@ -51,10 +51,10 @@ internal sealed class SelfUpdateHandoff
         IProcessRunner processRunner,
         IReadOnlyList<string> globalOptions)
     {
-        Guard.IsNotNull(reporter);
-        Guard.IsNotNull(home);
-        Guard.IsNotNull(processRunner);
-        Guard.IsNotNull(globalOptions);
+        Param.NotNull(reporter);
+        Param.NotNull(home);
+        Param.NotNull(processRunner);
+        Param.NotNull(globalOptions);
         _reporter = reporter;
         _home = home;
         _processRunner = processRunner;
@@ -83,7 +83,7 @@ internal sealed class SelfUpdateHandoff
         NuGetVersion? previousVersion,
         CancellationToken cancellationToken)
     {
-        Guard.IsNotNull(target);
+        Param.NotNull(target);
         var targetText = target.ToNormalizedString();
         _reporter.Notice($"Handing off to {ToolManifest.BvPackageId} {targetText}.");
 

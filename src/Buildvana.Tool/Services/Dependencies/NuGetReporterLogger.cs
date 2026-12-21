@@ -3,7 +3,7 @@
 
 using System.Threading.Tasks;
 using Buildvana.Core.ConsoleOutput;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Common;
 
 namespace Buildvana.Tool.Services.Dependencies;
@@ -44,7 +44,7 @@ internal sealed class NuGetReporterLogger(IReporter reporter) : ILogger
     /// <inheritdoc/>
     public void Log(ILogMessage message)
     {
-        Guard.IsNotNull(message);
+        Param.NotNull(message);
         Log(message.Level, message.Message);
     }
 

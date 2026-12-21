@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.IO;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Utilities;
 
@@ -26,8 +26,8 @@ internal static class ArtifactsHelper
     /// <returns>A dictionary mapping the ID of each produced package to <paramref name="version"/>.</returns>
     public static Dictionary<string, string> DiscoverProducedPackages(string artifactsPath, string version, IReporter? reporter = null)
     {
-        Guard.IsNotNullOrEmpty(artifactsPath);
-        Guard.IsNotNullOrEmpty(version);
+        Param.NotNullOrEmpty(artifactsPath);
+        Param.NotNullOrEmpty(version);
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (!UserDirectory.Exists(artifactsPath))
         {

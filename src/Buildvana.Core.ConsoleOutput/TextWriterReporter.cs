@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.ConsoleOutput;
 
@@ -63,7 +63,7 @@ public abstract partial class TextWriterReporter(Verbosity verbosity, bool useCo
     /// <inheritdoc/>
     public void Report(MessageLevel level, string message)
     {
-        Guard.IsNotNull(message);
+        Param.NotNull(message);
         if (!this.IsEnabled(level))
         {
             return;
@@ -78,7 +78,7 @@ public abstract partial class TextWriterReporter(Verbosity verbosity, bool useCo
     /// <inheritdoc/>
     public IActivityScope BeginActivity(string title)
     {
-        Guard.IsNotNullOrEmpty(title);
+        Param.NotNullOrEmpty(title);
         lock (_writeLock)
         {
             var depth = _activityStack.Count + 1;
@@ -96,7 +96,7 @@ public abstract partial class TextWriterReporter(Verbosity verbosity, bool useCo
     /// <inheritdoc/>
     public void ChildOutput(string line, Verbosity? minimumVerbosity)
     {
-        Guard.IsNotNull(line);
+        Param.NotNull(line);
 
         // If a minimum verbosity is specified, respect it; otherwise, write regardless of current verbosity.
         // This is useful for child processes whose verbosity we control, e.g., `dotnet`.
@@ -114,7 +114,7 @@ public abstract partial class TextWriterReporter(Verbosity verbosity, bool useCo
     /// <inheritdoc/>
     public void ChildError(string line, Verbosity? minimumVerbosity)
     {
-        Guard.IsNotNull(line);
+        Param.NotNull(line);
 
         // If a minimum verbosity is specified, respect it; otherwise, write regardless of current verbosity.
         // This is useful for child processes whose verbosity we control, e.g., `dotnet`.
@@ -136,7 +136,7 @@ public abstract partial class TextWriterReporter(Verbosity verbosity, bool useCo
         MessageLevel.Info => (null, "info"),
         MessageLevel.Detail => (null, "detail"),
         MessageLevel.Trace => (null, "trace"),
-        _ => ThrowHelper.ThrowArgumentOutOfRangeException<(ConsoleColor?, string)>(nameof(level), level, "Unknown message level."),
+        _ => ArgumentOutOfRangeException.ThrowNew<(ConsoleColor?, string)>(nameof(level), level, "Unknown message level."),
     };
 
     // A single WriteLine per message: the error writer is expected to auto-flush, so composing first keeps the

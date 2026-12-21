@@ -3,7 +3,7 @@
 
 using System;
 using Buildvana.Core.HomeDirectory;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Core.Versioning;
@@ -33,9 +33,9 @@ public sealed class VersionCalculator
     /// <param name="heightCalculator">The calculator providing the Git height of the version line.</param>
     public VersionCalculator(IHomeDirectoryProvider home, VersioningSettings settings, GitHeightCalculator heightCalculator)
     {
-        Guard.IsNotNull(home);
-        Guard.IsNotNull(settings);
-        Guard.IsNotNull(heightCalculator);
+        Param.NotNull(home);
+        Param.NotNull(settings);
+        Param.NotNull(heightCalculator);
         _home = home;
         _settings = settings;
         _heightCalculator = heightCalculator;

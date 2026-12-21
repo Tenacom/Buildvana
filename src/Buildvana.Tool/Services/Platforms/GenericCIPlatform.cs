@@ -4,7 +4,7 @@
 using System;
 using System.Linq;
 using Buildvana.Tool.Services.Git;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Platforms;
 
@@ -58,7 +58,7 @@ internal sealed class GenericCIPlatform : CIPlatform
     /// otherwise, <see langword="null"/>.</returns>
     public static CIPlatform? DetectIfApplicable(Func<string, string?> getEnvironmentVariable)
     {
-        Guard.IsNotNull(getEnvironmentVariable);
+        Param.NotNull(getEnvironmentVariable);
         var isCI = BooleanVariables.Any(x => IsTrue(getEnvironmentVariable(x)))
             || PresentVariableSets.Any(set => set.All(x => !string.IsNullOrEmpty(getEnvironmentVariable(x))));
         return isCI ? new GenericCIPlatform() : null;

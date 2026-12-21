@@ -2,7 +2,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.IO;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.HomeDirectory;
 
@@ -24,7 +24,7 @@ public sealed class FixedHomeDirectoryProvider : HomeDirectoryProvider
     /// <param name="homeDirectory">The absolute path of the home directory.</param>
     public FixedHomeDirectoryProvider(string homeDirectory)
     {
-        Guard.IsNotNullOrEmpty(homeDirectory);
+        Param.NotNullOrEmpty(homeDirectory);
 
         homeDirectory = Path.GetFullPath(homeDirectory);
         BuildFailedException.ThrowIfNot(Directory.Exists(homeDirectory), $"The specified home directory '{homeDirectory}' does not exist.");

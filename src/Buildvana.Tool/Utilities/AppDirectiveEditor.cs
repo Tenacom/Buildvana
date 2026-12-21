@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Buildvana.Core.IO;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Utilities;
 
@@ -31,7 +31,7 @@ internal static partial class AppDirectiveEditor
     /// UTF-8.</exception>
     public static IReadOnlyList<AppDirective> ReadDirectives(string path)
     {
-        Guard.IsNotNull(path);
+        Param.NotNull(path);
         var (text, _) = TextSpliceHelper.ReadAllTextWithEncoding(path);
         return [.. Scan(text).Select(m => m.Directive)];
     }
@@ -50,8 +50,8 @@ internal static partial class AppDirectiveEditor
     /// UTF-8.</exception>
     public static bool RewriteVersions(string path, Func<AppDirective, string, string?> getNewVersionText)
     {
-        Guard.IsNotNull(path);
-        Guard.IsNotNull(getNewVersionText);
+        Param.NotNull(path);
+        Param.NotNull(getNewVersionText);
         var (text, encoding) = TextSpliceHelper.ReadAllTextWithEncoding(path);
         var edits = new List<TextEdit>();
         foreach (var match in Scan(text))

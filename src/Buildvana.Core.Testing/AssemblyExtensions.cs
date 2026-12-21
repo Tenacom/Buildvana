@@ -4,7 +4,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.Testing;
 
@@ -27,7 +27,7 @@ public static class AssemblyExtensions
         /// item has no value.</exception>
         public string GetMetadata(string key)
         {
-            Guard.IsNotNull(key);
+            Param.NotNull(key);
             var value = @this.GetCustomAttributes<AssemblyMetadataAttribute>()
                 .FirstOrDefault(attribute => string.Equals(attribute.Key, key, StringComparison.Ordinal))
                 ?.Value;

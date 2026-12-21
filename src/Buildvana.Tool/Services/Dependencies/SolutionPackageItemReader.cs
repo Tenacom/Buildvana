@@ -9,7 +9,7 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Dependencies;
 using Buildvana.Tool.Infrastructure;
 using Buildvana.Tool.Services.Solution;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -45,7 +45,7 @@ internal sealed class SolutionPackageItemReader(SolutionTargetRunner runner, IRe
         SolutionContext solution,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(solution);
+        Param.NotNull(solution);
         if (solution.Model.SolutionProjects.Count == 0)
         {
             return [];

@@ -8,7 +8,7 @@ using System.Linq;
 using System.Reflection;
 using Buildvana.Tool.CommandLine;
 using Buildvana.Tool.Commands;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using Spectre.Console;
 
 namespace Buildvana.Tool.Infrastructure.Execution;
@@ -43,7 +43,7 @@ internal sealed class BvHelpRenderer(IAnsiConsole console)
     /// </remarks>
     public void WriteNodeHelp(CommandNode node)
     {
-        Guard.IsNotNull(node);
+        Param.NotNull(node);
         var described = node.CanonicalNode ?? node;
         if (described.HasChildren)
         {
@@ -142,7 +142,7 @@ internal sealed class BvHelpRenderer(IAnsiConsole console)
     private void WriteCommandHelp(CommandNode node)
     {
         var command = node.Command;
-        Guard.IsNotNull(command);
+        Param.NotNull(command);
         var arguments = EnumerateArguments(command.SettingsType);
         var usageParts = new List<string> { node.FullName };
         usageParts.AddRange(arguments.Select(static a => a.Template));

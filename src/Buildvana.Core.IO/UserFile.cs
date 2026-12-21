@@ -6,7 +6,7 @@ using System.IO;
 using System.Security;
 using System.Threading.Tasks;
 using Buildvana.Core.Diagnostics;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.IO;
 
@@ -27,7 +27,7 @@ public static partial class UserFile
 {
     private static T Read<T>(string path, Func<T> read)
     {
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
         try
         {
             return read();
@@ -42,7 +42,7 @@ public static partial class UserFile
     {
         // Validate before the async state machine starts, so that a bad path throws synchronously,
         // like the BCL async File methods do.
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
         return ReadAsyncCore(path, read);
     }
 
@@ -60,7 +60,7 @@ public static partial class UserFile
 
     private static void Write(string path, Action write)
     {
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
         try
         {
             write();
@@ -75,7 +75,7 @@ public static partial class UserFile
     {
         // Validate before the async state machine starts, so that a bad path throws synchronously,
         // like the BCL async File methods do.
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
         return WriteAsyncCore(path, write);
     }
 

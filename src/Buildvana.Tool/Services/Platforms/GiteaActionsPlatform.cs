@@ -5,7 +5,7 @@ using System;
 using Buildvana.Core;
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.Git;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Platforms;
 
@@ -60,7 +60,7 @@ internal sealed class GiteaActionsPlatform : CIPlatform
     /// otherwise, <see langword="null"/>.</returns>
     public static CIPlatform? DetectIfApplicable(Func<string, string?> getEnvironmentVariable)
     {
-        Guard.IsNotNull(getEnvironmentVariable);
+        Param.NotNull(getEnvironmentVariable);
         return string.Equals(getEnvironmentVariable("GITEA_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase)
             ? new GiteaActionsPlatform(
                 getEnvironmentVariable(StepOutputsVariable),

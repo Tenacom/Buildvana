@@ -1,7 +1,7 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -23,8 +23,8 @@ internal static class PackageIdPattern
     /// <returns><see langword="true"/> if the whole id matches; otherwise, <see langword="false"/>.</returns>
     public static bool Matches(string pattern, string id)
     {
-        Guard.IsNotNull(pattern);
-        Guard.IsNotNull(id);
+        Param.NotNull(pattern);
+        Param.NotNull(id);
 
         // On a mismatch after a wildcard, the wildcard takes one more character of the id, and matching resumes.
         var patternIndex = 0;

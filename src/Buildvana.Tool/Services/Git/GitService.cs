@@ -16,6 +16,7 @@ using CommunityToolkit.Diagnostics;
 using JetBrains.Annotations;
 using LibGit2Sharp;
 using LibGit2Sharp.Handlers;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.Git;
@@ -32,8 +33,8 @@ internal sealed class GitService : IGitService, IDisposable
 
     public GitService(IReporter reporter, IHomeDirectoryProvider home)
     {
-        Guard.IsNotNull(reporter);
-        Guard.IsNotNull(home);
+        Param.NotNull(reporter);
+        Param.NotNull(home);
         _reporter = reporter;
         _home = home;
         var homeDirectory = home.HomeDirectory;
@@ -75,7 +76,7 @@ internal sealed class GitService : IGitService, IDisposable
 
         set
         {
-            Guard.IsNotNull(value);
+            Param.NotNull(value);
             field = value;
         }
     }
@@ -92,7 +93,7 @@ internal sealed class GitService : IGitService, IDisposable
     /// <inheritdoc/>
     public bool TagExists(string tag)
     {
-        Guard.IsNotNullOrEmpty(tag);
+        Param.NotNullOrEmpty(tag);
         return _repository.Tags.Any(x => string.Equals(x.FriendlyName, tag, StringComparison.Ordinal));
     }
 
@@ -124,7 +125,7 @@ internal sealed class GitService : IGitService, IDisposable
     /// <inheritdoc/>
     public async Task<(T Result, IReadOnlyList<string> ChangedFiles)> TrackChangesAsync<T>(Func<Task<T>> operation)
     {
-        Guard.IsNotNull(operation);
+        Param.NotNull(operation);
         var dirtyBefore = GetDirtyFiles();
         var result = await operation().ConfigureAwait(false);
         IReadOnlyList<string> changedFiles = [.. GetDirtyFiles().Except(dirtyBefore, StringComparer.Ordinal)];
@@ -151,7 +152,7 @@ internal sealed class GitService : IGitService, IDisposable
     /// <inheritdoc/>
     public void Stage(params string[] paths)
     {
-        Guard.IsNotNull(paths);
+        Param.NotNull(paths);
         if (paths.Length == 0)
         {
             return;
@@ -205,7 +206,7 @@ internal sealed class GitService : IGitService, IDisposable
     /// <inheritdoc/>
     public void PushBranch(string remote, bool force = false)
     {
-        Guard.IsNotNullOrEmpty(remote);
+        Param.NotNullOrEmpty(remote);
         var head = _repository.Head;
         var isOnBranch = head.CanonicalName.StartsWith("refs/heads/", StringComparison.Ordinal);
         BuildFailedException.ThrowIfNot(isOnBranch, "Git: cannot push, HEAD is not on a branch.");
@@ -229,8 +230,8 @@ internal sealed class GitService : IGitService, IDisposable
     /// <inheritdoc/>
     public void CreateTag(string tag, string sha)
     {
-        Guard.IsNotNullOrEmpty(tag);
-        Guard.IsNotNullOrEmpty(sha);
+        Param.NotNullOrEmpty(tag);
+        Param.NotNullOrEmpty(sha);
         _ = _repository.Tags.Add(tag, sha);
         _reporter.Notice($"Created tag '{tag}' at {sha}.");
     }
@@ -238,8 +239,8 @@ internal sealed class GitService : IGitService, IDisposable
     /// <inheritdoc/>
     public void PushTag(string remote, string tag)
     {
-        Guard.IsNotNullOrEmpty(remote);
-        Guard.IsNotNullOrEmpty(tag);
+        Param.NotNullOrEmpty(remote);
+        Param.NotNullOrEmpty(tag);
         var tagRef = $"refs/tags/{tag}";
         var localTarget = _repository.Refs[tagRef]?.TargetIdentifier;
         BuildFailedException.ThrowIf(localTarget is null, $"Git: cannot push tag '{tag}', because it does not exist.");
@@ -267,8 +268,8 @@ internal sealed class GitService : IGitService, IDisposable
     /// <inheritdoc/>
     public void DeleteRemoteTag(string remote, string tag)
     {
-        Guard.IsNotNullOrEmpty(remote);
-        Guard.IsNotNullOrEmpty(tag);
+        Param.NotNullOrEmpty(remote);
+        Param.NotNullOrEmpty(tag);
         _reporter.Info($"Deleting tag '{tag}' from '{remote}'...");
         Push(remote, $":refs/tags/{tag}");
         _reporter.Notice($"Deleted tag '{tag}' from '{remote}'.");
@@ -277,7 +278,7 @@ internal sealed class GitService : IGitService, IDisposable
     /// <inheritdoc/>
     public void DeleteTag(string tag)
     {
-        Guard.IsNotNullOrEmpty(tag);
+        Param.NotNullOrEmpty(tag);
         _repository.Tags.Remove(tag);
         _reporter.Notice($"Deleted local tag '{tag}'.");
     }
@@ -285,7 +286,7 @@ internal sealed class GitService : IGitService, IDisposable
     /// <inheritdoc/>
     public void FetchTags(string remote)
     {
-        Guard.IsNotNullOrEmpty(remote);
+        Param.NotNullOrEmpty(remote);
         using var gitRemote = GetRemote(remote);
         _reporter.Info($"Fetching tags from '{remote}'...");
         var options = new FetchOptions { CredentialsProvider = CreateCredentialsProvider() };

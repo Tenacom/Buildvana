@@ -11,7 +11,7 @@ using Buildvana.Runtime;
 using Buildvana.Tool.Infrastructure;
 using Buildvana.Tool.Services.Dependencies;
 using Buildvana.Tool.Services.Solution;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.Hooks;
@@ -52,7 +52,7 @@ internal sealed class PostUpdateHookArgsFactory(
         bool check,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(resolution);
+        Param.NotNull(resolution);
         var solution = await ReadSolutionAsync(Configuration.DotNet.Configuration, cancellationToken).ConfigureAwait(false);
         return new() {
             RuntimeInfo = CreateRuntimeInfo(CommonPaths.AllArtifacts),

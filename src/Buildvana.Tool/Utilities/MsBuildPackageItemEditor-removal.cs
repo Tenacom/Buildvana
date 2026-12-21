@@ -4,7 +4,7 @@
 using System;
 using System.Collections.Generic;
 using Buildvana.Core.IO;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Utilities;
 
@@ -30,9 +30,9 @@ partial class MsBuildPackageItemEditor
         IReadOnlyCollection<string> itemTypes,
         Func<MsBuildPackageItem, bool> shouldRemove)
     {
-        Guard.IsNotNull(path);
-        Guard.IsNotNull(itemTypes);
-        Guard.IsNotNull(shouldRemove);
+        Param.NotNull(path);
+        Param.NotNull(itemTypes);
+        Param.NotNull(shouldRemove);
         var (text, encoding) = TextSpliceHelper.ReadAllTextWithEncoding(path);
         var edits = new List<TextEdit>();
         foreach (var match in Scan(text, itemTypes))

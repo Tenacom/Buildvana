@@ -9,7 +9,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Buildvana.Core;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.Dependencies;
@@ -40,7 +40,7 @@ internal sealed class DotNetReleaseIndex : INetSdkReleaseSource, IDisposable
     /// <param name="handler">The handler for the HTTP requests. The instance disposes it.</param>
     public DotNetReleaseIndex(HttpMessageHandler handler)
     {
-        Guard.IsNotNull(handler);
+        Param.NotNull(handler);
         _http = new HttpClient(handler);
     }
 
@@ -49,7 +49,7 @@ internal sealed class DotNetReleaseIndex : INetSdkReleaseSource, IDisposable
         NuGetVersion version,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(version);
+        Param.NotNull(version);
         var channels = await ReadChannelsAsync(version, cancellationToken).ConfigureAwait(false);
         var releases = new List<NetSdkRelease>();
         foreach (var (releasesUrl, isLts) in channels)

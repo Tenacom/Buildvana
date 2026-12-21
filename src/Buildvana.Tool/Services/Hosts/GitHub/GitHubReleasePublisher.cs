@@ -1,6 +1,7 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -12,7 +13,7 @@ using Buildvana.Core.IO;
 using Buildvana.Tool.Services.Git;
 using Buildvana.Tool.Services.Release;
 using Buildvana.Tool.Services.Versioning;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts.GitHub;
 
@@ -39,10 +40,10 @@ internal sealed class GitHubReleasePublisher : ReleasePublisher
     /// <param name="git">The Git service.</param>
     public GitHubReleasePublisher(GitHubHost host, IReporter reporter, VersionService version, IGitService git)
     {
-        Guard.IsNotNull(host);
-        Guard.IsNotNull(reporter);
-        Guard.IsNotNull(version);
-        Guard.IsNotNull(git);
+        Param.NotNull(host);
+        Param.NotNull(reporter);
+        Param.NotNull(version);
+        Param.NotNull(git);
         _host = host;
         _reporter = reporter;
         _version = version;
@@ -56,7 +57,7 @@ internal sealed class GitHubReleasePublisher : ReleasePublisher
     /// </remarks>
     public override void EnsureAssetsAccepted(IReadOnlyList<ReleaseAsset> assets)
     {
-        Guard.IsNotNull(assets);
+        Param.NotNull(assets);
         var problems = Duplicates(assets.Select(static x => Path.GetFileName(x.Path)))
             .Select(static x => $"More than one asset has the file name '{x}'.")
             .ToList();
@@ -85,9 +86,9 @@ internal sealed class GitHubReleasePublisher : ReleasePublisher
     /// </remarks>
     public override async Task StageAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)
     {
-        Guard.IsNotNullOrEmpty(tag);
-        Guard.IsNotNullOrEmpty(sha);
-        Guard.IsNotNull(assets);
+        Param.NotNullOrEmpty(tag);
+        Param.NotNullOrEmpty(sha);
+        Param.NotNull(assets);
 
         _reporter.Info($"Generating release notes for {tag}...");
         var notesRequest = new GitHubReleaseNotesRequest { TagName = tag, TargetCommitish = sha };
@@ -129,8 +130,7 @@ internal sealed class GitHubReleasePublisher : ReleasePublisher
     {
         var (release, tag) = _staged && _release is { } staged
             ? staged
-            : ThrowHelper.ThrowInvalidOperationException<(GitHubRelease, string)>(
-                "Internal error: cannot publish a release before staging it.");
+            : InvalidOperationException.ThrowNew<(GitHubRelease, string)>("Internal error: cannot publish a release before staging it.");
 
         _reporter.Info($"Publishing the draft release as {tag}...");
         var update = new GitHubReleaseUpdate { Draft = false };

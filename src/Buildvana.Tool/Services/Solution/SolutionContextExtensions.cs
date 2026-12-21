@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using Microsoft.VisualStudio.SolutionPersistence.Model;
 
 namespace Buildvana.Tool.Services.Solution;
@@ -72,7 +72,7 @@ internal static class SolutionContextExtensions
         /// <returns>The absolute path.</returns>
         public string ResolvePath(string relativePath)
         {
-            Guard.IsNotNull(relativePath);
+            Param.NotNull(relativePath);
             var normalized = relativePath
                 .Replace('\\', Path.DirectorySeparatorChar)
                 .Replace('/', Path.DirectorySeparatorChar);
@@ -86,7 +86,7 @@ internal static class SolutionContextExtensions
         /// <returns>The absolute path of <paramref name="project"/>'s project file.</returns>
         public string ResolveProjectPath(SolutionProjectModel project)
         {
-            Guard.IsNotNull(project);
+            Param.NotNull(project);
             return @this.ResolvePath(project.FilePath);
         }
     }

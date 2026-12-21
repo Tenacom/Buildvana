@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using Buildvana.Core;
 using Buildvana.Tool.Commands;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.CommandLine;
 
@@ -23,7 +23,7 @@ internal static class CliArgSplitter
     /// value after it.</exception>
     public static ParsedCommandLine Split(IReadOnlyList<string> args)
     {
-        Guard.IsNotNull(args);
+        Param.NotNull(args);
 
         var (working, forwarded) = SplitOnSeparator(args);
 
@@ -49,7 +49,7 @@ internal static class CliArgSplitter
     /// <returns><see langword="true"/> if <paramref name="token"/> starts with <c>-</c>; otherwise, <see langword="false"/>.</returns>
     public static bool IsOption(string token)
     {
-        Guard.IsNotNull(token);
+        Param.NotNull(token);
         return token.StartsWith('-');
     }
 

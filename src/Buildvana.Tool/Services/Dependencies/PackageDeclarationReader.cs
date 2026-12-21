@@ -9,7 +9,7 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Dependencies;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -39,7 +39,7 @@ internal sealed class PackageDeclarationReader(IHomeDirectoryProvider home, IRep
     /// <exception cref="BuildFailedException">A declaring file could not be read.</exception>
     public IReadOnlyList<VersionDeclaration> Read(IReadOnlyList<PackageItemDump> dumps)
     {
-        Guard.IsNotNull(dumps);
+        Param.NotNull(dumps);
 
         // The version text tells apart two declarations of one id with different target framework conditions.
         var declarations = new Dictionary<(string DeclaringFile, string ItemType, string Id, string VersionText), VersionDeclaration>();

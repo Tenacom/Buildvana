@@ -21,7 +21,7 @@ using Buildvana.Tool.Services.Platforms;
 using Buildvana.Tool.Services.Solution;
 using Buildvana.Tool.Services.Versioning;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services;
 
@@ -51,11 +51,11 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
         Lazy<VersionService> version,
         BuildvanaConfig config)
     {
-        Guard.IsNotNull(reporter);
-        Guard.IsNotNull(processRunner);
-        Guard.IsNotNull(platform);
-        Guard.IsNotNull(version);
-        Guard.IsNotNull(config);
+        Param.NotNull(reporter);
+        Param.NotNull(processRunner);
+        Param.NotNull(platform);
+        Param.NotNull(version);
+        Param.NotNull(config);
         _reporter = reporter;
         _processRunner = processRunner;
         ContinuousIntegrationBuild = platform.IsCI;
@@ -82,7 +82,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
     public Task RestoreSolutionAsync(SolutionContext solution, CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(solution);
+        Param.NotNull(solution);
         _reporter.Info("Restoring NuGet packages for solution...");
         string[] args = [
             "restore",
@@ -107,7 +107,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
         bool disableWarningsAsErrors,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(solution);
+        Param.NotNull(solution);
         _reporter.Info("Restoring NuGet packages to read the dependency graph...");
         string[] args = [
             "restore",
@@ -154,8 +154,8 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
         bool restore,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(solution);
-        Guard.IsNotNullOrEmpty(configuration);
+        Param.NotNull(solution);
+        Param.NotNullOrEmpty(configuration);
         _reporter.Info($"Building solution (restore = {restore})...");
         string[] args = [
             "build",
@@ -196,9 +196,9 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
         string configuration,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(solution);
-        Guard.IsNotNull(projects);
-        Guard.IsNotNullOrEmpty(configuration);
+        Param.NotNull(solution);
+        Param.NotNull(projects);
+        Param.NotNullOrEmpty(configuration);
         _reporter.Info("Building the selected target frameworks...");
         var driverPath = solution.ResolvePath(CommonPaths.BuildDriverProject);
         WriteDriverProject(driverPath, SolutionDriverProject.Create(projects, "Build"));
@@ -246,8 +246,8 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
         IReadOnlyList<string>? targetFrameworks,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(solution);
-        Guard.IsNotNullOrEmpty(configuration);
+        Param.NotNull(solution);
+        Param.NotNullOrEmpty(configuration);
         _reporter.Info($"Running tests (restore = {restore}, build = {build})...");
 
         // `dotnet test` consumes --verbosity itself; the configuration and ContinuousIntegrationBuild are
@@ -300,8 +300,8 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
         bool build,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(solution);
-        Guard.IsNotNullOrEmpty(configuration);
+        Param.NotNull(solution);
+        Param.NotNullOrEmpty(configuration);
         _reporter.Info($"Packing solution (restore = {restore}, build = {build})...");
         string[] args = [
             "pack",
@@ -329,7 +329,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
     /// <returns>A <see cref="Task"/> representing the ongoing operation.</returns>
     public async Task NuGetPushAllAsync(string artifactsPath, CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNullOrEmpty(artifactsPath);
+        Param.NotNullOrEmpty(artifactsPath);
         var packages = UserDirectory.EnumerateFiles(artifactsPath, "*.nupkg").ToArray();
         if (packages.Length == 0)
         {
@@ -376,7 +376,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
         bool throwOnNonZero = true,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
 
         // No configured invocation tiers here: their arguments target solution-level dotnet commands,
         // and `dotnet run` would forward them to the app instead of consuming them.
@@ -403,7 +403,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
     /// <exception cref="BuildFailedException">No applicable feed is configured.</exception>
     internal static NuGetFeedConfig ResolvePushFeed(NuGetFeedsConfig feeds, bool isPrerelease)
     {
-        Guard.IsNotNull(feeds);
+        Param.NotNull(feeds);
         return (isPrerelease ? feeds.Prerelease : feeds.Release)
             ?? throw new BuildFailedException(
                 "No NuGet feed is configured. "

@@ -16,7 +16,7 @@ using Buildvana.Core.IO;
 using Buildvana.Core.Json;
 using Buildvana.Core.Process;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.SelfUpdate;
@@ -76,15 +76,15 @@ internal sealed partial class SelfVersionService
         NuGetVersion ownVersion,
         string? handedOffFrom = null)
     {
-        Guard.IsNotNull(reporter);
-        Guard.IsNotNull(home);
-        Guard.IsNotNull(config);
-        Guard.IsNotNull(jsonHelper);
-        Guard.IsNotNull(processRunner);
-        Guard.IsNotNull(versionUpdater);
-        Guard.IsNotNull(targetResolver);
-        Guard.IsNotNull(handoff);
-        Guard.IsNotNull(ownVersion);
+        Param.NotNull(reporter);
+        Param.NotNull(home);
+        Param.NotNull(config);
+        Param.NotNull(jsonHelper);
+        Param.NotNull(processRunner);
+        Param.NotNull(versionUpdater);
+        Param.NotNull(targetResolver);
+        Param.NotNull(handoff);
+        Param.NotNull(ownVersion);
         _reporter = reporter;
         _home = home;
         _config = config;
@@ -186,7 +186,7 @@ internal sealed partial class SelfVersionService
         SelfUpdateRequest request,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(request);
+        Param.NotNull(request);
         var manifestEntry = ToolManifest.ReadBvEntry(_jsonHelper, _home.HomeDirectory);
         EnsureUsableManifestEntry(manifestEntry);
         var (target, targetDescription) = await _targetResolver

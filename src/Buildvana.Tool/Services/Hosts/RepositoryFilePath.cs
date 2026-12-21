@@ -4,6 +4,7 @@
 using System;
 using System.IO;
 using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts;
 
@@ -21,7 +22,7 @@ internal static class RepositoryFilePath
     /// segment.</exception>
     public static string ToUrlPath(string path)
     {
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
 
         // Normalize to forward slashes for the URL, then reject paths that are rooted or escape the repo.
         // A rooted path is checked after normalization, so that a leading slash of either kind is rejected on

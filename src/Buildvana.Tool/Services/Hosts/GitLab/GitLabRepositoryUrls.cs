@@ -2,7 +2,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts.GitLab;
 
@@ -26,8 +26,8 @@ internal sealed class GitLabRepositoryUrls
     /// <param name="projectPath">The path of the project, such as <c>group/subgroup/project</c>.</param>
     public GitLabRepositoryUrls(string hostName, string projectPath)
     {
-        Guard.IsNotNullOrEmpty(hostName);
-        Guard.IsNotNullOrEmpty(projectPath);
+        Param.NotNullOrEmpty(hostName);
+        Param.NotNullOrEmpty(projectPath);
 
         _repository = $"https://{hostName}/{projectPath}";
         Repository = new Uri(_repository);
@@ -45,7 +45,7 @@ internal sealed class GitLabRepositoryUrls
     /// <returns>The URL of the release.</returns>
     public Uri Release(string tag)
     {
-        Guard.IsNotNullOrEmpty(tag);
+        Param.NotNullOrEmpty(tag);
         return new Uri($"{_repository}/-/releases/{tag}");
     }
 
@@ -59,7 +59,7 @@ internal sealed class GitLabRepositoryUrls
     /// <see cref="RepositoryFilePath.ToUrlPath"/> says.</exception>
     public Uri File(string path, string commitish)
     {
-        Guard.IsNotNullOrEmpty(commitish);
+        Param.NotNullOrEmpty(commitish);
         return new Uri($"{_repository}/-/blob/{commitish}/{RepositoryFilePath.ToUrlPath(path)}");
     }
 }

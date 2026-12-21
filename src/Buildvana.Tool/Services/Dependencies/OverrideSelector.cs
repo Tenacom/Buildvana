@@ -4,7 +4,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Buildvana.Core.Configuration;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.Dependencies;
@@ -26,7 +26,7 @@ internal static class OverrideSelector
     /// </remarks>
     public static OverrideDecision Select(OverrideRequest request)
     {
-        Guard.IsNotNull(request);
+        Param.NotNull(request);
         if (request.IsDirectReference)
         {
             return Blocked("the project references it directly, so moving it is the repository's own call");

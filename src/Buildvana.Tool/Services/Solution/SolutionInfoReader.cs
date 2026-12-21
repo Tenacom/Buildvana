@@ -11,7 +11,7 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.ProjectEvaluation;
 using Buildvana.Runtime;
 using Buildvana.Tool.Infrastructure;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Solution;
 
@@ -49,7 +49,7 @@ internal sealed class SolutionInfoReader(
     /// </remarks>
     public async Task<SolutionInfo> ReadAsync(string configuration, CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNullOrEmpty(configuration);
+        Param.NotNullOrEmpty(configuration);
         if (_models.TryGetValue(configuration, out var model))
         {
             return model;

@@ -7,7 +7,7 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.Json;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -36,7 +36,7 @@ internal sealed class NetSdkPinWriter(IHomeDirectoryProvider home, IJsonHelper j
     /// </exception>
     public void Write(NetSdkResolution resolution)
     {
-        Guard.IsNotNull(resolution);
+        Param.NotNull(resolution);
         var path = home.GetFullPath(GlobalJsonDeclarationReader.RelativePath);
         if (resolution.Target is { } target)
         {

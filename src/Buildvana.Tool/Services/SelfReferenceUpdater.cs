@@ -9,7 +9,7 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.Json;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services;
 
@@ -41,9 +41,9 @@ internal sealed class SelfReferenceUpdater
         IHomeDirectoryProvider home,
         IJsonHelper jsonHelper)
     {
-        Guard.IsNotNull(reporter);
-        Guard.IsNotNull(home);
-        Guard.IsNotNull(jsonHelper);
+        Param.NotNull(reporter);
+        Param.NotNull(home);
+        Param.NotNull(jsonHelper);
         _reporter = reporter;
         _home = home;
         _jsonHelper = jsonHelper;
@@ -70,7 +70,7 @@ internal sealed class SelfReferenceUpdater
     /// the old version.</exception>
     public IReadOnlyList<string> UpdateReferences(IReadOnlyDictionary<string, string> producedPackages)
     {
-        Guard.IsNotNull(producedPackages);
+        Param.NotNull(producedPackages);
         ToolManifest.EnsureNoLegacyManifest(_home.HomeDirectory);
         if (producedPackages.Count == 0)
         {

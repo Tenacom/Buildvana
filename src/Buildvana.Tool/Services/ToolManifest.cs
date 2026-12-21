@@ -9,6 +9,7 @@ using System.Text.Json.Nodes;
 using Buildvana.Core;
 using Buildvana.Core.Json;
 using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services;
@@ -60,8 +61,8 @@ internal static class ToolManifest
     /// </exception>
     public static BvManifestEntry ReadBvEntry(IJsonHelper jsonHelper, string homeDirectory)
     {
-        Guard.IsNotNull(jsonHelper);
-        Guard.IsNotNullOrEmpty(homeDirectory);
+        Param.NotNull(jsonHelper);
+        Param.NotNullOrEmpty(homeDirectory);
 
         EnsureNoLegacyManifest(homeDirectory);
         var path = Path.Combine(homeDirectory, FileName);
@@ -91,7 +92,7 @@ internal static class ToolManifest
     /// <see cref="LegacyRelativePath"/>.</exception>
     public static void EnsureNoLegacyManifest(string homeDirectory)
     {
-        Guard.IsNotNullOrEmpty(homeDirectory);
+        Param.NotNullOrEmpty(homeDirectory);
         if (File.Exists(Path.Combine(homeDirectory, LegacyRelativePath)))
         {
             throw LegacyManifestError(homeDirectory, [LegacyRelativePath]);
@@ -110,7 +111,7 @@ internal static class ToolManifest
     /// <see langword="false"/>.</returns>
     public static bool IsManifestPath(string relativePath)
     {
-        Guard.IsNotNull(relativePath);
+        Param.NotNull(relativePath);
         return relativePath == FileName || relativePath.EndsWith("/" + FileName, StringComparison.Ordinal);
     }
 
@@ -122,7 +123,7 @@ internal static class ToolManifest
     /// <see langword="false"/>.</returns>
     public static bool IsLegacyManifestPath(string relativePath)
     {
-        Guard.IsNotNull(relativePath);
+        Param.NotNull(relativePath);
         return relativePath == LegacyRelativePath
             || relativePath.EndsWith("/" + LegacyRelativePath, StringComparison.Ordinal);
     }
@@ -136,7 +137,7 @@ internal static class ToolManifest
     /// <returns>The exception, with a message that names the fix for each file.</returns>
     public static BuildFailedException LegacyManifestError(string homeDirectory, IReadOnlyList<string> relativePaths)
     {
-        Guard.IsNotNullOrEmpty(homeDirectory);
+        Param.NotNullOrEmpty(homeDirectory);
         Guard.IsNotEmpty(relativePaths);
         if (relativePaths.Count > 1)
         {

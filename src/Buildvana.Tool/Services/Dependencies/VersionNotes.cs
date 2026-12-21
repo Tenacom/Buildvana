@@ -1,8 +1,9 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
 using Buildvana.Core.Configuration;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.Dependencies;
@@ -95,6 +96,6 @@ internal static class VersionNotes
             VersionManagement.VersionOverride => "VersionOverride",
             VersionManagement.IndirectVersion => "not a literal",
             VersionManagement.UnknownOrigin => "unknown origin",
-            _ => ThrowHelper.ThrowArgumentOutOfRangeException<string>(nameof(management), management, "Unknown version management."),
+            _ => ArgumentOutOfRangeException.ThrowNew<string>(nameof(management), management, "Unknown version management."),
         };
 }

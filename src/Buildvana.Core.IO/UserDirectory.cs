@@ -8,7 +8,7 @@ using System.Linq;
 using System.Security;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Diagnostics;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using Microsoft.Extensions.FileSystemGlobbing;
 using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
 
@@ -32,7 +32,7 @@ public static class UserDirectory
     /// <exception cref="BuildFailedException">The directory could not be created.</exception>
     public static DirectoryInfo CreateDirectory(string path)
     {
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
         try
         {
             return Directory.CreateDirectory(path);
@@ -98,7 +98,7 @@ public static class UserDirectory
     /// or the environment denied or failed the operation.</exception>
     public static void Delete(string path, bool recursive)
     {
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
         try
         {
             Directory.Delete(path, recursive);
@@ -126,8 +126,8 @@ public static class UserDirectory
     /// </remarks>
     public static IReadOnlyList<string> EnumerateFiles(string baseDirectory, string pattern, bool caseSensitive = false)
     {
-        Guard.IsNotNullOrEmpty(baseDirectory);
-        Guard.IsNotNullOrEmpty(pattern);
+        Param.NotNullOrEmpty(baseDirectory);
+        Param.NotNullOrEmpty(pattern);
         var matcher = new Matcher(caseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
         matcher.AddInclude(pattern);
         try
@@ -153,7 +153,7 @@ public static class UserDirectory
     /// </remarks>
     public static bool Exists(string path)
     {
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
         return Directory.Exists(path);
     }
 
@@ -165,7 +165,7 @@ public static class UserDirectory
     /// not exist, or the environment denied or failed the operation.</exception>
     public static void SetCurrentDirectory(string path)
     {
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
         try
         {
             Directory.SetCurrentDirectory(path);

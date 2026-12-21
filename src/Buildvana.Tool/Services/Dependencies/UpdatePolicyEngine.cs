@@ -4,7 +4,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Buildvana.Core.Configuration;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.Dependencies;
@@ -32,8 +32,8 @@ internal static class UpdatePolicyEngine
         IReadOnlyCollection<NuGetVersion> candidates,
         PackageUpdatePolicy policy)
     {
-        Guard.IsNotNull(current);
-        Guard.IsNotNull(candidates);
+        Param.NotNull(current);
+        Param.NotNull(candidates);
         if (policy.Kind == PackageUpdatePolicyKind.Disable)
         {
             return ComposeDisabled(candidates);
@@ -55,8 +55,8 @@ internal static class UpdatePolicyEngine
         IReadOnlyCollection<NetSdkRelease> candidates,
         NetSdkUpdatePolicy policy)
     {
-        Guard.IsNotNull(current);
-        Guard.IsNotNull(candidates);
+        Param.NotNull(current);
+        Param.NotNull(candidates);
         if (policy.Kind == NetSdkUpdatePolicyKind.Disable)
         {
             return ComposeDisabled([.. candidates.Select(release => release.Version)]);
@@ -85,8 +85,8 @@ internal static class UpdatePolicyEngine
     /// </remarks>
     public static bool Allows(NuGetVersion current, NuGetVersion candidate, PackageUpdatePolicy policy)
     {
-        Guard.IsNotNull(current);
-        Guard.IsNotNull(candidate);
+        Param.NotNull(current);
+        Param.NotNull(candidate);
         var isAllowedForm = policy.AllowPrerelease || !candidate.IsPrerelease;
         return policy.Kind != PackageUpdatePolicyKind.Disable
             && isAllowedForm

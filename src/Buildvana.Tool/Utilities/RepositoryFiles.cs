@@ -4,7 +4,7 @@
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.IO;
 using Buildvana.Tool.Infrastructure;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Utilities;
 
@@ -36,7 +36,7 @@ internal static class RepositoryFiles
     /// <returns>The finder.</returns>
     public static FileFinder CreateFinder(IHomeDirectoryProvider home)
     {
-        Guard.IsNotNull(home);
+        Param.NotNull(home);
         return new FileFinder(home.HomeDirectory, ExclusionPatterns, isExcludedDirectory: HomeDirectoryDiscovery.ContainsMarker);
     }
 }

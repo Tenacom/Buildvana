@@ -7,7 +7,7 @@ using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.Versioning;
 using Buildvana.Tool.Services.DeclaredApiFiles;
 using Buildvana.Tool.Services.Git;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.Versioning;
@@ -36,11 +36,11 @@ internal sealed partial class VersionService
         IGitService git,
         DeclaredApiFilesService declaredApiFiles)
     {
-        Guard.IsNotNull(reporter);
-        Guard.IsNotNull(home);
-        Guard.IsNotNull(settings);
-        Guard.IsNotNull(git);
-        Guard.IsNotNull(declaredApiFiles);
+        Param.NotNull(reporter);
+        Param.NotNull(home);
+        Param.NotNull(settings);
+        Param.NotNull(git);
+        Param.NotNull(declaredApiFiles);
         _reporter = reporter;
         _declaredApiFiles = declaredApiFiles;
         _git = git;

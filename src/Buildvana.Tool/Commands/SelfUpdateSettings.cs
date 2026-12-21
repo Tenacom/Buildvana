@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using Buildvana.Core;
 using Buildvana.Tool.CommandLine;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Commands;
@@ -59,7 +59,7 @@ internal sealed class SelfUpdateSettings
     /// </exception>
     public static SelfUpdateSettings Parse(IReadOnlyList<string> options)
     {
-        Guard.IsNotNull(options);
+        Param.NotNull(options);
         var reader = new CliOptionReader(options);
         var settings = new SelfUpdateSettings {
             Force = reader.ReadFlag("--force"),

@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Buildvana.Runtime;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Build;
 
@@ -63,8 +63,8 @@ internal sealed class BuildSelection
     /// build.</returns>
     public static BuildSelection Create(SolutionInfo solution, IReadOnlyCollection<string> requestedFrameworks)
     {
-        Guard.IsNotNull(solution);
-        Guard.IsNotNull(requestedFrameworks);
+        Param.NotNull(solution);
+        Param.NotNull(requestedFrameworks);
         var requested = new HashSet<string>(requestedFrameworks, StringComparer.OrdinalIgnoreCase);
         var targeted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         List<FrameworkBuild> builds = [];

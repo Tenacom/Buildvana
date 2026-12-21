@@ -10,7 +10,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Buildvana.Core.IO;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.Json;
 
@@ -19,10 +19,10 @@ public sealed partial class JsonHelper
     /// <inheritdoc cref="IJsonHelper.InsertProperty"/>
     public bool InsertProperty(string path, IReadOnlyList<string> parentPath, string propertyName, JsonNode value)
     {
-        Guard.IsNotNullOrEmpty(path);
-        Guard.IsNotNull(parentPath);
-        Guard.IsNotNullOrEmpty(propertyName);
-        Guard.IsNotNull(value);
+        Param.NotNullOrEmpty(path);
+        Param.NotNull(parentPath);
+        Param.NotNullOrEmpty(propertyName);
+        Param.NotNull(value);
 
         var originalBytes = UserFile.ReadAllBytes(path);
         var inserting = TryLocateInsertion(

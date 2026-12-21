@@ -7,7 +7,7 @@ using Buildvana.Core;
 using Buildvana.Core.Configuration;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Runtime;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Dependencies;
 
@@ -36,10 +36,10 @@ internal static class DependencyScopeSelection
         DependenciesConfig config,
         IReporter reporter)
     {
-        Guard.IsNotNull(included);
-        Guard.IsNotNull(excluded);
-        Guard.IsNotNull(config);
-        Guard.IsNotNull(reporter);
+        Param.NotNull(included);
+        Param.NotNull(excluded);
+        Param.NotNull(config);
+        Param.NotNull(reporter);
         if (included.Count > 0 && excluded.Count > 0)
         {
             throw new BuildFailedException(
@@ -79,7 +79,7 @@ internal static class DependencyScopeSelection
     /// </remarks>
     public static IReadOnlySet<DependencyScope> Narrow(IReadOnlySet<DependencyScope> selected, bool namesPackages, bool statesVersion)
     {
-        Guard.IsNotNull(selected);
+        Param.NotNull(selected);
         if (namesPackages)
         {
             return selected.Where(static scope => scope != DependencyScope.NetSdk).ToHashSet();

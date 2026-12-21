@@ -11,7 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Buildvana.Core.Process.Internal;
 using CliWrap;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.Process;
 
@@ -34,10 +34,10 @@ public sealed class ProcessRunner : IProcessRunner
         Action<string>? onStderr = null,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNullOrEmpty(executable);
+        Param.NotNullOrEmpty(executable);
 
         // ReSharper disable once PossibleMultipleEnumeration
-        Guard.IsNotNull(args);
+        Param.NotNull(args);
 
         // No explicit encoding on the PipeTarget factories below: CliWrap defaults them to Encoding.Default, which is
         // UTF-8 on .NET (it meant the ANSI codepage only on .NET Framework), and every child we start is the dotnet
@@ -119,10 +119,10 @@ public sealed class ProcessRunner : IProcessRunner
         string? workingDirectory = null,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNullOrEmpty(executable);
+        Param.NotNullOrEmpty(executable);
 
         // ReSharper disable once PossibleMultipleEnumeration
-        Guard.IsNotNull(args);
+        Param.NotNull(args);
 
         var startInfo = new ProcessStartInfo(executable) { UseShellExecute = false };
 

@@ -4,7 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.IO.Gitignore;
 
@@ -25,7 +25,7 @@ partial class GitignorePattern
     /// </remarks>
     public static GitignorePattern? TryParse(string line)
     {
-        Guard.IsNotNull(line);
+        Param.NotNull(line);
         if (line.Length == 0 || line[0] == '#')
         {
             return null;

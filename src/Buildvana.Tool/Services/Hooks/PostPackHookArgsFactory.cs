@@ -8,7 +8,7 @@ using Buildvana.Core.Configuration;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.Solution;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.Hooks;
@@ -58,9 +58,9 @@ internal sealed class PostPackHookArgsFactory(
         IReadOnlyDictionary<string, string> producedPackages,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNullOrEmpty(simpleVersion);
-        Guard.IsNotNullOrEmpty(semVer);
-        Guard.IsNotNull(producedPackages);
+        Param.NotNullOrEmpty(simpleVersion);
+        Param.NotNullOrEmpty(semVer);
+        Param.NotNull(producedPackages);
         var solution = await ReadSolutionAsync(Configuration.Release.Configuration, cancellationToken).ConfigureAwait(false);
         return new() {
             RuntimeInfo = CreateRuntimeInfo(artifactsPath),

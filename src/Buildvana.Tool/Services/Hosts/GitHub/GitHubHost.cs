@@ -11,7 +11,7 @@ using Buildvana.Runtime;
 using Buildvana.Tool.Services.Git;
 using Buildvana.Tool.Services.Versioning;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Buildvana.Tool.Services.Hosts.GitHub;
@@ -38,7 +38,7 @@ internal sealed class GitHubHost : GitHost, IDisposable
     public GitHubHost(IServiceProvider services, GitUrlInfo url, HttpMessageHandler? handler = null)
         : base(url)
     {
-        Guard.IsNotNull(services);
+        Param.NotNull(services);
         BuildFailedException.ThrowIfNot(url.PathSegments.Count == 2, $"'{url.Url}' is not a valid GitHub repository URL.");
         _services = services;
         _config = services.GetRequiredService<BuildvanaConfig>().Hosts.GitHub;
@@ -86,7 +86,7 @@ internal sealed class GitHubHost : GitHost, IDisposable
     /// </remarks>
     public override Uri GetFileUrl(string path, GitRef gitRef)
     {
-        Guard.IsNotNull(gitRef);
+        Param.NotNull(gitRef);
         return _urls.File(path, gitRef.Name);
     }
 

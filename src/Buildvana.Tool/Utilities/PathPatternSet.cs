@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using Buildvana.Core.IO;
 using Buildvana.Core.IO.Gitignore;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Utilities;
 
@@ -37,7 +37,7 @@ internal sealed class PathPatternSet
     /// <returns>The set.</returns>
     public static PathPatternSet Parse(IReadOnlyList<string> patterns)
     {
-        Guard.IsNotNull(patterns);
+        Param.NotNull(patterns);
         return new PathPatternSet(GitignoreFile.Parse(patterns), CaseSensitivityMode.SystemDefault.IgnoresCase());
     }
 
@@ -48,7 +48,7 @@ internal sealed class PathPatternSet
     /// <returns><see langword="true"/> if the file belongs to the set; otherwise, <see langword="false"/>.</returns>
     public bool Contains(string relativePath)
     {
-        Guard.IsNotNull(relativePath);
+        Param.NotNull(relativePath);
 
         // Mirror of the gitignore walk with "select" in place of "ignore": a matched directory selects its
         // whole subtree, and a file needs a pattern of its own only when no ancestor directory matched.

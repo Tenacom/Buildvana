@@ -3,7 +3,7 @@
 
 using System;
 using System.IO;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Infrastructure.Delegation;
 
@@ -34,9 +34,9 @@ internal static class InstallLayoutDetector
     /// <returns>The inferred layout.</returns>
     public static InstallLayout Detect(string baseDirectory, string packageId, string version)
     {
-        Guard.IsNotNullOrEmpty(baseDirectory);
-        Guard.IsNotNullOrEmpty(packageId);
-        Guard.IsNotNullOrEmpty(version);
+        Param.NotNullOrEmpty(baseDirectory);
+        Param.NotNullOrEmpty(packageId);
+        Param.NotNullOrEmpty(version);
 
         // Split on the platform's separators (there is no BCL API that enumerates path segments): on Windows
         // both '\' and '/' separate, everywhere else '\' is an ordinary file-name character and must not split.

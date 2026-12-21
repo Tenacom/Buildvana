@@ -1,7 +1,7 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.HomeDirectory;
 
@@ -24,7 +24,7 @@ public sealed class DiscoveredHomeDirectoryProvider : HomeDirectoryProvider
     /// process's working directory.</param>
     public DiscoveredHomeDirectoryProvider(string startDirectory)
     {
-        Guard.IsNotNullOrEmpty(startDirectory);
+        Param.NotNullOrEmpty(startDirectory);
         _startDirectory = startDirectory;
     }
 

@@ -9,7 +9,7 @@ using System.Linq;
 using System.Reflection;
 using Buildvana.Core;
 using Buildvana.Tool.CommandLine;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Infrastructure.Execution;
 
@@ -54,7 +54,7 @@ internal static class CommandRegistry
     /// <returns>The matching <see cref="CommandRegistration"/>, or <see langword="null"/> if there is none.</returns>
     public static CommandRegistration? Find(string path)
     {
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
         return FindNode(path)?.Command;
     }
 
@@ -73,8 +73,8 @@ internal static class CommandRegistry
         string command,
         IReadOnlyList<string> positionals)
     {
-        Guard.IsNotNullOrEmpty(command);
-        Guard.IsNotNull(positionals);
+        Param.NotNullOrEmpty(command);
+        Param.NotNull(positionals);
         var node = FindTopLevel(command)
             ?? throw new BuildFailedException(
                 ExitCodes.Usage,

@@ -2,7 +2,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.IO;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.IO;
 
@@ -20,7 +20,7 @@ partial class UserFile
     /// </remarks>
     public static bool Exists(string path)
     {
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
         return File.Exists(path);
     }
 }

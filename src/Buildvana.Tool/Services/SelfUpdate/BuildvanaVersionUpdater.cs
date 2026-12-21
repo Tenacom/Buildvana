@@ -10,7 +10,7 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Runtime;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.SelfUpdate;
@@ -89,8 +89,8 @@ internal sealed class BuildvanaVersionUpdater(
     /// <exception cref="BuildFailedException">A file could not be read or written.</exception>
     public IReadOnlyList<string> UpdateVersions(IReadOnlyList<BuildvanaVersion> versions, NuGetVersion target)
     {
-        Guard.IsNotNull(versions);
-        Guard.IsNotNull(target);
+        Param.NotNull(versions);
+        Param.NotNull(target);
         var groups = ResolveGroups();
         foreach (var file in versions.GroupBy(static p => p.RelativePath))
         {

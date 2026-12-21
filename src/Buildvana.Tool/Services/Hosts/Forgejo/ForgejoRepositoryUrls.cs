@@ -2,7 +2,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts.Forgejo;
 
@@ -25,9 +25,9 @@ internal sealed class ForgejoRepositoryUrls
     /// <param name="repositoryName">The name of the repository.</param>
     public ForgejoRepositoryUrls(string hostName, string repositoryOwner, string repositoryName)
     {
-        Guard.IsNotNullOrEmpty(hostName);
-        Guard.IsNotNullOrEmpty(repositoryOwner);
-        Guard.IsNotNullOrEmpty(repositoryName);
+        Param.NotNullOrEmpty(hostName);
+        Param.NotNullOrEmpty(repositoryOwner);
+        Param.NotNullOrEmpty(repositoryName);
 
         _repository = $"https://{hostName}/{repositoryOwner}/{repositoryName}";
         Repository = new Uri(_repository);
@@ -45,7 +45,7 @@ internal sealed class ForgejoRepositoryUrls
     /// <returns>The URL of the release.</returns>
     public Uri Release(string tag)
     {
-        Guard.IsNotNullOrEmpty(tag);
+        Param.NotNullOrEmpty(tag);
         return new Uri($"{_repository}/releases/tag/{tag}");
     }
 
@@ -63,12 +63,12 @@ internal sealed class ForgejoRepositoryUrls
     /// </remarks>
     public Uri File(string path, GitRef gitRef)
     {
-        Guard.IsNotNull(gitRef);
+        Param.NotNull(gitRef);
         var kind = gitRef.Kind switch {
             GitRefKind.Tag => "tag",
             GitRefKind.Branch => "branch",
             GitRefKind.Commit => "commit",
-            _ => ThrowHelper.ThrowArgumentOutOfRangeException<string>(nameof(gitRef), gitRef.Kind, "Unknown kind of reference."),
+            _ => ArgumentOutOfRangeException.ThrowNew<string>(nameof(gitRef), gitRef.Kind, "Unknown kind of reference."),
         };
 
         return new Uri($"{_repository}/src/{kind}/{gitRef.Name}/{RepositoryFilePath.ToUrlPath(path)}");

@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Buildvana.Core;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.CommandLine;
 
@@ -28,7 +28,7 @@ internal sealed class CliOptionReader
     /// unchanged.</param>
     public CliOptionReader(IReadOnlyList<string> tokens)
     {
-        Guard.IsNotNull(tokens);
+        Param.NotNull(tokens);
         _tokens = [..tokens];
         _indices = [..Enumerable.Range(0, tokens.Count)];
     }
@@ -52,7 +52,7 @@ internal sealed class CliOptionReader
     /// <returns><see langword="true"/> if the option occurs at least once; otherwise, <see langword="false"/>.</returns>
     public bool ReadFlag(string longName, string? shortName = null)
     {
-        Guard.IsNotNullOrEmpty(longName);
+        Param.NotNullOrEmpty(longName);
         var found = false;
         var i = 0;
         while (i < _tokens.Count)
@@ -114,7 +114,7 @@ internal sealed class CliOptionReader
     /// <exception cref="BuildFailedException">The last token is the option, with no value after it.</exception>
     public IReadOnlyList<string> ReadValues(string longName, string? shortName = null)
     {
-        Guard.IsNotNullOrEmpty(longName);
+        Param.NotNullOrEmpty(longName);
         List<string> values = [];
         var i = 0;
         while (i < _tokens.Count)

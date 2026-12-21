@@ -4,7 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Utilities;
 
@@ -40,7 +40,7 @@ internal sealed class FileBasedAppScope
     /// <see langword="false"/>.</returns>
     public bool Contains(string relativePath)
     {
-        Guard.IsNotNull(relativePath);
+        Param.NotNull(relativePath);
 
         // The patterns may also select files that are not C# files. Only a .cs file can be a file-based app.
         return string.Equals(Path.GetExtension(relativePath), ".cs", StringComparison.OrdinalIgnoreCase)

@@ -9,7 +9,7 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.Process;
 using Buildvana.Tool.Utilities;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.Dependencies;
@@ -33,7 +33,7 @@ internal sealed class ToolPinUpdater(IProcessRunner processRunner, IHomeDirector
     /// </remarks>
     public async Task UpdateAsync(IReadOnlyList<VersionResolution> resolutions, CancellationToken cancellationToken = default)
     {
-        Guard.IsNotNull(resolutions);
+        Param.NotNull(resolutions);
         foreach (var move in DeclarationWriting.Moving(resolutions))
         {
             var version = move.Target.ToNormalizedString();

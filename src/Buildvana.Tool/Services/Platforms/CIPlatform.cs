@@ -4,7 +4,7 @@
 using System;
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.Git;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Platforms;
 
@@ -77,7 +77,7 @@ internal abstract class CIPlatform
     /// <returns>The first platform whose detector recognizes the environment, or a <see cref="LocalPlatform"/>.</returns>
     public static CIPlatform Detect(Func<string, string?> getEnvironmentVariable)
     {
-        Guard.IsNotNull(getEnvironmentVariable);
+        Param.NotNull(getEnvironmentVariable);
         foreach (var detector in Detectors)
         {
             if (detector(getEnvironmentVariable) is { } platform)
@@ -100,7 +100,7 @@ internal abstract class CIPlatform
     /// operation while there is nothing to roll back.</para>
     /// </remarks>
     public virtual StepOutputWriter OpenStepOutputs()
-        => ThrowHelper.ThrowInvalidOperationException<StepOutputWriter>($"Internal error: {Name} has no step outputs.");
+        => InvalidOperationException.ThrowNew<StepOutputWriter>($"Internal error: {Name} has no step outputs.");
 
     /// <summary>
     /// Parses the value of a variable that holds the URL of a server.

@@ -1,6 +1,7 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -12,7 +13,7 @@ using Buildvana.Core.IO;
 using Buildvana.Tool.Services.Git;
 using Buildvana.Tool.Services.Release;
 using Buildvana.Tool.Services.Versioning;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts.Gitea;
 
@@ -44,10 +45,10 @@ internal sealed class GiteaReleasePublisher : ReleasePublisher
     /// <param name="git">The Git service.</param>
     public GiteaReleasePublisher(GiteaHost host, IReporter reporter, VersionService version, IGitService git)
     {
-        Guard.IsNotNull(host);
-        Guard.IsNotNull(reporter);
-        Guard.IsNotNull(version);
-        Guard.IsNotNull(git);
+        Param.NotNull(host);
+        Param.NotNull(reporter);
+        Param.NotNull(version);
+        Param.NotNull(git);
         _host = host;
         _reporter = reporter;
         _version = version;
@@ -62,7 +63,7 @@ internal sealed class GiteaReleasePublisher : ReleasePublisher
     /// </remarks>
     public override void EnsureAssetsAccepted(IReadOnlyList<ReleaseAsset> assets)
     {
-        Guard.IsNotNull(assets);
+        Param.NotNull(assets);
         var problems = Duplicates(assets.Select(static x => Path.GetFileName(x.Path)))
             .Select(static x => $"More than one asset has the file name '{x}'.")
             .ToList();
@@ -104,9 +105,9 @@ internal sealed class GiteaReleasePublisher : ReleasePublisher
     /// </remarks>
     public override Task StageAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)
     {
-        Guard.IsNotNullOrEmpty(tag);
-        Guard.IsNotNullOrEmpty(sha);
-        Guard.IsNotNull(assets);
+        Param.NotNullOrEmpty(tag);
+        Param.NotNullOrEmpty(sha);
+        Param.NotNull(assets);
         _stage = (tag, sha, [.. assets]);
         return Task.CompletedTask;
     }
@@ -119,7 +120,7 @@ internal sealed class GiteaReleasePublisher : ReleasePublisher
     /// </remarks>
     public override async Task PublishAsync()
     {
-        var (tag, sha, assets) = _stage ?? ThrowHelper.ThrowInvalidOperationException<(string, string, ReleaseAsset[])>(
+        var (tag, sha, assets) = _stage ?? InvalidOperationException.ThrowNew<(string, string, ReleaseAsset[])>(
             "Internal error: cannot publish a release before staging it.");
 
         _reporter.Info($"Creating a draft release on tag {tag}...");

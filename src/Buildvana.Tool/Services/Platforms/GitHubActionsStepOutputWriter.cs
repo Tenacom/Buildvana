@@ -4,7 +4,7 @@
 using System;
 using System.Globalization;
 using Buildvana.Core.IO;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Platforms;
 
@@ -27,7 +27,7 @@ internal sealed class GitHubActionsStepOutputWriter : StepOutputWriter
     /// <param name="path">The path of the file that collects the step outputs.</param>
     public GitHubActionsStepOutputWriter(string path)
     {
-        Guard.IsNotNullOrEmpty(path);
+        Param.NotNullOrEmpty(path);
         _path = path;
     }
 
@@ -36,11 +36,11 @@ internal sealed class GitHubActionsStepOutputWriter : StepOutputWriter
     /// would end the name before its end: <c>=</c>, <c>&lt;</c>, or a line break.</exception>
     public override void Write(string name, string value)
     {
-        Guard.IsNotNullOrEmpty(name);
-        Guard.IsNotNull(value);
+        Param.NotNullOrEmpty(name);
+        Param.NotNull(value);
         if (name.AsSpan().IndexOfAny("=<\r\n") >= 0)
         {
-            ThrowHelper.ThrowArgumentException(nameof(name), $"Step output name '{name}' contains '=', '<', or a line break.");
+            ArgumentException.ThrowNew($"Step output name '{name}' contains '=', '<', or a line break.", nameof(name));
         }
 
         if (value.AsSpan().IndexOfAny('\r', '\n') < 0)

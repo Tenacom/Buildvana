@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using Buildvana.Tool.CommandLine;
 using Buildvana.Tool.Services.Dependencies;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Commands;
 
@@ -80,7 +80,7 @@ internal sealed class DependenciesPruneSettings
     /// </remarks>
     public static DependenciesPruneSettings Parse(IReadOnlyList<string> options)
     {
-        Guard.IsNotNull(options);
+        Param.NotNull(options);
         var reader = new CliOptionReader(options);
         return new DependenciesPruneSettings {
             NetSdk = reader.ReadFlag("--netsdk"),

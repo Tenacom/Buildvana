@@ -7,7 +7,7 @@ using System.Globalization;
 using System.Linq;
 using System.Security;
 using System.Text;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Solution;
 
@@ -44,8 +44,8 @@ internal static class SolutionDriverProject
     /// <returns>The text of the driver project.</returns>
     public static string Create(IReadOnlyList<SolutionDriverItem> projects, string projectTargetName)
     {
-        Guard.IsNotNull(projects);
-        Guard.IsNotNullOrEmpty(projectTargetName);
+        Param.NotNull(projects);
+        Param.NotNullOrEmpty(projectTargetName);
         var items = string.Join("\n", projects.Select(static project => FormatItem(project)));
 
         return $"""

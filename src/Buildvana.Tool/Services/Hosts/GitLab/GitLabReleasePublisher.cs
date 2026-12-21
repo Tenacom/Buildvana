@@ -12,7 +12,6 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.IO;
 using Buildvana.Tool.Services.Git;
 using Buildvana.Tool.Services.Release;
-using CommunityToolkit.Diagnostics;
 using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts.GitLab;
@@ -46,9 +45,9 @@ internal sealed class GitLabReleasePublisher : ReleasePublisher
     /// <param name="git">The Git service.</param>
     public GitLabReleasePublisher(GitLabHost host, IReporter reporter, IGitService git)
     {
-        Guard.IsNotNull(host);
-        Guard.IsNotNull(reporter);
-        Guard.IsNotNull(git);
+        Param.NotNull(host);
+        Param.NotNull(reporter);
+        Param.NotNull(git);
         _host = host;
         _reporter = reporter;
         _git = git;
@@ -63,7 +62,7 @@ internal sealed class GitLabReleasePublisher : ReleasePublisher
     /// </remarks>
     public override void EnsureAssetsAccepted(IReadOnlyList<ReleaseAsset> assets)
     {
-        Guard.IsNotNull(assets);
+        Param.NotNull(assets);
         var problems = new List<string>();
         var fileNames = assets.Select(static x => Path.GetFileName(x.Path)).ToArray();
         foreach (var fileName in fileNames.Distinct(StringComparer.Ordinal))
@@ -139,9 +138,9 @@ internal sealed class GitLabReleasePublisher : ReleasePublisher
     /// </remarks>
     public override async Task StageAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)
     {
-        Guard.IsNotNullOrEmpty(tag);
-        Guard.IsNotNullOrEmpty(sha);
-        Guard.IsNotNull(assets);
+        Param.NotNullOrEmpty(tag);
+        Param.NotNullOrEmpty(sha);
+        Param.NotNull(assets);
         var assetCount = assets.Count;
         if (assetCount == 0)
         {
@@ -167,7 +166,7 @@ internal sealed class GitLabReleasePublisher : ReleasePublisher
     /// </remarks>
     public override async Task PublishAsync()
     {
-        var (tag, links) = _stage ?? ThrowHelper.ThrowInvalidOperationException<(string, List<GitLabReleaseLink>)>(
+        var (tag, links) = _stage ?? InvalidOperationException.ThrowNew<(string, List<GitLabReleaseLink>)>(
             "Internal error: cannot publish a release before staging it.");
 
         var changelogUrl = _host.GetFileUrl("CHANGELOG.md", GitRef.Branch(_git.CurrentBranch));

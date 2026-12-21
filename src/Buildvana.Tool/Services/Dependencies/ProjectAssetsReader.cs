@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using Buildvana.Core;
 using Buildvana.Core.Diagnostics;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Frameworks;
 using NuGet.LibraryModel;
 using NuGet.ProjectModel;
@@ -37,8 +37,8 @@ internal static partial class ProjectAssetsReader
     /// </exception>
     public static ProjectAssets Read(string projectFullPath, string assetsFilePath)
     {
-        Guard.IsNotNullOrEmpty(projectFullPath);
-        Guard.IsNotNullOrEmpty(assetsFilePath);
+        Param.NotNullOrEmpty(projectFullPath);
+        Param.NotNullOrEmpty(assetsFilePath);
         var lockFile = ReadLockFile(projectFullPath, assetsFilePath);
         return new ProjectAssets {
             ProjectFullPath = projectFullPath,

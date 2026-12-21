@@ -4,7 +4,7 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.Versioning;
 
@@ -32,7 +32,7 @@ public static partial class VersionSpecExtensions
         /// </remarks>
         public static VersionSpec Parse(string str)
         {
-            Guard.IsNotNull(str);
+            Param.NotNull(str);
             BuildFailedException.ThrowIfNot(
                 VersionSpec.TryParse(str, out var result),
                 $"Invalid version specification '{str.Trim()}'.");

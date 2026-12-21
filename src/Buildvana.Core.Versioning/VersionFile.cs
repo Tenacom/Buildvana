@@ -5,7 +5,7 @@ using System;
 using System.IO;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.IO;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.Versioning;
 
@@ -51,7 +51,7 @@ public sealed class VersionFile
     /// contain a valid version specification.</exception>
     public static VersionFile Load(IHomeDirectoryProvider home)
     {
-        Guard.IsNotNull(home);
+        Param.NotNull(home);
         var path = home.GetFullPath(FileName);
         return new(path, ReadSpec(path));
     }

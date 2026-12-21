@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Buildvana.Core.Dependencies;
 using Buildvana.Core.HomeDirectory;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 using NuGet.Protocol;
 using NuGet.Versioning;
 
@@ -56,10 +56,10 @@ internal sealed record OverrideProject
         IReadOnlyList<VersionResolution> packages,
         IReadOnlyList<VersionDeclaration> removed)
     {
-        Guard.IsNotNull(home);
-        Guard.IsNotNull(evaluations);
-        Guard.IsNotNull(packages);
-        Guard.IsNotNull(removed);
+        Param.NotNull(home);
+        Param.NotNull(evaluations);
+        Param.NotNull(packages);
+        Param.NotNull(removed);
         var moved = MovedCentralPins(packages);
         var gone = RemovedCentralDeclarations(removed);
         return [

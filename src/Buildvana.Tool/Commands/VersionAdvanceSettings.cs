@@ -7,7 +7,7 @@ using System.ComponentModel;
 using Buildvana.Core;
 using Buildvana.Core.Versioning;
 using Buildvana.Tool.CommandLine;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Commands;
 
@@ -61,8 +61,8 @@ internal sealed class VersionAdvanceSettings
     /// <exception cref="BuildFailedException">An option value is invalid.</exception>
     public static VersionAdvanceSettings Parse(IReadOnlyList<string> positionals, IReadOnlyList<string> options)
     {
-        Guard.IsNotNull(positionals);
-        Guard.IsNotNull(options);
+        Param.NotNull(positionals);
+        Param.NotNull(options);
         var reader = new CliOptionReader(options);
         return new VersionAdvanceSettings {
             Change = positionals.Count > 0 ? positionals[0] : null,

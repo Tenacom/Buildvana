@@ -7,7 +7,7 @@ using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.Git;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Hosts;
 
@@ -35,9 +35,9 @@ internal sealed class UrlMatchingReleaseRemoteResolver : ReleaseRemoteResolver
     /// <param name="config">The configuration.</param>
     public UrlMatchingReleaseRemoteResolver(IReporter reporter, IGitService git, BuildvanaConfig config)
     {
-        Guard.IsNotNull(reporter);
-        Guard.IsNotNull(git);
-        Guard.IsNotNull(config);
+        Param.NotNull(reporter);
+        Param.NotNull(git);
+        Param.NotNull(config);
         _reporter = reporter;
         _git = git;
         _repository = config.Repository;

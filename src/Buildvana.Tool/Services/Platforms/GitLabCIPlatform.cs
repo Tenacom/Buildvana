@@ -4,7 +4,7 @@
 using System;
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.Git;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Services.Platforms;
 
@@ -46,7 +46,7 @@ internal sealed class GitLabCIPlatform : CIPlatform
     /// otherwise, <see langword="null"/>.</returns>
     public static CIPlatform? DetectIfApplicable(Func<string, string?> getEnvironmentVariable)
     {
-        Guard.IsNotNull(getEnvironmentVariable);
+        Param.NotNull(getEnvironmentVariable);
         return getEnvironmentVariable("GITLAB_CI") is not null
             ? new GitLabCIPlatform(getEnvironmentVariable("CI_SERVER_HOST"), ParseServerUrl(getEnvironmentVariable("CI_SERVER_URL")))
             : null;

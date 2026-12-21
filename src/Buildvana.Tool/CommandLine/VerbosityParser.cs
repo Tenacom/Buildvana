@@ -4,7 +4,7 @@
 using System;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
-using CommunityToolkit.Diagnostics;
+using Louis.Diagnostics;
 
 namespace Buildvana.Tool.CommandLine;
 
@@ -22,7 +22,7 @@ internal static class VerbosityParser
     /// <exception cref="BuildFailedException"><paramref name="raw"/> names no verbosity level.</exception>
     public static Verbosity Parse(string raw)
     {
-        Guard.IsNotNull(raw);
+        Param.NotNull(raw);
         return raw.ToUpperInvariant() switch {
             "QUIET" or "Q" => Verbosity.Quiet,
             "MINIMAL" or "M" => Verbosity.Minimal,
