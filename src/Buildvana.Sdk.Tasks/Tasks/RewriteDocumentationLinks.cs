@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 using Buildvana.Core;
@@ -14,6 +13,7 @@ using Buildvana.Core.Configuration;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Sdk.Internal;
 using Buildvana.Sdk.Resources;
+using Louis.Text;
 using Microsoft.Build.Framework;
 
 namespace Buildvana.Sdk.Tasks;
@@ -113,7 +113,7 @@ public sealed class RewriteDocumentationLinks : BuildvanaSdkTask
 
     private static byte[] Serialize(XDocument document)
     {
-        var settings = new XmlWriterSettings { Encoding = new UTF8Encoding(false), NewLineHandling = NewLineHandling.None };
+        var settings = new XmlWriterSettings { Encoding = Utf8Utility.Utf8NoBomEncoding, NewLineHandling = NewLineHandling.None };
         using var stream = new MemoryStream();
         using (var writer = XmlWriter.Create(stream, settings))
         {

@@ -13,6 +13,7 @@ using Buildvana.Core.IO;
 using Buildvana.Tool.Utilities;
 using Louis.Collections;
 using Louis.Diagnostics;
+using Louis.Text;
 
 namespace Buildvana.Tool.Services.DeclaredApiFiles;
 
@@ -105,7 +106,7 @@ internal sealed class DeclaredApiFilesService
 
     private static bool TransferApisToShipped(string unshippedPath, string shippedPath)
     {
-        var utf8 = new UTF8Encoding(false);
+        var utf8 = Utf8Utility.Utf8NoBomEncoding;
         var unshippedLines = UserFile.ReadAllLines(unshippedPath, utf8);
         var unshippedHeaderLines = unshippedLines.TakeWhile(IsEmptyOrStartsWithHash).ToArray();
         if (unshippedHeaderLines.Length == unshippedLines.Length)

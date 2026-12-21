@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using LibGit2Sharp;
+using Louis.Text;
 
 namespace Buildvana.Core.Testing;
 
@@ -27,8 +28,6 @@ namespace Buildvana.Core.Testing;
 /// </remarks>
 public sealed class TempGitRepo : IDisposable
 {
-    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
-
     private readonly Dictionary<string, string> _remotePaths = new(StringComparer.Ordinal);
 
     // Isolates the configuration once per process. A type initializer runs before the first instance is
@@ -123,7 +122,7 @@ public sealed class TempGitRepo : IDisposable
     /// <param name="content">The content of the file.</param>
     /// <param name="encoding">The file encoding; UTF-8 without BOM if unspecified.</param>
     public void WriteFile(string name, string content, Encoding? encoding = null)
-        => File.WriteAllText(Path.Combine(RootPath, name), content, encoding ?? Utf8NoBom);
+        => File.WriteAllText(Path.Combine(RootPath, name), content, encoding ?? Utf8Utility.Utf8NoBomEncoding);
 
     /// <summary>
     /// Adds a remote to the repository.

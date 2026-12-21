@@ -6,6 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Security;
 using System.Text;
+using Louis.Text;
 
 namespace Buildvana.Tool.Infrastructure;
 
@@ -45,19 +46,6 @@ namespace Buildvana.Tool.Infrastructure;
 /// </remarks>
 internal sealed class ConsoleEncodingScope : IDisposable
 {
-    // Not Encoding.UTF8: what the console is set to is also what Console.OutputEncoding hands back afterwards,
-    // because the setter stores a clone of it, and the BOM-emitting singleton would make every later reader of
-    // that property inherit a preamble. Console.Out and Console.In are insulated either way — the console builds
-    // them with the preamble stripped and BOM detection off — but nothing insulates a caller who writes, say,
-    // `new StreamWriter(stream, Console.OutputEncoding)`. The two upstreams this class follows disagree here
-    // (the .NET CLI passes Encoding.UTF8, MSBuild passes a BOM-less encoding), so there is no single toolchain
-    // answer to conform to, and the choice falls to whichever leaves the smaller trap. Nothing in bv reads the
-    // property today; this is about what it means when something does.
-    // Internal rather than private, and pinned by a test, for the same reason as IsConsoleEncodingFailure below:
-    // reverting to Encoding.UTF8 would compile, would change nothing anyone can see on the console, and would
-    // quietly put the preamble back.
-    internal static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
-
     // The .NET CLI's own opt-out, honored here so that a single variable governs the whole toolchain.
     private const string UseDefaultEncodingVariable = "DOTNET_CLI_CONSOLE_USE_DEFAULT_ENCODING";
 
@@ -181,7 +169,11 @@ internal sealed class ConsoleEncodingScope : IDisposable
         try
         {
             var original = get();
-            set(Utf8NoBom);
+
+            // Not Encoding.UTF8, which has a byte order mark. Console.OutputEncoding returns a clone of the encoding
+            // set here, and code that creates a writer from that property would write the mark.
+            // The .NET CLI sets Encoding.UTF8, and MSBuild sets an encoding without a byte order mark.
+            set(Utf8Utility.Utf8NoBomEncoding);
             return original;
         }
         catch (Exception e) when (IsConsoleEncodingFailure(e))
