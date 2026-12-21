@@ -35,12 +35,20 @@ partial class MsBuildPackageItemEditor
         Param.NotNull(shouldRemove);
         var (text, encoding) = TextSpliceHelper.ReadAllTextWithEncoding(path);
         var edits = new List<TextEdit>();
+        var removedEnd = 0;
         foreach (var match in Scan(text, itemTypes))
         {
             // The end of an element without an end tag is a guess, and a wrong guess deletes the text after it.
-            if (match.ElementEnd >= 0 && shouldRemove(match.Item))
+            if (match.ElementEnd < 0 || !shouldRemove(match.Item))
+            {
+                continue;
+            }
+
+            // The scan also finds an item element nested in another. The removal of the outer element takes it.
+            if (match.ElementStart >= removedEnd)
             {
                 edits.Add(RemovalOf(text, match));
+                removedEnd = match.ElementEnd;
             }
         }
 

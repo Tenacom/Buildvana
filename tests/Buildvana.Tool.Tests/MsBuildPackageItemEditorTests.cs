@@ -618,6 +618,93 @@ internal sealed class MsBuildPackageItemEditorTests
         await Assert.That(home.ReadFile(FileName)).IsEqualTo(expected);
     }
 
+    // MSBuild rejects an item element nested in another, but the scan finds both.
+    // The nested element goes with the element around it, and nothing after that element goes.
+    [Test]
+    public async Task RemoveItems_RemovesAnItemNestedInARemovedItem_AndLeavesWhatFollows()
+    {
+        using var home = new TempHome();
+        const string content = """
+            <Project>
+              <ItemGroup>
+                <PackageVersion Include="Alpha" Version="1.0.0">
+                  <PackageVersion Include="Beta" Version="2.0.0" />
+                </PackageVersion>
+                <PackageVersion Include="Gamma" Version="3.0.0" />
+              </ItemGroup>
+            </Project>
+            """;
+        const string expected = """
+            <Project>
+              <ItemGroup>
+                <PackageVersion Include="Gamma" Version="3.0.0" />
+              </ItemGroup>
+            </Project>
+            """;
+        var path = WriteFile(home, content);
+
+        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static item => item.Id is "Alpha" or "Beta");
+
+        await Assert.That(changed).IsTrue();
+        await Assert.That(home.ReadFile(FileName)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task RemoveItems_RemovesANestedItem_AndLeavesTheItemAroundIt()
+    {
+        using var home = new TempHome();
+        const string content = """
+            <Project>
+              <ItemGroup>
+                <PackageVersion Include="Alpha" Version="1.0.0">
+                  <PackageVersion Include="Beta" Version="2.0.0" />
+                </PackageVersion>
+              </ItemGroup>
+            </Project>
+            """;
+        const string expected = """
+            <Project>
+              <ItemGroup>
+                <PackageVersion Include="Alpha" Version="1.0.0">
+                </PackageVersion>
+              </ItemGroup>
+            </Project>
+            """;
+        var path = WriteFile(home, content);
+
+        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static item => item.Id == "Beta");
+
+        await Assert.That(changed).IsTrue();
+        await Assert.That(home.ReadFile(FileName)).IsEqualTo(expected);
+    }
+
+    // The second element starts where the first one ends, so it is not nested in the first.
+    [Test]
+    public async Task RemoveItems_RemovesAnItemThatStartsWhereARemovedItemEnds()
+    {
+        using var home = new TempHome();
+        const string content = """
+            <Project>
+              <ItemGroup>
+                <PackageVersion Include="Alpha" Version="1.0"></PackageVersion><PackageVersion Include="Beta" Version="2.0" /><!-- keep -->
+              </ItemGroup>
+            </Project>
+            """;
+        const string expected = """
+            <Project>
+              <ItemGroup>
+                <!-- keep -->
+              </ItemGroup>
+            </Project>
+            """;
+        var path = WriteFile(home, content);
+
+        var changed = MsBuildPackageItemEditor.RemoveItems(path, ["PackageVersion"], static _ => true);
+
+        await Assert.That(changed).IsTrue();
+        await Assert.That(home.ReadFile(FileName)).IsEqualTo(expected);
+    }
+
     [Test]
     public async Task RemoveItems_LeavesCommentedOutItemsAlone()
     {
