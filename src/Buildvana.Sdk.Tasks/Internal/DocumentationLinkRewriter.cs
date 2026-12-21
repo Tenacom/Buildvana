@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
+using Louis.Collections;
 
 namespace Buildvana.Sdk.Internal;
 
@@ -23,7 +24,7 @@ internal sealed class DocumentationLinkRewriter(string homeDirectory, Func<strin
         var hrefs = document.Descendants()
             .Where(element => element.Name.LocalName is "see" or "seealso")
             .Select(element => element.Attribute("href"))
-            .OfType<XAttribute>()
+            .WhereNotNull()
             .Where(href => !IsUrl(href.Value))
             .ToList();
         if (hrefs.Count == 0)

@@ -8,6 +8,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
+using Louis.Collections;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
@@ -186,7 +187,7 @@ internal static class JetBrainsAnnotationsExporter
     }
 
     private static IEnumerable<XElement> GetParameters(ImmutableArray<IParameterSymbol> parameters)
-        => parameters.Select(ParameterToXml).OfType<XElement>();
+        => parameters.Select(ParameterToXml).WhereNotNull();
 
     private static XElement? ParameterToXml(IParameterSymbol parameter)
     {
@@ -197,7 +198,7 @@ internal static class JetBrainsAnnotationsExporter
     }
 
     private static IEnumerable<XElement> GetTypeParameters(ImmutableArray<ITypeParameterSymbol> typeParameters)
-        => typeParameters.Select(TypeParameterToXml).OfType<XElement>();
+        => typeParameters.Select(TypeParameterToXml).WhereNotNull();
 
     private static XElement? TypeParameterToXml(ITypeParameterSymbol typeParameter)
     {

@@ -9,6 +9,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Louis.Collections;
 
 namespace Buildvana.Core.Json;
 
@@ -99,10 +100,7 @@ partial class JsonKeyedObjectConverter
             }
             finally
             {
-                foreach (var document in documents)
-                {
-                    document.Dispose();
-                }
+                documents.DisposeAll();
             }
         }
 

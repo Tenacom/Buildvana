@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Buildvana.Runtime;
+using Louis.Collections;
 using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Build;
@@ -107,7 +108,7 @@ internal sealed class TestSelection
             StringComparer.OrdinalIgnoreCase);
         IReadOnlyList<string> unmatched = [
             .. requestedFrameworks
-                .Where(framework => !targeted.Contains(framework))
+                .WhereNot(targeted.Contains)
                 .Distinct(StringComparer.OrdinalIgnoreCase),
         ];
 
