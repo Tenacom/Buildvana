@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using Buildvana.Core.IO;
 using Louis.Diagnostics;
+using Louis.Text;
 
 namespace Buildvana.Tool.Utilities;
 
@@ -57,7 +58,7 @@ partial class MsBuildPackageItemEditor
             return false;
         }
 
-        UserFile.WriteAllText(path, TextSpliceHelper.ApplyEdits(text, edits), encoding);
+        UserFile.WriteAllText(path, text.ApplyEdits(edits), encoding);
         return true;
     }
 

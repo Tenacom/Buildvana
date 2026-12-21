@@ -1,17 +1,13 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using Buildvana.Core.IO;
-using Louis.Fluency;
 
 namespace Buildvana.Tool.Utilities;
 
 /// <summary>
-/// Provides the file I/O and the splice shared by <see cref="MsBuildPackageItemEditor"/> and
-/// <see cref="AppDirectiveEditor"/>.
+/// Provides the file I/O shared by <see cref="MsBuildPackageItemEditor"/> and <see cref="AppDirectiveEditor"/>.
 /// </summary>
 internal static class TextSpliceHelper
 {
@@ -30,19 +26,4 @@ internal static class TextSpliceHelper
         var text = reader.ReadToEnd();
         return (text, reader.CurrentEncoding);
     }
-
-    /// <summary>
-    /// Applies a set of edits to a text.
-    /// </summary>
-    /// <param name="text">The text to edit.</param>
-    /// <param name="edits">The edits to apply, in any order. No two edits may overlap.</param>
-    /// <returns>The edited text.</returns>
-    public static string ApplyEdits(string text, IReadOnlyList<TextEdit> edits)
-        => new StringBuilder(text)
-
-            // Apply in descending start order, so that an applied edit never shifts the start of a pending one.
-            .ForEach(
-                edits.OrderByDescending(static e => e.Start),
-                static (builder, edit) => builder.Remove(edit.Start, edit.Length).Insert(edit.Start, edit.Text))
-            .ToString();
 }
