@@ -38,6 +38,9 @@ internal sealed class ConsoleEncodingScope : IDisposable
         Justification = "Replaces the process console's encoding, which the test host owns; the opt-out it consults is tested separately.")]
     public ConsoleEncodingScope()
     {
+        // The .NET CLI changes the encodings for a UI culture other than English alone, to render its localized output.
+        // bv changes them for every UI culture. Its output is English, and still holds characters that a legacy code
+        // page lacks.
         var optOutRequested = IsDefaultEncodingRequested(Environment.GetEnvironmentVariable(UseDefaultEncodingVariable));
         if (optOutRequested || !IsConsoleHostSafeForUtf8())
         {
