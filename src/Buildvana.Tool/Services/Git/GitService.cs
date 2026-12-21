@@ -12,7 +12,6 @@ using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Tool.Infrastructure;
-using CommunityToolkit.Diagnostics;
 using JetBrains.Annotations;
 using LibGit2Sharp;
 using LibGit2Sharp.Handlers;
@@ -160,7 +159,11 @@ internal sealed class GitService : IGitService, IDisposable
 
         var homeDirectory = _home.HomeDirectory;
         var pathsInRepo = paths.Select(path => {
-            Guard.IsTrue(!string.IsNullOrEmpty(path), nameof(paths), "One or more paths are null or empty.");
+            if (string.IsNullOrEmpty(path))
+            {
+                ArgumentException.ThrowNew("One or more paths are null or empty.", nameof(paths));
+            }
+
             var absolutePath = Path.GetFullPath(path, homeDirectory);
             var pathInRepo = Path.GetRelativePath(homeDirectory, absolutePath);
             var isOutsideRepo = Path.IsPathRooted(pathInRepo)

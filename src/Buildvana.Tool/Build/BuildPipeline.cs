@@ -15,7 +15,6 @@ using Buildvana.Tool.Infrastructure;
 using Buildvana.Tool.Services;
 using Buildvana.Tool.Services.Hooks;
 using Buildvana.Tool.Services.Solution;
-using CommunityToolkit.Diagnostics;
 using Louis.Diagnostics;
 
 namespace Buildvana.Tool.Build;
@@ -108,7 +107,7 @@ internal sealed class BuildPipeline
         IReadOnlyCollection<string>? targetFrameworks = null,
         CancellationToken cancellationToken = default)
     {
-        Guard.IsLessThanOrEqualTo((int)first, (int)last, nameof(first));
+        Param.Check((int)first, nameof(first)).LessThanOrEqualTo((int)last);
         for (var step = first; step <= last; step++)
         {
             cancellationToken.ThrowIfCancellationRequested();

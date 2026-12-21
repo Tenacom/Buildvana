@@ -13,7 +13,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="CommunityToolkit.Diagnostics" />
     <PackageReference Include="LibGit2Sharp" />
     <PackageReference Include="Louis" />
     <PackageReference Include="NuGet.Versioning" />
