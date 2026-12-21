@@ -41,8 +41,7 @@ public sealed class VersionInfo
         string? prereleaseTag,
         AssemblyVersionPrecision assemblyVersionPrecision)
     {
-        Param.NotNull(spec);
-        Spec = spec;
+        Spec = Param.NotNull(spec);
         Height = height;
         CommitId = commitId;
         IsPublicRelease = isPublicRelease;

@@ -25,8 +25,7 @@ internal sealed class UnknownHostReleasePublisher(string hostName, IReporter rep
     /// <inheritdoc/>
     public override Task StageAsync(string tag, string sha, IReadOnlyList<ReleaseAsset> assets)
     {
-        Param.NotNullOrEmpty(tag);
-        _tag = tag;
+        _tag = Param.NotNullOrEmpty(tag);
         return Task.CompletedTask;
     }
 

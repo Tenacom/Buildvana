@@ -51,14 +51,10 @@ internal sealed class SelfUpdateHandoff
         IProcessRunner processRunner,
         IReadOnlyList<string> globalOptions)
     {
-        Param.NotNull(reporter);
-        Param.NotNull(home);
-        Param.NotNull(processRunner);
-        Param.NotNull(globalOptions);
-        _reporter = reporter;
-        _home = home;
-        _processRunner = processRunner;
-        _globalOptions = globalOptions;
+        _reporter = Param.NotNull(reporter);
+        _home = Param.NotNull(home);
+        _processRunner = Param.NotNull(processRunner);
+        _globalOptions = Param.NotNull(globalOptions);
     }
 
     /// <summary>

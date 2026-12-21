@@ -37,12 +37,9 @@ internal sealed class HookRunner
     /// </summary>
     public HookRunner(IReporter reporter, IHomeDirectoryProvider home, IFileBasedAppRunner appRunner)
     {
-        Param.NotNull(reporter);
-        Param.NotNull(home);
-        Param.NotNull(appRunner);
-        _reporter = reporter;
-        _home = home;
-        _appRunner = appRunner;
+        _reporter = Param.NotNull(reporter);
+        _home = Param.NotNull(home);
+        _appRunner = Param.NotNull(appRunner);
     }
 
     /// <summary>

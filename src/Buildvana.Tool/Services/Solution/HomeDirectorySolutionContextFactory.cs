@@ -20,8 +20,7 @@ internal sealed class HomeDirectorySolutionContextFactory : ISolutionContextFact
 
     public HomeDirectorySolutionContextFactory(IHomeDirectoryProvider home)
     {
-        Param.NotNull(home);
-        _home = home;
+        _home = Param.NotNull(home);
     }
 
     /// <inheritdoc/>

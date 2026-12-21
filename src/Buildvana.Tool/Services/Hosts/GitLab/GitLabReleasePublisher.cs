@@ -45,12 +45,9 @@ internal sealed class GitLabReleasePublisher : ReleasePublisher
     /// <param name="git">The Git service.</param>
     public GitLabReleasePublisher(GitLabHost host, IReporter reporter, IGitService git)
     {
-        Param.NotNull(host);
-        Param.NotNull(reporter);
-        Param.NotNull(git);
-        _host = host;
-        _reporter = reporter;
-        _git = git;
+        _host = Param.NotNull(host);
+        _reporter = Param.NotNull(reporter);
+        _git = Param.NotNull(git);
     }
 
     /// <inheritdoc/>

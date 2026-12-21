@@ -27,8 +27,7 @@ internal sealed class GitHubActionsStepOutputWriter : StepOutputWriter
     /// <param name="path">The path of the file that collects the step outputs.</param>
     public GitHubActionsStepOutputWriter(string path)
     {
-        Param.NotNullOrEmpty(path);
-        _path = path;
+        _path = Param.NotNullOrEmpty(path);
     }
 
     /// <inheritdoc/>

@@ -46,12 +46,9 @@ internal sealed class ChangelogService
     /// </summary>
     public ChangelogService(IReporter reporter, GitHost host, VersionService version)
     {
-        Param.NotNull(reporter);
-        Param.NotNull(host);
-        Param.NotNull(version);
-        _reporter = reporter;
-        _host = host;
-        _version = version;
+        _reporter = Param.NotNull(reporter);
+        _host = Param.NotNull(host);
+        _version = Param.NotNull(version);
         Exists = File.Exists(FileName);
     }
 

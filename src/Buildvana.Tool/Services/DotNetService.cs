@@ -51,16 +51,12 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
         Lazy<VersionService> version,
         BuildvanaConfig config)
     {
-        Param.NotNull(reporter);
-        Param.NotNull(processRunner);
         Param.NotNull(platform);
-        Param.NotNull(version);
-        Param.NotNull(config);
-        _reporter = reporter;
-        _processRunner = processRunner;
+        _reporter = Param.NotNull(reporter);
+        _processRunner = Param.NotNull(processRunner);
         ContinuousIntegrationBuild = platform.IsCI;
-        _version = version;
-        _config = config;
+        _version = Param.NotNull(version);
+        _config = Param.NotNull(config);
     }
 
     /// <summary>

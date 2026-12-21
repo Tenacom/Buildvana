@@ -33,10 +33,8 @@ internal sealed class SelfUpdateTargetResolver
     /// <param name="ownVersion">The version of the running bv.</param>
     public SelfUpdateTargetResolver(IPackageVersionSource versionSource, NuGetVersion ownVersion)
     {
-        Param.NotNull(versionSource);
-        Param.NotNull(ownVersion);
-        _versionSource = versionSource;
-        _ownVersion = ownVersion;
+        _versionSource = Param.NotNull(versionSource);
+        _ownVersion = Param.NotNull(ownVersion);
     }
 
     /// <summary>
