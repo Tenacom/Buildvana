@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Louis.Diagnostics;
+using Louis.Text;
 
 namespace Buildvana.Core;
 
@@ -136,6 +137,29 @@ public sealed partial class BuildFailedException : Exception
     }
 
     /// <summary>
+    /// Throws a <see cref="BuildFailedException"/>, with an interpolated string as its message,
+    /// if <paramref name="condition"/> is <see langword="true"/>.
+    /// </summary>
+    /// <param name="condition"><see langword="true"/> to throw the exception; otherwise, <see langword="false"/>.</param>
+    /// <param name="message">The message of the exception, as an interpolated string.</param>
+    /// <exception cref="BuildFailedException"><paramref name="condition"/> is <see langword="true"/>.
+    /// The <see cref="ExitCode"/> of the exception is <see cref="ExitCodes.Failure"/>.</exception>
+    /// <remarks>
+    /// <para>The method formats <paramref name="message"/> only when it throws.
+    /// Otherwise, the expressions inside the string are not evaluated.</para>
+    /// <para>The compiler calls this overload for an interpolated string, unless the string is a constant.</para>
+    /// </remarks>
+    public static void ThrowIf(
+        [DoesNotReturnIf(true)] bool condition,
+        [InterpolatedStringHandlerArgument(nameof(condition))] ref TrueConditionInterpolatedStringHandler message)
+    {
+        if (condition)
+        {
+            throw new BuildFailedException(message.ToStringAndClear());
+        }
+    }
+
+    /// <summary>
     /// Throws a <see cref="BuildFailedException"/> with <see cref="ExitCodes.Failure"/>
     /// and the specified <paramref name="message"/> if <paramref name="condition"/> is <see langword="false"/>.
     /// </summary>
@@ -146,6 +170,29 @@ public sealed partial class BuildFailedException : Exception
         if (!condition)
         {
             throw new BuildFailedException(message);
+        }
+    }
+
+    /// <summary>
+    /// Throws a <see cref="BuildFailedException"/>, with an interpolated string as its message,
+    /// if <paramref name="condition"/> is <see langword="false"/>.
+    /// </summary>
+    /// <param name="condition"><see langword="false"/> to throw the exception; otherwise, <see langword="true"/>.</param>
+    /// <param name="message">The message of the exception, as an interpolated string.</param>
+    /// <exception cref="BuildFailedException"><paramref name="condition"/> is <see langword="false"/>.
+    /// The <see cref="ExitCode"/> of the exception is <see cref="ExitCodes.Failure"/>.</exception>
+    /// <remarks>
+    /// <para>The method formats <paramref name="message"/> only when it throws.
+    /// Otherwise, the expressions inside the string are not evaluated.</para>
+    /// <para>The compiler calls this overload for an interpolated string, unless the string is a constant.</para>
+    /// </remarks>
+    public static void ThrowIfNot(
+        [DoesNotReturnIf(false)] bool condition,
+        [InterpolatedStringHandlerArgument(nameof(condition))] ref FalseConditionInterpolatedStringHandler message)
+    {
+        if (!condition)
+        {
+            throw new BuildFailedException(message.ToStringAndClear());
         }
     }
 
