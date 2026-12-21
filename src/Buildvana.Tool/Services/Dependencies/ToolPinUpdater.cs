@@ -7,9 +7,9 @@ using System.Threading.Tasks;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
-using Buildvana.Core.Process;
 using Buildvana.Tool.Utilities;
 using Louis.Diagnostics;
+using Louis.Processes;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Services.Dependencies;
@@ -38,11 +38,10 @@ internal sealed class ToolPinUpdater(IProcessRunner processRunner, IHomeDirector
         {
             var version = move.Target.ToNormalizedString();
             reporter.Info($"Updating tool {move.Pin.Id} to {version}...");
-            _ = await processRunner.RunAsync(
-                DotNetMuxer.Path,
-                ArgumentsFor(move.Pin, version, IsDowngrade(move)),
-                workingDirectory: home.HomeDirectory,
-                cancellationToken: cancellationToken).ConfigureAwait(false);
+            var options = new ProcessRunOptions { WorkingDirectory = home.HomeDirectory, OutputEncoding = DotNetMuxer.OutputEncoding };
+            _ = await processRunner
+                .RunOrFailBuildAsync(DotNetMuxer.Path, ArgumentsFor(move.Pin, version, IsDowngrade(move)), options, cancellationToken)
+                .ConfigureAwait(false);
         }
     }
 

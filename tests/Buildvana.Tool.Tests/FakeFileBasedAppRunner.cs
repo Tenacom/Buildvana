@@ -2,8 +2,8 @@
 // See the LICENSE file in the project root for full license information.
 
 using Buildvana.Core;
-using Buildvana.Core.Process;
 using Buildvana.Tool.Services;
+using Louis.Processes;
 
 /// <summary>
 /// A capture-and-script fake for <see cref="IFileBasedAppRunner"/>.

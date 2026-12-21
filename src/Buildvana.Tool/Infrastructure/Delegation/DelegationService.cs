@@ -9,9 +9,9 @@ using System.Threading.Tasks;
 using Buildvana.Core;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.Json;
-using Buildvana.Core.Process;
 using Buildvana.Tool.Services;
 using Buildvana.Tool.Utilities;
+using Louis.Processes;
 using NuGet.Versioning;
 
 namespace Buildvana.Tool.Infrastructure.Delegation;
@@ -135,12 +135,21 @@ internal sealed class DelegationService(
             await RestoreToolsAsync(version, homeDirectory, cancellationToken).ConfigureAwait(false);
         }
 
-        return await processRunner.RunWithInheritedStdioAsync(
-            DotNetMuxer.Path,
-            ["tool", "run", ToolManifest.BvPackageId, "--", ..context.RawArgs],
-            environment: new Dictionary<string, string?> { [DelegatedEnvVar] = ownVersion.ToNormalizedString() },
-            workingDirectory: homeDirectory,
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+        var options = new ProcessRunOptions {
+            Environment = new Dictionary<string, string?> { [DelegatedEnvVar] = ownVersion.ToNormalizedString() },
+            WorkingDirectory = homeDirectory,
+            InheritStandardStreams = true,
+            ThrowOnNonZeroExitCode = false,
+        };
+        var result = await processRunner
+            .RunOrFailBuildAsync(
+                DotNetMuxer.Path,
+                ["tool", "run", ToolManifest.BvPackageId, "--", ..context.RawArgs],
+                options,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return result.ExitCode;
     }
 
     // Restores the tools of the tool manifest, so that `dotnet tool run` can resolve the local bv. The output of
@@ -155,13 +164,15 @@ internal sealed class DelegationService(
     {
         try
         {
-            _ = await processRunner.RunAsync(
-                DotNetMuxer.Path,
-                ["tool", "restore"],
-                workingDirectory: homeDirectory,
-                onStdout: output.WriteLine,
-                onStderr: output.WriteLine,
-                cancellationToken: cancellationToken).ConfigureAwait(false);
+            var options = new ProcessRunOptions {
+                WorkingDirectory = homeDirectory,
+                OutputEncoding = DotNetMuxer.OutputEncoding,
+                OnStandardOutputLine = output.WriteLine,
+                OnStandardErrorLine = output.WriteLine,
+            };
+            _ = await processRunner
+                .RunOrFailBuildAsync(DotNetMuxer.Path, ["tool", "restore"], options, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (BuildFailedException)
         {

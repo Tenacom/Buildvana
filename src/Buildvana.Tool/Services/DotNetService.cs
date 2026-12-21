@@ -12,7 +12,6 @@ using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Diagnostics;
 using Buildvana.Core.IO;
-using Buildvana.Core.Process;
 using Buildvana.Runtime;
 using Buildvana.Tool.Infrastructure;
 using Buildvana.Tool.Infrastructure.Delegation;
@@ -22,6 +21,7 @@ using Buildvana.Tool.Services.Solution;
 using Buildvana.Tool.Services.Versioning;
 using Buildvana.Tool.Utilities;
 using Louis.Diagnostics;
+using Louis.Processes;
 
 namespace Buildvana.Tool.Services;
 
@@ -376,15 +376,15 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
 
         // No configured invocation tiers here: their arguments target solution-level dotnet commands,
         // and `dotnet run` would forward them to the app instead of consuming them.
-        return _processRunner.RunAsync(
-            DotNetMuxer.Path,
-            ["run", path],
-            environment: ChildEnvironment(environment),
-            workingDirectory: workingDirectory,
-            throwOnNonZero: throwOnNonZero,
-            onStdout: x => _reporter.ChildOutput(x, null),
-            onStderr: x => _reporter.ChildError(x, null),
-            cancellationToken: cancellationToken);
+        var options = new ProcessRunOptions {
+            Environment = ChildEnvironment(environment),
+            WorkingDirectory = workingDirectory,
+            OutputEncoding = DotNetMuxer.OutputEncoding,
+            OnStandardOutputLine = x => _reporter.ChildOutput(x, null),
+            OnStandardErrorLine = x => _reporter.ChildError(x, null),
+            ThrowOnNonZeroExitCode = throwOnNonZero,
+        };
+        return _processRunner.RunOrFailBuildAsync(DotNetMuxer.Path, ["run", path], options, cancellationToken);
     }
 
     /// <summary>
@@ -503,13 +503,17 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
         CancellationToken cancellationToken = default)
     {
         var finalArgs = MergeInvocation(args, invocation, trailingArgs);
-        return _processRunner.RunAsync(
+        var options = new ProcessRunOptions {
+            Environment = ChildEnvironment(invocation.Env),
+            OutputEncoding = DotNetMuxer.OutputEncoding,
+            OnStandardOutputLine = x => _reporter.ChildOutput(x, outputStreaming.Verbosity),
+            OnStandardErrorLine = x => _reporter.ChildError(x, outputStreaming.Verbosity),
+            ThrowOnNonZeroExitCode = throwOnNonZero,
+        };
+        return _processRunner.RunOrFailBuildAsync(
             DotNetMuxer.Path,
             appendVerbosity ? finalArgs.Append($"--verbosity={_reporter.Verbosity}") : finalArgs,
-            environment: ChildEnvironment(invocation.Env),
-            throwOnNonZero: throwOnNonZero,
-            onStdout: x => _reporter.ChildOutput(x, outputStreaming.Verbosity),
-            onStderr: x => _reporter.ChildError(x, outputStreaming.Verbosity),
-            cancellationToken: cancellationToken);
+            options,
+            cancellationToken);
     }
 }

@@ -9,7 +9,6 @@ using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.Json;
-using Buildvana.Core.Process;
 using Buildvana.Tool.CommandLine;
 using Buildvana.Tool.Commands;
 using Buildvana.Tool.Infrastructure;
@@ -19,6 +18,7 @@ using Buildvana.Tool.Infrastructure.Execution;
 using Buildvana.Tool.Services;
 using Buildvana.Tool.Services.SelfUpdate;
 using Buildvana.Tool.Utilities;
+using Louis.Processes;
 using Microsoft.Extensions.DependencyInjection;
 using Spectre.Console;
 

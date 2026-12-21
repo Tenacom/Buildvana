@@ -6,7 +6,7 @@ using System.Collections.Generic;
 namespace Buildvana.Core.Testing;
 
 /// <summary>
-/// An invocation of <see cref="FakeProcessRunner.RunWithInheritedStdioAsync"/> captured by a <see cref="FakeProcessRunner"/>.
+/// Represents a run in inherited mode, as recorded by a <see cref="FakeProcessRunner"/>. This class cannot be inherited.
 /// </summary>
 /// <param name="Executable">The executable that was run.</param>
 /// <param name="Args">The arguments passed to <paramref name="Executable"/>.</param>

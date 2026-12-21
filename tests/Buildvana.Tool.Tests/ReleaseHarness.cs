@@ -6,7 +6,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.HomeDirectory;
-using Buildvana.Core.Process;
 using Buildvana.Core.Testing;
 using Buildvana.Core.Versioning;
 using Buildvana.Runtime;
@@ -25,6 +24,7 @@ using Buildvana.Tool.Services.Hosts.GitLab;
 using Buildvana.Tool.Services.Platforms;
 using Buildvana.Tool.Services.Release;
 using Buildvana.Tool.Services.Versioning;
+using Louis.Processes;
 using Microsoft.Extensions.DependencyInjection;
 using Spectre.Console;
 using Spectre.Console.Testing;
@@ -275,8 +275,8 @@ internal sealed class ReleaseHarness : IDisposable
         Repo.Dispose();
     }
 
-    private static ProcessResult Success(string executable, IReadOnlyList<string> args)
-        => new($"{executable} {string.Join(' ', args)}", 0, string.Empty, string.Empty, TimeSpan.Zero);
+    private static ProcessResult Result(string executable, IReadOnlyList<string> args, int exitCode)
+        => new($"{executable} {string.Join(' ', args)}", exitCode, string.Empty, string.Empty, TimeSpan.Zero);
 
     private static GitUrlInfo ParseRepositoryUrl(IServiceProvider services)
         => GitHost.ParseRepositoryUrl(services.GetRequiredService<BuildvanaConfig>().Repository);
@@ -357,7 +357,7 @@ internal sealed class ReleaseHarness : IDisposable
         Record(verb);
         if (verb == "nuget-push" && _options.FailNuGetPush)
         {
-            return Success(executable, args) with { ExitCode = 1 };
+            return Result(executable, args, 1);
         }
 
         if (verb == "pack")
@@ -365,7 +365,7 @@ internal sealed class ReleaseHarness : IDisposable
             WriteArtifacts();
         }
 
-        return Success(executable, args);
+        return Result(executable, args, 0);
     }
 
     private void WriteArtifacts()
