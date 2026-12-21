@@ -148,9 +148,7 @@ internal sealed class AdditionalGroupDeclarationReader(
         reporter.Detail($"Reading the '{itemName}' items of '{relativePath}'...");
         string[] args = ["msbuild", home.GetFullPath(relativePath), "-nologo", $"-getItem:{itemName}"];
         var options = new ProcessRunOptions { OutputEncoding = DotNetMuxer.OutputEncoding, ThrowOnNonZeroExitCode = false };
-        var result = await processRunner
-            .RunOrFailBuildAsync(DotNetMuxer.Path, args, options, cancellationToken)
-            .ConfigureAwait(false);
+        var result = await processRunner.RunOrFailBuildAsync(DotNetMuxer.Path, args, options, cancellationToken).ConfigureAwait(false);
 
         if (result.ExitCode == 0)
         {

@@ -269,8 +269,7 @@ internal sealed class ServerRelease : IAsyncDisposable
 
         if (!_repositoryUpdated)
         {
-            InvalidOperationException.ThrowNew(
-                "Internal error: cannot push updates before the release commit has been created.");
+            InvalidOperationException.ThrowNew("Internal error: cannot push updates before the release commit has been created.");
         }
 
         if (_updatesPushed)
@@ -319,8 +318,7 @@ internal sealed class ServerRelease : IAsyncDisposable
 
         if (_updatesPushed)
         {
-            InvalidOperationException.ThrowNew(
-                "Internal error: cannot add an asset when updates have already been pushed.");
+            InvalidOperationException.ThrowNew("Internal error: cannot add an asset when updates have already been pushed.");
         }
 
         if (string.IsNullOrEmpty(description))

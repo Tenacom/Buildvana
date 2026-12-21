@@ -123,8 +123,7 @@ internal sealed partial class SelfVersionService
         var (version, missingReason) = ReadBuildvanaSdkVersion();
         if (version is null)
         {
-            BuildFailedException.ThrowNew(
-                $"SDK version check failed: {missingReason}. This bv is version {OwnVersionText}. {fix}");
+            BuildFailedException.ThrowNew($"SDK version check failed: {missingReason}. This bv is version {OwnVersionText}. {fix}");
         }
 
         if (!NuGetVersion.TryParse(version, out var sdkVersion))
@@ -329,8 +328,7 @@ internal sealed partial class SelfVersionService
             await RunDotNetAsync(["new", "tool-manifest"], cancellationToken).ConfigureAwait(false);
             if (!File.Exists(manifestPath))
             {
-                BuildFailedException.ThrowNew(
-                    $"'dotnet new tool-manifest' did not create {ToolManifest.FileName} in the home directory.");
+                BuildFailedException.ThrowNew($"'dotnet new tool-manifest' did not create {ToolManifest.FileName} in the home directory.");
             }
         }
 
