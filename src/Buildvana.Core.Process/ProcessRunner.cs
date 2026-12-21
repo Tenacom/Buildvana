@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using Buildvana.Core.Process.Internal;
 using CliWrap;
 using Louis.Diagnostics;
+using Louis.Fluency;
 
 namespace Buildvana.Core.Process;
 
@@ -77,17 +78,9 @@ public sealed class ProcessRunner : IProcessRunner
             .WithArguments(args)
             .WithStandardOutputPipe(stdoutPipe)
             .WithStandardErrorPipe(stderrPipe)
-            .WithValidation(CommandResultValidation.None);
-
-        if (environment is not null)
-        {
-            command = command.WithEnvironmentVariables(environment);
-        }
-
-        if (workingDirectory is not null)
-        {
-            command = command.WithWorkingDirectory(workingDirectory);
-        }
+            .WithValidation(CommandResultValidation.None)
+            .IfNotNull(environment, static (c, env) => c.WithEnvironmentVariables(env))
+            .IfNotNull(workingDirectory, static (c, dir) => c.WithWorkingDirectory(dir));
 
         var commandResult = await command.ExecuteAsync(cancellationToken).ConfigureAwait(false);
 

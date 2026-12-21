@@ -24,6 +24,7 @@ using Buildvana.Tool.Services.SelfUpdate;
 using Buildvana.Tool.Services.Solution;
 using Buildvana.Tool.Services.Versioning;
 using Buildvana.Tool.Utilities;
+using Louis.Fluency;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Buildvana.Tool.Infrastructure.DependencyInjection;
@@ -56,8 +57,7 @@ internal static class ServiceCollectionExtensions
         /// be faked by replacing its registration rather than by adding one.</para>
         /// </remarks>
         public IServiceCollection AddBvServices()
-        {
-            _ = @this
+            => @this
                 .AddLazySupport()
                 .AddSingleton(static sp => ReleaseSettings.Parse(sp.GetRequiredService<CommandParameters>().Options))
                 .AddSingleton(static sp => VersionAdvanceSettings.Parse(
@@ -145,14 +145,7 @@ internal static class ServiceCollectionExtensions
                     sp.GetRequiredService<SelfUpdateTargetResolver>(),
                     sp.GetRequiredService<SelfUpdateHandoff>(),
                     OwnVersion.Value,
-                    Environment.GetEnvironmentVariable(SelfUpdateHandoff.FromEnvVar)));
-
-            foreach (var registration in CommandRegistry.Commands)
-            {
-                _ = @this.AddSingleton(registration.CommandType);
-            }
-
-            return @this;
-        }
+                    Environment.GetEnvironmentVariable(SelfUpdateHandoff.FromEnvVar)))
+                .ForEach(CommandRegistry.Commands, static (services, registration) => services.AddSingleton(registration.CommandType));
     }
 }
