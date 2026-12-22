@@ -2,6 +2,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
@@ -53,6 +54,7 @@ internal sealed class SolutionInfoReaderTests
 
         var args = runner.Runs.Single().Args;
         await Assert.That(args).Contains("-property:Configuration=Custom");
+        await Assert.That(runner.Runs.Single().OutputEncoding).IsTypeOf<UTF8Encoding>();
         await Assert.That(args.Any(static arg => arg.StartsWith(DumpDirectoryArgumentPrefix, StringComparison.Ordinal))).IsTrue();
     }
 

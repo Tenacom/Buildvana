@@ -41,14 +41,33 @@ internal sealed class DotNetServiceTestSolutionTests
         await Assert.That(args.IndexOf($"{FilterPrefix}net10.0")).IsGreaterThan(args.IndexOf(configured));
     }
 
+    [Test]
+    public async Task TestSolutionAsync_DecodesTheOutputWithTheEncodingOfTheConsole()
+    {
+        var runner = new FakeProcessRunner();
+
+        await TestSolutionAsync(runner, targetFrameworks: null).ConfigureAwait(false);
+
+        await Assert.That(runner.Runs.Single().OutputEncoding).IsNull();
+    }
+
     private static async Task<List<string>> TestSolutionAsync(
+        IReadOnlyList<string>? targetFrameworks,
+        params string[] configuredArgs)
+    {
+        var runner = new FakeProcessRunner();
+        await TestSolutionAsync(runner, targetFrameworks, configuredArgs).ConfigureAwait(false);
+        return [.. runner.Runs.Single().Args];
+    }
+
+    private static async Task TestSolutionAsync(
+        FakeProcessRunner runner,
         IReadOnlyList<string>? targetFrameworks,
         params string[] configuredArgs)
     {
         using var home = new TempHome();
         home.WriteFile("Test.slnx", "<Solution />\n");
         var solution = new HomeDirectorySolutionContextFactory(home.Provider).Create();
-        var runner = new FakeProcessRunner();
         var config = new BuildvanaConfig { DotNet = new() { Test = new() { Args = configuredArgs } } };
         var service = new DotNetService(
             NullReporter.Instance,
@@ -58,6 +77,5 @@ internal sealed class DotNetServiceTestSolutionTests
             config);
 
         await service.TestSolutionAsync(solution, "Release", restore: false, build: false, targetFrameworks).ConfigureAwait(false);
-        return [.. runner.Runs.Single().Args];
     }
 }

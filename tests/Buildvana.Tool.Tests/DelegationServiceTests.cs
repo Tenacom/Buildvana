@@ -259,9 +259,10 @@ internal sealed class DelegationServiceTests
         await Assert.That(result).IsEqualTo(42);
 
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
-        var (restoreExecutable, restoreArgs, restoreDirectory) = runner.Runs[0];
+        var (restoreExecutable, restoreArgs, restoreDirectory, restoreEncoding) = runner.Runs[0];
         await Assert.That(restoreExecutable).IsNotNull();
         await Assert.That(restoreArgs).IsEquivalentTo(["tool", "restore"], CollectionOrdering.Matching);
+        await Assert.That(restoreEncoding).IsNull();
 
         // Home-directory discovery reports the home path with a trailing separator, per its contract.
         var directory = await Assert.That(restoreDirectory).IsNotNull();

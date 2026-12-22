@@ -166,7 +166,6 @@ internal sealed class DelegationService(
         {
             var options = new ProcessRunOptions {
                 WorkingDirectory = homeDirectory,
-                OutputEncoding = DotNetMuxer.OutputEncoding,
                 OnStandardOutputLine = output.WriteLine,
                 OnStandardErrorLine = output.WriteLine,
             };
