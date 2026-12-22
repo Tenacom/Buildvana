@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Louis.Processes;
@@ -19,7 +20,9 @@ namespace Buildvana.Core.Testing;
 /// </remarks>
 public sealed class FakeProcessRunner : IProcessRunner
 {
-    private readonly List<(string Executable, IReadOnlyList<string> Args, string? WorkingDirectory)> _runs = [];
+    private readonly List<(string Executable, IReadOnlyList<string> Args, string? WorkingDirectory, Encoding? OutputEncoding)>
+        _runs = [];
+
     private readonly List<InheritedStdioRun> _inheritedStdioRuns = [];
 
     /// <summary>
@@ -28,7 +31,7 @@ public sealed class FakeProcessRunner : IProcessRunner
     /// <value>
     /// One item per run whose options have <see cref="ProcessRunOptions.InheritStandardStreams"/> set to <see langword="false"/>.
     /// </value>
-    public IReadOnlyList<(string Executable, IReadOnlyList<string> Args, string? WorkingDirectory)> Runs => _runs;
+    public IReadOnlyList<(string Executable, IReadOnlyList<string> Args, string? WorkingDirectory, Encoding? OutputEncoding)> Runs => _runs;
 
     /// <summary>
     /// Gets the runs in inherited mode, in the order of the calls to <see cref="RunAsync"/>.
@@ -109,7 +112,7 @@ public sealed class FakeProcessRunner : IProcessRunner
 
     private ProcessResult RunCaptured(string executable, IReadOnlyList<string> arguments, ProcessRunOptions options)
     {
-        _runs.Add((executable, arguments, options.WorkingDirectory));
+        _runs.Add((executable, arguments, options.WorkingDirectory, options.OutputEncoding));
         var result = OnRun?.Invoke(executable, arguments) ?? CreateResult(executable, arguments, 0);
 
         // A process writes its output before it exits, so the lines reach the callbacks before RunAsync fails.

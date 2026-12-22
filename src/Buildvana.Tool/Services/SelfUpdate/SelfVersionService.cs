@@ -374,7 +374,6 @@ internal sealed partial class SelfVersionService
     {
         var options = new ProcessRunOptions {
             WorkingDirectory = _home.HomeDirectory,
-            OutputEncoding = DotNetMuxer.OutputEncoding,
             OnStandardOutputLine = line => _reporter.ChildOutput(line, null),
             OnStandardErrorLine = line => _reporter.ChildError(line, null),
         };

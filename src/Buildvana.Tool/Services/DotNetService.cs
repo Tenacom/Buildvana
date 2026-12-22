@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Buildvana.Core;
@@ -93,6 +94,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
             trailingArgs: [ContinuousIntegrationBuildArg(asMSBuildPassthrough: true)],
             appendVerbosity: true,
             outputStreaming: OutputStreaming.Unconditional,
+            outputEncoding: DotNetMuxer.MSBuildOutputEncoding,
             cancellationToken: cancellationToken);
     }
 
@@ -130,6 +132,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
             trailingArgs: trailingArgs,
             appendVerbosity: true,
             outputStreaming: OutputStreaming.AtVerbosity(Verbosity.Detailed),
+            outputEncoding: DotNetMuxer.MSBuildOutputEncoding,
             throwOnNonZero: false,
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
@@ -167,6 +170,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
             trailingArgs: [ContinuousIntegrationBuildArg(asMSBuildPassthrough: true)],
             appendVerbosity: true,
             outputStreaming: OutputStreaming.Unconditional,
+            outputEncoding: DotNetMuxer.MSBuildOutputEncoding,
             cancellationToken: cancellationToken);
     }
 
@@ -216,6 +220,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
             trailingArgs: [ContinuousIntegrationBuildArg(asMSBuildPassthrough: true)],
             appendVerbosity: true,
             outputStreaming: OutputStreaming.Unconditional,
+            outputEncoding: DotNetMuxer.MSBuildOutputEncoding,
             cancellationToken: cancellationToken);
     }
 
@@ -270,12 +275,14 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
                 : [$"--property:{TestTargetFrameworksProperty}={string.Join("%3B", targetFrameworks)}"],
         ];
 
+        // `dotnet test` writes the test results with the encoding of the console.
         return RunDotNetAsync(
             args,
             invocation: _config.DotNet.Test,
             trailingArgs: trailingArgs,
             appendVerbosity: true,
             outputStreaming: OutputStreaming.Unconditional,
+            outputEncoding: null,
             cancellationToken: cancellationToken);
     }
 
@@ -314,6 +321,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
             trailingArgs: [ContinuousIntegrationBuildArg(asMSBuildPassthrough: true)],
             appendVerbosity: true,
             outputStreaming: OutputStreaming.Unconditional,
+            outputEncoding: DotNetMuxer.MSBuildOutputEncoding,
             cancellationToken: cancellationToken);
     }
 
@@ -352,12 +360,15 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
                 apiKey,
                 "--skip-duplicate",
             ];
+
+            // `dotnet nuget push` writes with the encoding of the console.
             await RunDotNetAsync(
                 args,
                 invocation: _config.DotNet.NugetPush,
                 trailingArgs: [],
                 appendVerbosity: false,
                 outputStreaming: OutputStreaming.AtVerbosity(Verbosity.Normal),
+                outputEncoding: null,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
@@ -376,10 +387,11 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
 
         // No configured invocation tiers here: their arguments target solution-level dotnet commands,
         // and `dotnet run` would forward them to the app instead of consuming them.
+        // No OutputEncoding either: `dotnet run` and the app write with the encoding of the console,
+        // which is not UTF-8 when DOTNET_CLI_CONSOLE_USE_DEFAULT_ENCODING is 1.
         var options = new ProcessRunOptions {
             Environment = ChildEnvironment(environment),
             WorkingDirectory = workingDirectory,
-            OutputEncoding = DotNetMuxer.OutputEncoding,
             OnStandardOutputLine = x => _reporter.ChildOutput(x, null),
             OnStandardErrorLine = x => _reporter.ChildError(x, null),
             ThrowOnNonZeroExitCode = throwOnNonZero,
@@ -490,6 +502,8 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
     /// current verbosity; <see langword="false"/> for commands that do not accept it (e.g. <c>dotnet nuget push</c>)
     /// or already carry it.</param>
     /// <param name="outputStreaming">The output streaming configuration for the <c>dotnet</c> invocation.</param>
+    /// <param name="outputEncoding">The encoding that decodes the output of the command,
+    /// or <see langword="null"/> to use the encoding of the console.</param>
     /// <param name="cancellationToken">A token that, when signalled, terminates the spawned <c>dotnet</c> child process.</param>
     /// <returns>A <see cref="Task{ProcessResult}"/> representing the ongoing operation, with a result
     /// describing child process outcome.</returns>
@@ -499,13 +513,14 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
         IReadOnlyList<string> trailingArgs,
         bool appendVerbosity,
         OutputStreaming outputStreaming,
+        Encoding? outputEncoding,
         bool throwOnNonZero = true,
         CancellationToken cancellationToken = default)
     {
         var finalArgs = MergeInvocation(args, invocation, trailingArgs);
         var options = new ProcessRunOptions {
             Environment = ChildEnvironment(invocation.Env),
-            OutputEncoding = DotNetMuxer.OutputEncoding,
+            OutputEncoding = outputEncoding,
             OnStandardOutputLine = x => _reporter.ChildOutput(x, outputStreaming.Verbosity),
             OnStandardErrorLine = x => _reporter.ChildError(x, outputStreaming.Verbosity),
             ThrowOnNonZeroExitCode = throwOnNonZero,

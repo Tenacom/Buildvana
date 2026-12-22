@@ -81,6 +81,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Before, `VersionPrefix` kept the `1.0.0` default of the .NET SDK, so the [`APP_VERSION` constant](docs/04-sdk/05-modules/alternate-pack.md#script-constants) of an Inno Setup script was always `1.0.0`.
 - In the `AlternatePack` module, a [`PublishFolder` item](docs/04-sdk/05-modules/alternate-pack.md#publishfolder-items) without `TargetFramework` or `RuntimeIdentifier` publishes with the value set by the project.
   Before, an item without `TargetFramework` published with an empty target framework, and the pack failed with NETSDK1241 or NETSDK1013.
+- On Windows, `bv` correctly shows [characters outside ASCII](docs/05-bv/01-command-line.md#console-encoding), such as `è`, in the text written by a hook.
+  Before, on a default install of Windows, `bv` could show wrong characters in their place when an earlier run had built the hook.
+- On Windows, with [`DOTNET_CLI_CONSOLE_USE_DEFAULT_ENCODING`](docs/05-bv/02-environment-variables.md#dotnet_cli_console_use_default_encoding) set to `1`, `bv` correctly shows characters outside ASCII in hook output, test results, and messages of `dotnet tool` and `dotnet nuget push`.
+  Before, `bv` showed wrong characters in their place.
 
 ### Known problems introduced by this release
 

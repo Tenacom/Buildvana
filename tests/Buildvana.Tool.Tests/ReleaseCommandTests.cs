@@ -2,6 +2,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Text;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Tool.Build;
@@ -333,6 +334,23 @@ internal sealed class ReleaseCommandTests
             await Assert.That(push.Args).Contains("https://nuget.example.invalid/v3/index.json");
             await Assert.That(push.Args).Contains("test-api-key");
         }
+    }
+
+    // MSBuild writes UTF-8 whatever the encoding of the console is. The other commands of the .NET CLI do not.
+    [Test]
+    public async Task Release_DecodesOnlyTheOutputOfMSBuildAsUtf8()
+    {
+        using var harness = new ReleaseHarness();
+
+        _ = await harness.RunAsync().ConfigureAwait(false);
+
+        // A global option such as "-d" may come before the command.
+        static string CommandOf(IReadOnlyList<string> args) => args.First(static x => !x.StartsWith('-'));
+        var runs = harness.ProcessRunner.Runs;
+        var utf8Commands = runs.Where(static x => x.OutputEncoding is UTF8Encoding).Select(static x => CommandOf(x.Args)).Distinct();
+        var otherCommands = runs.Where(static x => x.OutputEncoding is null).Select(static x => CommandOf(x.Args)).Distinct();
+        await Assert.That(utf8Commands).IsEquivalentTo(["restore", "build", "pack"]);
+        await Assert.That(otherCommands).IsEquivalentTo(["nuget"]);
     }
 
     [Test]

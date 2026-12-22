@@ -27,6 +27,7 @@ internal sealed class ToolPinUpdaterTests
         await Assert.That(string.Join(" ", runner.Runs[1].Args))
             .IsEqualTo("tool update docfx --local --version 2.79.0 --tool-manifest docs/dotnet-tools.json");
         await Assert.That(runner.Runs[0].WorkingDirectory).IsEqualTo(home.RootPath);
+        await Assert.That(runner.Runs[0].OutputEncoding).IsNull();
     }
 
     // The CLI refuses to lower a tool's version unless told that lowering it is the point.

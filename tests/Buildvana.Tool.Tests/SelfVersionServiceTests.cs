@@ -155,12 +155,13 @@ internal sealed class SelfVersionServiceTests
         var report = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
 
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
-        var (executable, args, workingDirectory) = runner.Runs[0];
+        var (executable, args, workingDirectory, outputEncoding) = runner.Runs[0];
         await Assert.That(executable).IsNotNull();
         await Assert.That(args).IsEquivalentTo(
             ["tool", "update", "bv", "--version", "2.1.41-preview", "--tool-manifest", "dotnet-tools.json"],
             CollectionOrdering.Matching);
         await Assert.That(workingDirectory).IsEqualTo(home.RootPath);
+        await Assert.That(outputEncoding).IsNull();
         await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.40-preview -> 2.1.41-preview (tool manifest)");
     }
 
@@ -482,7 +483,7 @@ internal sealed class SelfVersionServiceTests
         var report = await UpdateInPlaceAsync(service, To("2.1.41-preview", force: true)).ConfigureAwait(false);
 
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
-        var (_, args, _) = runner.Runs[0];
+        var args = runner.Runs[0].Args;
         await Assert.That(args).IsEquivalentTo(
             ["tool", "update", "bv", "--version", "2.1.41-preview", "--allow-downgrade", "--tool-manifest", "dotnet-tools.json"],
             CollectionOrdering.Matching);

@@ -2,6 +2,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Text;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Testing;
@@ -52,6 +53,7 @@ internal sealed class AdditionalGroupDeclarationReaderTests
         await Assert.That(args).Contains("msbuild");
         await Assert.That(args).Contains("-getItem:BV_PackageVersion");
         await Assert.That(args).Contains("PackageVersions.props");
+        await Assert.That(runner.Runs.Single().OutputEncoding).IsTypeOf<UTF8Encoding>();
     }
 
     [Test]

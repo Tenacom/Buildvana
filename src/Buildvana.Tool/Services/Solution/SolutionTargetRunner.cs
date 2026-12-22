@@ -169,7 +169,7 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
             $"-verbosity:{reporter.Verbosity}",
         ];
 
-        var options = new ProcessRunOptions { OutputEncoding = DotNetMuxer.OutputEncoding, ThrowOnNonZeroExitCode = false };
+        var options = new ProcessRunOptions { OutputEncoding = DotNetMuxer.MSBuildOutputEncoding, ThrowOnNonZeroExitCode = false };
         var result = await processRunner.RunOrFailBuildAsync(DotNetMuxer.Path, args, options, cancellationToken).ConfigureAwait(false);
 
         if (result.ExitCode == 0)

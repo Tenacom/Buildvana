@@ -38,7 +38,7 @@ internal sealed class ToolPinUpdater(IProcessRunner processRunner, IHomeDirector
         {
             var version = move.Target.ToNormalizedString();
             reporter.Info($"Updating tool {move.Pin.Id} to {version}...");
-            var options = new ProcessRunOptions { WorkingDirectory = home.HomeDirectory, OutputEncoding = DotNetMuxer.OutputEncoding };
+            var options = new ProcessRunOptions { WorkingDirectory = home.HomeDirectory };
             _ = await processRunner
                 .RunOrFailBuildAsync(DotNetMuxer.Path, ArgumentsFor(move.Pin, version, IsDowngrade(move)), options, cancellationToken)
                 .ConfigureAwait(false);
