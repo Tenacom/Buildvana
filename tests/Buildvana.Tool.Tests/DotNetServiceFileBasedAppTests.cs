@@ -14,7 +14,7 @@ using Louis.Processes;
 using TUnit.Core.Enums;
 
 // On Windows, an app built by the current "dotnet run" can start with another code page than an app built before.
-// Each test therefore runs the app twice.
+// Each test of the encoding therefore runs the app twice.
 [NotInParallel]
 [Timeout(120_000)]
 internal sealed class DotNetServiceFileBasedAppTests
@@ -54,6 +54,28 @@ internal sealed class DotNetServiceFileBasedAppTests
         }
     }
 
+    [Test]
+    public async Task RunFileBasedAppAsync_WithProjectFileInWorkingDirectory_RunsApp(CancellationToken cancellationToken)
+    {
+        using var home = new TempHome();
+        home.WriteFile("project.csproj", "<Project />");
+        home.WriteFile("apps/app.cs", """Console.WriteLine("app");""");
+        var appPath = home.GetFullPath("apps/app.cs");
+        var artifactsDirectory = await Assert.That(FileBasedAppHelper.GetArtifactsDirectory(appPath)).IsNotNull();
+        try
+        {
+            var result = await CreateService()
+                .RunFileBasedAppAsync(appPath, workingDirectory: home.RootPath, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+
+            await Assert.That(result.StandardOutput.TrimEnd()).IsEqualTo("app");
+        }
+        finally
+        {
+            TestDirectory.Delete(artifactsDirectory);
+        }
+    }
+
     // Returns the text captured from the run that builds the app, and from a run of the app built before.
     private static async Task<(string BuiltNow, string BuiltBefore)> RunTwiceAsync(
         bool useDefaultEncoding,
@@ -69,12 +91,7 @@ internal sealed class DotNetServiceFileBasedAppTests
             ["DOTNET_CLI_UI_LANGUAGE"] = "en-US",
             ["DOTNET_CLI_CONSOLE_USE_DEFAULT_ENCODING"] = useDefaultEncoding ? "1" : null,
         };
-        var service = new DotNetService(
-            NullReporter.Instance,
-            new ProcessRunner(),
-            new LocalPlatform(),
-            new Lazy<VersionService>(static () => throw new InvalidOperationException("Running an app reads no version.")),
-            new BuildvanaConfig());
+        var service = CreateService();
         try
         {
             var builtNow = await service.RunFileBasedAppAsync(appPath, environment, home.RootPath, cancellationToken: cancellationToken)
@@ -88,4 +105,12 @@ internal sealed class DotNetServiceFileBasedAppTests
             TestDirectory.Delete(artifactsDirectory);
         }
     }
+
+    private static DotNetService CreateService()
+        => new(
+            NullReporter.Instance,
+            new ProcessRunner(),
+            new LocalPlatform(),
+            new Lazy<VersionService>(static () => throw new InvalidOperationException("Running an app reads no version.")),
+            new BuildvanaConfig());
 }

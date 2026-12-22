@@ -85,6 +85,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Before, on a default install of Windows, `bv` could show wrong characters in their place when an earlier run had built the hook.
 - On Windows, with [`DOTNET_CLI_CONSOLE_USE_DEFAULT_ENCODING`](docs/05-bv/02-environment-variables.md#dotnet_cli_console_use_default_encoding) set to `1`, `bv` correctly shows characters outside ASCII in hook output, test results, and messages of `dotnet tool` and `dotnet nuget push`.
   Before, `bv` showed wrong characters in their place.
+- `bv` runs [hooks](docs/05-bv/03-hooks.md) also in a repository with a project file, such as a `.csproj` file, in the home directory.
+  Before, `bv` tried to run the project in place of the hook, so the hook did not run.
 
 ### Known problems introduced by this release
 
