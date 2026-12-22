@@ -99,10 +99,10 @@ internal sealed class BuildPipelineBuildStepTests
     {
         var (_, reporter) = await RunBuildStepAsync(requestedFrameworks: ["net48", "net9.0"]).ConfigureAwait(false);
 
-        const string Unmatched = "Skipping the build of App.csproj: --framework names none of its target frameworks.";
-        const string Unreached = "Building Other.csproj for every target framework: Buildvana SDK does not reach it, so its target frameworks are unknown.";
-        await Assert.That(reporter.Messages).Contains((MessageLevel.Info, Unmatched));
-        await Assert.That(reporter.Messages).Contains((MessageLevel.Notice, Unreached));
+        const string unmatched = "Skipping the build of App.csproj: --framework names none of its target frameworks.";
+        const string unreached = "Building Other.csproj for every target framework: Buildvana SDK does not reach it, so its target frameworks are unknown.";
+        await Assert.That(reporter.Messages).Contains((MessageLevel.Info, unmatched));
+        await Assert.That(reporter.Messages).Contains((MessageLevel.Notice, unreached));
         await Assert.That(reporter.Messages).Contains((MessageLevel.Notice, "No project targets net9.0."));
     }
 

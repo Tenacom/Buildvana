@@ -66,15 +66,8 @@ internal sealed class GitService : IGitService, IDisposable
     [DisallowNull]
     public GitIdentity? CommitterIdentity
     {
-        get
-        {
-            return field ?? GetConfiguredIdentity();
-        }
-
-        set
-        {
-            field = Param.NotNull(value);
-        }
+        get => field ?? GetConfiguredIdentity();
+        set => field = Param.NotNull(value);
     }
 
     /// <inheritdoc/>

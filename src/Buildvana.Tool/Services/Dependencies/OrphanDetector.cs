@@ -116,13 +116,11 @@ internal sealed class OrphanDetector(
     // A project has one evaluation per target framework, and one assets file for all of them.
     private static IReadOnlyList<(string ProjectFullPath, string AssetsFilePath)> ProjectsOf(
         IReadOnlyList<PackageItemDump> evaluations)
-    {
-        return [
+        => [
             .. PackageItemDumps.WithAssetsFile(evaluations)
                 .GroupBy(static dump => dump.Evaluation.ProjectFullPath, StringComparer.OrdinalIgnoreCase)
                 .Select(static grouped => (grouped.Key, grouped.First().AssetsFilePath)),
         ];
-    }
 
     // The references of a project do not depend on vulnerability data, so no audit code stops the detection, at any level.
     // NU1900 is an audit code too, although it stops OverrideLifecycle.

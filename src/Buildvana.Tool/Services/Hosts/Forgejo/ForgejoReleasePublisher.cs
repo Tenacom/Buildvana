@@ -167,7 +167,7 @@ internal sealed class ForgejoReleasePublisher : ReleasePublisher
     /// </remarks>
     public override async Task UndoAsync()
     {
-        if (_release is not (var releaseId, var tag))
+        if (_release is not var (releaseId, tag))
         {
             return;
         }

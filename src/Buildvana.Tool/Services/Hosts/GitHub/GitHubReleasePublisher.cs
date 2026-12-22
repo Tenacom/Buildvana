@@ -140,7 +140,7 @@ internal sealed class GitHubReleasePublisher : ReleasePublisher
     /// </remarks>
     public override async Task UndoAsync()
     {
-        if (_release is not (var release, var tag))
+        if (_release is not var (release, tag))
         {
             return;
         }

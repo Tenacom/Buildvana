@@ -84,7 +84,7 @@ internal sealed class InfoCommand(
     }
 
     private string DescribeIdentity(IGitService? git)
-        => ReleaseCommitterIdentity.Resolve(config.Git, platform, git?.CommitterIdentity) is (var identity, var source)
+        => ReleaseCommitterIdentity.Resolve(config.Git, platform, git?.CommitterIdentity) is var (identity, source)
             ? $"{Describe(identity)}, from {source}"
             : None;
 }

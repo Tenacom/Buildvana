@@ -12,7 +12,7 @@ using Microsoft.Build.Execution;
 internal sealed class StandardAnalyzersModuleTargetsTests
 {
     private const string ProjectDirectory = "src/Test";
-    private const string EnableNETAnalyzers = "EnableNETAnalyzers";
+    private const string EnableNetAnalyzers = "EnableNETAnalyzers";
     private const string UseStyleCopAnalyzers = "UseStyleCopAnalyzers";
     private const string UsePublicApiAnalyzers = "UsePublicApiAnalyzers";
     private const string UseNullableExtendedAnalyzer = "UseNullableExtendedAnalyzer";
@@ -41,7 +41,7 @@ internal sealed class StandardAnalyzersModuleTargetsTests
     {
         using var home = new TempHome();
         var project = Evaluate(home, OrdinaryProject);
-        await Assert.That(project.GetPropertyValue(EnableNETAnalyzers)).IsEqualTo("true");
+        await Assert.That(project.GetPropertyValue(EnableNetAnalyzers)).IsEqualTo("true");
         await Assert.That(project.GetPropertyValue("AnalysisLevel")).IsEqualTo("latest");
         await Assert.That(project.GetPropertyValue("AnalysisMode")).IsEqualTo("All");
         await Assert.That(project.GetPropertyValue("EnforceCodeStyleInBuild")).IsEqualTo("true");
@@ -95,7 +95,7 @@ internal sealed class StandardAnalyzersModuleTargetsTests
     {
         using var home = new TempHome();
         var project = Evaluate(home, NoTargetsProject);
-        await Assert.That(project.GetPropertyValue(EnableNETAnalyzers)).IsEqualTo("false");
+        await Assert.That(project.GetPropertyValue(EnableNetAnalyzers)).IsEqualTo("false");
         await Assert.That(project.GetPropertyValue(UseStyleCopAnalyzers)).IsEqualTo("false");
         await Assert.That(project.GetPropertyValue(UsePublicApiAnalyzers)).IsEqualTo("false");
         await Assert.That(project.GetPropertyValue(UseNullableExtendedAnalyzer)).IsEqualTo("false");
@@ -117,7 +117,7 @@ internal sealed class StandardAnalyzersModuleTargetsTests
     [Test]
     [MatrixDataSource]
     public async Task Evaluate_SwitchMSBuildReadsAsTrue_StoresTrue(
-        [Matrix(EnableNETAnalyzers, UseStyleCopAnalyzers, UsePublicApiAnalyzers, UseNullableExtendedAnalyzer)]
+        [Matrix(EnableNetAnalyzers, UseStyleCopAnalyzers, UsePublicApiAnalyzers, UseNullableExtendedAnalyzer)]
         string name,
         [Matrix("true", "yes", "On", "!false")] string value)
     {
@@ -130,7 +130,7 @@ internal sealed class StandardAnalyzersModuleTargetsTests
     [Test]
     [MatrixDataSource]
     public async Task Evaluate_SwitchOtherThanTrue_StoresFalse(
-        [Matrix(EnableNETAnalyzers, UseStyleCopAnalyzers, UsePublicApiAnalyzers, UseNullableExtendedAnalyzer)]
+        [Matrix(EnableNetAnalyzers, UseStyleCopAnalyzers, UsePublicApiAnalyzers, UseNullableExtendedAnalyzer)]
         string name,
         [Matrix("false", "no", "maybe")] string value)
     {

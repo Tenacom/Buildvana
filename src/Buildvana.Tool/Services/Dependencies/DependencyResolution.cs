@@ -75,13 +75,11 @@ internal sealed record DependencyResolution
     private static IReadOnlyList<VersionResolution> Skipping(
         IEnumerable<VersionDeclaration> declarations,
         EffectivePolicyResolver policies)
-    {
-        return [
+        => [
             .. declarations.Select(declaration => new VersionResolution {
                 Declaration = declaration,
                 Policy = policies.Resolve(declaration),
                 State = VersionResolutionState.Skipped,
             }),
         ];
-    }
 }

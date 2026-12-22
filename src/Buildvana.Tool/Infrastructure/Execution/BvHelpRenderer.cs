@@ -144,9 +144,12 @@ internal sealed class BvHelpRenderer(IAnsiConsole console)
         var command = node.Command;
         Param.NotNull(command);
         var arguments = EnumerateArguments(command.SettingsType);
-        var usageParts = new List<string> { node.FullName };
-        usageParts.AddRange(arguments.Select(static a => a.Template));
-        usageParts.Add("[OPTIONS]");
+        List<string> usageParts = [
+            node.FullName,
+            .. arguments.Select(static a => a.Template),
+            "[OPTIONS]",
+        ];
+
         if (command.ForwardsArguments)
         {
             usageParts.Add("[-- <ARGS FORWARDED TO DOTNET>]");

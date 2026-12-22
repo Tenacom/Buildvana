@@ -19,10 +19,9 @@ internal sealed record FrameworkBuild(string ProjectFile, string TargetFramework
     /// </summary>
     /// <returns>The item of the driver project.</returns>
     public SolutionDriverItem ToDriverItem()
-    {
+
         // A project reference to a project that does not multi-target removes the TargetFramework property.
         // With the property, the driver would make MSBuild build such a project twice, once per set of
         // global properties.
-        return new(ProjectFile, IsMultiTargeting ? TargetFramework : null);
-    }
+        => new(ProjectFile, IsMultiTargeting ? TargetFramework : null);
 }

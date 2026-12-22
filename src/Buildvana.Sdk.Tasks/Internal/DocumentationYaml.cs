@@ -42,9 +42,9 @@ internal static class DocumentationYaml
     // The diagnostic states the position apart.
     private static string GetReason(YamlException exception)
     {
-        const string Separator = "): ";
+        const string separator = "): ";
         var message = exception.Message;
-        var index = message.StartsWith("(Lin: ", StringComparison.Ordinal) ? message.IndexOf(Separator, StringComparison.Ordinal) : -1;
-        return index < 0 ? message : message[(index + Separator.Length)..];
+        var index = message.StartsWith("(Lin: ", StringComparison.Ordinal) ? message.IndexOf(separator, StringComparison.Ordinal) : -1;
+        return index < 0 ? message : message[(index + separator.Length)..];
     }
 }

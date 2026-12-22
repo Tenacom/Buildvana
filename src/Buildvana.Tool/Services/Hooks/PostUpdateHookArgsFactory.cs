@@ -82,16 +82,13 @@ internal sealed class PostUpdateHookArgsFactory(
         }
     }
 
-    private static IReadOnlyList<TransitiveOverride> OverridesOf(IReadOnlyList<TransitiveOverrideEntry> entries)
-    {
-        return [
-            .. entries.Select(static entry => new TransitiveOverride {
-                PackageId = entry.PackageId,
-                Version = entry.Version,
-                DeclaringFile = entry.DeclaringFile,
-            }),
-        ];
-    }
+    private static IReadOnlyList<TransitiveOverride> OverridesOf(IReadOnlyList<TransitiveOverrideEntry> entries) => [
+        .. entries.Select(static entry => new TransitiveOverride {
+            PackageId = entry.PackageId,
+            Version = entry.Version,
+            DeclaringFile = entry.DeclaringFile,
+        }),
+    ];
 
     private static IReadOnlyList<DependencyResult> ResultsOf(IEnumerable<VersionResolution> resolutions) => [.. resolutions.Select(ResultOf)];
 
