@@ -396,7 +396,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
             OnStandardErrorLine = x => _reporter.ChildError(x, null),
             ThrowOnNonZeroExitCode = throwOnNonZero,
         };
-        return _processRunner.RunOrFailBuildAsync(DotNetMuxer.Path, ["run", path], options, cancellationToken);
+        return _processRunner.RunOrFailBuildAsync(DotNetMuxer.Path, ["run", "--file", path], options, cancellationToken);
     }
 
     /// <summary>
