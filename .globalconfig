@@ -434,8 +434,9 @@ dotnet_diagnostic.SA1408.severity = warning # Conditional expressions should dec
 # Rule SA1409 omitted in StyleCop Analyzers - https://github.com/DotNetAnalyzers/StyleCopAnalyzers/issues/1058
 dotnet_diagnostic.SA1410.severity = warning # Remove delegate parenthesis when possible
 dotnet_diagnostic.SA1411.severity = warning # Attribute constructor should not use unnecessary parenthesis
-dotnet_diagnostic.SA1412.severity = none # Store files as UTF-8 with byte order mark # SX1412 is enabled instead
-dotnet_diagnostic.SX1412.severity = warning # Store files as UTF-8 without byte order mark
+dotnet_diagnostic.SA1412.severity = none # Store files as UTF-8 with byte order mark # Our files have no byte order mark
+# SX1412 disabled because of false positives - https://github.com/DotNetAnalyzers/StyleCopAnalyzers/issues/4469
+dotnet_diagnostic.SX1412.severity = none # Store files as UTF-8 without byte order mark
 dotnet_diagnostic.SA1413.severity = warning # Use trailing comma in multi-line initializers
 dotnet_diagnostic.SA1414.severity = warning # Tuple types in signatures should have element names
 # We understand the accessibility of members as their _intended_ accessibility,
