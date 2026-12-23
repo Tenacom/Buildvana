@@ -318,20 +318,6 @@ internal sealed partial class SelfVersionService
         var isDowngrade = currentVersion is not null && VersionComparer.VersionRelease.Compare(currentVersion, target) > 0;
         var manifestPath = _home.GetFullPath(ToolManifest.FileName);
 
-        // Without a tool manifest, `dotnet tool install` creates one in a directory of its choice. It looks for a
-        // `.git` directory in the directories above, then for a solution file, so it can pick a parent of the
-        // home directory. `dotnet new tool-manifest` creates the file in the working directory, from the
-        // .NET SDK 10 on. The check after the run is for a .NET SDK that creates the file elsewhere, as every
-        // .NET SDK before version 10 did under `.config`.
-        if (!File.Exists(manifestPath))
-        {
-            await RunDotNetAsync(["new", "tool-manifest"], cancellationToken).ConfigureAwait(false);
-            if (!File.Exists(manifestPath))
-            {
-                BuildFailedException.ThrowNew($"'dotnet new tool-manifest' did not create {ToolManifest.FileName} in the home directory.");
-            }
-        }
-
         // `tool update` replaces an entry, and `tool install` adds one. EnsureUsableManifestEntry has rejected an
         // entry without a valid version, so a null `currentVersion` means that the tool manifest has no bv entry.
         // --tool-manifest names the file, so that the .NET CLI does not look for a tool manifest above the home
@@ -339,10 +325,42 @@ internal sealed partial class SelfVersionService
         string[] args = isDowngrade ? ["tool", "update", ToolPackageId, "--version", targetText, "--allow-downgrade"]
             : currentVersion is not null ? ["tool", "update", ToolPackageId, "--version", targetText]
             : ["tool", "install", ToolPackageId, "--version", targetText];
-        await RunDotNetAsync([.. args, "--tool-manifest", ToolManifest.FileName], cancellationToken).ConfigureAwait(false);
+
+        // The .NET CLI writes the whole tool manifest again, with the line endings of the platform and no final
+        // newline.
+        var manifestFormat = ToolManifestFormat.Read(manifestPath);
+        try
+        {
+            await EnsureToolManifestAsync(manifestPath, cancellationToken).ConfigureAwait(false);
+            await RunDotNetAsync([.. args, "--tool-manifest", ToolManifest.FileName], cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            manifestFormat.Apply(manifestPath);
+        }
+
         return currentVersion is null ? $"{ToolPackageId}: {targetText} (tool manifest, added)"
             : isUnchanged ? ManifestLineWhenUnchanged(target)
             : $"{ToolPackageId}: {currentVersion.ToNormalizedString()} -> {targetText} (tool manifest)";
+    }
+
+    // Without a tool manifest, `dotnet tool install` creates one in a directory of its choice. It looks for a
+    // `.git` directory in the directories above, then for a solution file, so it can pick a parent of the
+    // home directory. `dotnet new tool-manifest` creates the file in the working directory, from the
+    // .NET SDK 10 on. The check after the run is for a .NET SDK that creates the file elsewhere, as every
+    // .NET SDK before version 10 did under `.config`.
+    private async Task EnsureToolManifestAsync(string manifestPath, CancellationToken cancellationToken)
+    {
+        if (File.Exists(manifestPath))
+        {
+            return;
+        }
+
+        await RunDotNetAsync(["new", "tool-manifest"], cancellationToken).ConfigureAwait(false);
+        if (!File.Exists(manifestPath))
+        {
+            BuildFailedException.ThrowNew($"'dotnet new tool-manifest' did not create {ToolManifest.FileName} in the home directory.");
+        }
     }
 
     // In a handed-off run, the tool manifest holds the target version already, because the bv that handed the

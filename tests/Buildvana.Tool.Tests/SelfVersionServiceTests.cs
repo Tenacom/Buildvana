@@ -196,6 +196,62 @@ internal sealed class SelfVersionServiceTests
         await Assert.That(report.ToolManifestLine).IsEqualTo("bv: 2.1.41-preview (tool manifest, added)");
     }
 
+    [Test]
+    [MatrixDataSource]
+    public async Task UpdateRepository_KeepsTheLineEndingsAndTheFinalNewlineOfTheToolManifest(
+        [Matrix("\n", "\r\n")] string newLine,
+        [Matrix(true, false)] bool hasFinalNewline,
+        [Matrix("\n", "\r\n")] string platformNewLine)
+    {
+        using var home = new TempHome();
+        WriteGlobalJson(home, "2.1.41-preview");
+        WriteRawToolManifest(home, ManifestText("2.1.40-preview"));
+        var runner = new FakeProcessRunner { OnRun = new DotNetToolSimulator(home, platformNewLine).Run };
+        var service = CreateService(home, "2.1.41-preview", runner);
+
+        _ = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
+
+        await Assert.That(home.ReadFile("dotnet-tools.json")).IsEqualTo(ManifestText("2.1.41-preview"));
+
+        string ManifestText(string version)
+        {
+            var text = $$"""
+                {
+                  "tools": { "bv": { "version": "{{version}}" } }
+                }
+                """;
+            return text.ReplaceLineEndings(newLine) + (hasFinalNewline ? newLine : string.Empty);
+        }
+    }
+
+    // The last case is an install that fails after the template has created the tool manifest.
+    [Test]
+    [Arguments("\n", false)]
+    [Arguments("\r\n", false)]
+    [Arguments("\r\n", true)]
+    public async Task UpdateRepository_WithoutManifest_CreatesItWithLfAndAFinalNewline(string platformNewLine, bool installFails)
+    {
+        using var home = new TempHome();
+        WriteGlobalJson(home, "2.1.41-preview");
+        var simulator = new DotNetToolSimulator(home, platformNewLine) { FailingId = installFails ? "bv" : null };
+        var service = CreateService(home, "2.1.41-preview", new FakeProcessRunner { OnRun = simulator.Run });
+
+        if (installFails)
+        {
+            await Assert.That(UpdateAsync).Throws<BuildFailedException>();
+        }
+        else
+        {
+            await UpdateAsync().ConfigureAwait(false);
+        }
+
+        var text = home.ReadFile("dotnet-tools.json");
+        await Assert.That(text).DoesNotContain("\r");
+        await Assert.That(text).EndsWith("}\n");
+
+        async Task UpdateAsync() => _ = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false);
+    }
+
     // A template may write the tool manifest elsewhere. The install would then fail on the --tool-manifest
     // path, and leave a file that bv rejects. The check after the template runs fails first, with one message.
     [Test]

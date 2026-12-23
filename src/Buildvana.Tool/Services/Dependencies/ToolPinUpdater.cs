@@ -25,11 +25,20 @@ internal sealed class ToolPinUpdater(IProcessRunner processRunner, IHomeDirector
     /// <param name="resolutions">The resolutions of the version declarations of the .NET local tools.</param>
     /// <param name="cancellationToken">A token that, when signalled, ends the running <c>dotnet tool update</c>.</param>
     /// <returns>A task representing the ongoing operation.</returns>
-    /// <exception cref="BuildFailedException"><c>dotnet tool update</c> failed for a tool. The method updates no
-    /// tool after it.</exception>
+    /// <exception cref="BuildFailedException">
+    /// <para><c>dotnet tool update</c> failed for a tool.</para>
+    /// <para>- or -</para>
+    /// <para>A tool manifest could not be read.</para>
+    /// <para>- or -</para>
+    /// <para>A tool manifest could not be written.</para>
+    /// </exception>
     /// <remarks>
-    /// <para>Each update writes the tool manifest that has an entry for the tool. It also installs the tool.</para>
+    /// <para>Each update writes the tool manifest that has an entry for the tool.</para>
+    /// <para>The tool manifest keeps its line endings, and its final newline or the lack of one. It keeps them
+    /// also when the update of the tool fails.</para>
+    /// <para>Each update also installs the tool.</para>
     /// <para>A target version may be below the current version. The method allows that downgrade.</para>
+    /// <para>After a failure, the method updates no other tool.</para>
     /// </remarks>
     public async Task UpdateAsync(IReadOnlyList<VersionResolution> resolutions, CancellationToken cancellationToken = default)
     {
@@ -39,9 +48,21 @@ internal sealed class ToolPinUpdater(IProcessRunner processRunner, IHomeDirector
             var version = move.Target.ToNormalizedString();
             reporter.Info($"Updating tool {move.Pin.Id} to {version}...");
             var options = new ProcessRunOptions { WorkingDirectory = home.HomeDirectory };
-            _ = await processRunner
-                .RunOrFailBuildAsync(DotNetMuxer.Path, ArgumentsFor(move.Pin, version, IsDowngrade(move)), options, cancellationToken)
-                .ConfigureAwait(false);
+
+            // The .NET CLI writes the whole tool manifest again, with the line endings of the platform and no
+            // final newline.
+            var manifestPath = home.GetFullPath(move.Pin.DeclaringFile);
+            var manifestFormat = ToolManifestFormat.Read(manifestPath);
+            try
+            {
+                _ = await processRunner
+                    .RunOrFailBuildAsync(DotNetMuxer.Path, ArgumentsFor(move.Pin, version, IsDowngrade(move)), options, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            finally
+            {
+                manifestFormat.Apply(manifestPath);
+            }
         }
     }
 

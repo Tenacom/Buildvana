@@ -87,6 +87,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Before, `bv` showed wrong characters in their place.
 - `bv` runs [hooks](docs/05-bv/03-hooks.md) also in a repository with a project file, such as a `.csproj` file, in the home directory.
   Before, `bv` tried to run the project in place of the hook, so the hook did not run.
+- [`bv dependencies update`](docs/05-bv/05-commands/dependencies.md#what-a-run-writes-and-in-what-order) and [`bv self-update`](docs/05-bv/05-commands/self-update.md#tool-manifest) keep the line endings and the final newline of a tool manifest.
+  Before, the tool manifest lost its final newline, and on Windows it got CRLF line endings.
 
 ### Known problems introduced by this release
 

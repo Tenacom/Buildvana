@@ -72,6 +72,57 @@ internal sealed class ToolPinUpdaterTests
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
     }
 
+    [Test]
+    [MatrixDataSource]
+    public async Task UpdateAsync_KeepsTheLineEndingsAndTheFinalNewline(
+        [Matrix("\n", "\r\n")] string newLine,
+        [Matrix(true, false)] bool hasFinalNewline,
+        [Matrix("\n", "\r\n")] string platformNewLine,
+        [Matrix("dotnet-tools.json", "docs/dotnet-tools.json")] string manifest)
+    {
+        using var home = new TempHome();
+        home.WriteFile(manifest, ManifestText("ngbv", "0.5.1", newLine, hasFinalNewline));
+        var runner = new FakeProcessRunner { OnRun = new DotNetToolSimulator(home, platformNewLine).Run };
+        await UpdateAsync(home, runner, Moving("ngbv", "0.5.1", "0.6.0", manifest)).ConfigureAwait(false);
+        await Assert.That(home.ReadFile(manifest)).IsEqualTo(ManifestText("ngbv", "0.6.0", newLine, hasFinalNewline));
+    }
+
+    // The failing command may have written its tool manifest already.
+    [Test]
+    [Arguments(false, "2.1.0")]
+    [Arguments(true, "2.2.0")]
+    public async Task UpdateAsync_WhenAnUpdateFails_LeavesEveryToolManifestInItsFormat(bool writesBeforeFailing, string versionAfter)
+    {
+        const string otherManifest = "docs/dotnet-tools.json";
+        using var home = new TempHome();
+        home.WriteFile("dotnet-tools.json", ManifestText("ngbv", "0.5.1", "\n", hasFinalNewline: true));
+        home.WriteFile(otherManifest, ManifestText("bv", "2.1.0", "\n", hasFinalNewline: true));
+        var simulator = new DotNetToolSimulator(home, "\r\n") { FailingId = "bv", WritesBeforeFailing = writesBeforeFailing };
+        var runner = new FakeProcessRunner { OnRun = simulator.Run };
+        var resolutions = new[] { Moving("ngbv", "0.5.1", "0.6.0"), Moving("bv", "2.1.0", "2.2.0", otherManifest) };
+
+        // ReSharper disable once AccessToDisposedClosure // the assertion invokes the delegate before returning
+        await Assert.That(async () => await UpdateAsync(home, runner, resolutions).ConfigureAwait(false)).Throws<BuildFailedException>();
+        await Assert.That(home.ReadFile("dotnet-tools.json")).IsEqualTo(ManifestText("ngbv", "0.6.0", "\n", hasFinalNewline: true));
+        await Assert.That(home.ReadFile(otherManifest)).IsEqualTo(ManifestText("bv", versionAfter, "\n", hasFinalNewline: true));
+    }
+
+    private static string ManifestText(string id, string version, string newLine, bool hasFinalNewline)
+    {
+        var text = $$"""
+            {
+              "version": 1,
+              "isRoot": true,
+              "tools": {
+                "{{id}}": {
+                  "version": "{{version}}"
+                }
+              }
+            }
+            """;
+        return text.ReplaceLineEndings(newLine) + (hasFinalNewline ? newLine : string.Empty);
+    }
+
     private static PackageUpdatePolicy Policy()
     {
         _ = PackageUpdatePolicy.TryParse("minor", out var policy);
