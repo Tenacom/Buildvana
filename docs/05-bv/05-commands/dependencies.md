@@ -261,6 +261,11 @@ The CLI then keeps the manifest and the installed tools in agreement.
 `--all` is unusable here.
 For a tool pinned to a prerelease line, it insists on the latest stable version, which is a downgrade, and then refuses to do it.
 
+To change a tool pin, the CLI writes the whole tool manifest again.
+`bv` keeps the line endings of the file, LF or CRLF.
+`bv` also keeps the final newline of the file, if present.
+The rest of the format comes from the CLI: an indentation of two spaces, and no byte order mark.
+
 `global.json` goes last because a `global.json` naming an SDK that is not installed breaks every `dotnet` invocation after it.
 `rollForward` never rolls down to an older patch.
 `sdk.allowPrerelease` is written along with it, to say what the `netsdk` policy says, and added when the file states none.

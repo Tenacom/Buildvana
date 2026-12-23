@@ -75,6 +75,13 @@ It reads the tool manifest of the [home directory](../../02-directory-structure.
 The command updates the tool manifest through the `dotnet tool` command.
 The .NET CLI also downloads `bv` at the target version, so the next `dotnet bv` runs that version.
 
+To change the `bv` entry, the .NET CLI writes the whole tool manifest again.
+The command keeps the line endings of the file, LF or CRLF.
+The command also keeps the final newline of the file, if present.
+
+The rest of the format comes from the .NET CLI.
+The written file has an indentation of two spaces, and no byte order mark.
+
 The tool manifest is the first place that gets the update.
 When its update fails, the command stops before it changes any other file.
 
@@ -82,6 +89,7 @@ A tool manifest may not be ready for the update:
 
 - When the tool manifest has no `bv` entry, the command adds the entry.
 - When the home directory has no tool manifest, the command creates one.
+  The new file has LF line endings and a final newline, on every platform.
 - In both cases above, the command fails when you pass [`--repair`](#--repair), which takes the target version from the `bv` entry.
 - When the `bv` entry has no version, or an invalid one, the command fails.
   Correct or remove the entry by hand, then run the command again.
