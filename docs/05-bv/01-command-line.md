@@ -172,6 +172,12 @@ With both options on one command line, the detection decides.
 ## Console encoding
 
 `bv` sets the output and input encodings of the console to UTF-8 for its run, as `dotnet` and MSBuild do, and restores them on exit.
+`bv` then shows a character outside ASCII, such as `è`, correctly, whatever the code page of the console was before the run.
+
+A program started by `bv`, such as a `dotnet` command or a [hook](03-hooks.md), uses the same console.
+The program therefore writes its output in UTF-8, and `bv` shows that output correctly too.
+A hook needs no code of its own to set an encoding.
+
 [`DOTNET_CLI_CONSOLE_USE_DEFAULT_ENCODING`](02-environment-variables.md#dotnet_cli_console_use_default_encoding) opts out, under the rule of the .NET CLI.
 
 ## Cancellation
