@@ -50,6 +50,7 @@ A text written after a change of this file follows the change. A text written be
 | The part of the documentation site that describes the highest release, stable or prerelease        | preview part        | preview site, prerelease documentation             |
 | A documentation file in the register of `output-styles/informal-tech.md`                           | informal document   | non-technical documentation, article               |
 | The lines printed by a `bv` command on standard output, about what it found or did                 | report              | summary, output                                    |
+| The character encoding of a Windows console, identified by a number, such as 437                   | code page           | codepage                                           |
 
 The CI platforms are GitHub Actions, GitLab CI, Gitea Actions, Forgejo Actions, Generic CI, and Local.
 
