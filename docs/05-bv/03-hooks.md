@@ -135,8 +135,16 @@ File.WriteAllText("some-file.md", text);
 ```
 
 A hook runs by hand too.
-After `bv` has run it once, run `dotnet run` on it from the home directory.
+After `bv` has run it once, run it from the home directory, with `dotnet run --file`:
+
+```shell
+dotnet run --file .buildvana/hooks/deps/post-update.cs
+```
+
 The hook then replays against the args of the last run, or against an args file written by hand.
+
+Keep `--file` in the command.
+When the home directory holds a project file, such as a `.csproj` file, `dotnet run` without `--file` runs that project in place of the hook.
 
 `WellKnownPaths`, in the same package, exposes the hook and args directories, and a path helper per hook.
 Repository tooling computes the paths through it instead of hard-coding them.

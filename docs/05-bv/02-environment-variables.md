@@ -52,10 +52,17 @@ The opt-out of the .NET CLI from changing the console encoding.
 
 By default, `bv` sets the output and input encodings of the console to UTF-8 for its run, as `dotnet` and MSBuild do.
 It restores the previous encodings on exit.
-What `bv` can render then depends neither on the codepage of the console nor on how `bv` was launched.
-Both encodings move because that is what changes the active codepage of the console.
+What `bv` can render then depends neither on the code page of the console nor on how `bv` was launched.
+Both encodings move because that is what changes the active code page of the console.
 Setting the output encoding alone takes effect in `cmd.exe` and not in PowerShell.
 `bv` leaves the encodings alone where the console encoding APIs do not exist, and on Windows below build 10.0.18363.
+
+With the value `1`, `bv` leaves the encodings alone too, and writes with the code page of the console.
+When that code page has a character outside ASCII, such as `è`, `bv` shows the character correctly.
+The same holds for the output of a program started by `bv`, such as a `dotnet` command or a [hook](03-hooks.md).
+
+That code page may lack a character, as code page 437 lacks `€`.
+`bv` then shows a wrong character in its place, because no program can write the character with that code page.
 
 ### `DOTNET_CLI_HOME`
 
