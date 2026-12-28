@@ -61,7 +61,7 @@ indent_size = 2
 # Groups are listed even if empty, for reference.
 # See https://www.jetbrains.com/help/resharper/Reference__Code_Inspections_CSHARP.html
 # ----------------------------------------------------------------------------------------------
-# Last updated: 2026-09-13 (ReSharper 2026.2)
+# Last updated: 2026-12-28 (ReSharper 2026.3.2)
 # ==============================================================================================
 
 [*.{cs,csx,cake}]
@@ -77,6 +77,12 @@ resharper_annotate_not_null_type_member_highlighting = warning
 resharper_annotate_can_be_null_type_member_highlighting = warning
 resharper_can_simplify_dictionary_try_get_value_with_get_value_or_default_highlighting = warning
 resharper_property_can_be_made_init_only_global_highlighting = warning
+resharper_change_field_type_to_system_threading_lock_highlighting = warning
+# MethodHasAsyncOverload and MethodHasAsyncOverloadWithCancellation are redundant with respect to CA1849
+resharper_method_has_async_overload_highlighting = none
+resharper_method_has_async_overload_with_cancellation_highlighting = none
+# MethodSupportsCancellation duplicates CA2016 for a token parameter, and guesses for any other token in scope
+resharper_method_supports_cancellation_highlighting = none
 
 # Compiler Warnings
 
@@ -101,12 +107,25 @@ resharper_use_verbatim_string_highlighting = none
 resharper_merge_into_pattern_highlighting = warning
 resharper_use_raw_string_highlighting = none
 resharper_use_utf8_string_literal_highlighting = warning
+resharper_use_collection_expression_highlighting = warning
+# ConvertIfStatementToReturnStatement and ConvertIfStatementToSwitchStatement propose a rewrite that is a matter of judgement
+resharper_convert_if_statement_to_return_statement_highlighting = none
+resharper_convert_if_statement_to_switch_statement_highlighting = none
+# "Using another get enumerator" adds allocations, and the resulting code is often less clean
+resharper_foreach_can_be_converted_to_query_using_another_get_enumerator_highlighting = none
+resharper_foreach_can_be_partly_converted_to_query_using_another_get_enumerator_highlighting = none
 
 # NUnit
 
 # Potential Code Quality Issues
+# AsyncMethodWithoutAwait is redundant with respect to CS1998
+resharper_async_method_without_await_highlighting = none
 resharper_must_use_return_value_highlighting = warning
 resharper_merge_cast_with_type_check_highlighting = warning
+# SwitchStatementHandlesSomeKnownEnumValuesWithDefault gives mostly false positives
+resharper_switch_statement_handles_some_known_enum_values_with_default_highlighting = none
+# SwitchExpressionHandlesSomeKnownEnumValuesWithExceptionInDefault gives mostly false positives
+resharper_switch_expression_handles_some_known_enum_values_with_exception_in_default_highlighting = none
 
 # Redundancies in Code
 resharper_raw_string_can_be_simplified_highlighting = none
@@ -121,6 +140,9 @@ resharper_redundant_lambda_signature_parentheses_highlighting = warning
 # Syntax Style
 resharper_arrange_redundant_parentheses_highlighting = warning
 resharper_arrange_object_creation_when_type_not_evident_highlighting = none
+# ArrangeTypeModifiers and ArrangeTypeMemberModifiers are redundant with respect to SA1400 on non-partial types and members, and SA1205 on partial types
+resharper_arrange_type_modifiers_highlighting = none
+resharper_arrange_type_member_modifiers_highlighting = none
 
 # Unity
 
