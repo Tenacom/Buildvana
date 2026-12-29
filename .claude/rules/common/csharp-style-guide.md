@@ -62,9 +62,34 @@ Remove the cause of the operator instead. Try these fixes in order:
 1. Let a type state the fact. Make the member non-nullable, or return a type that carries the non-null value next to the rest. A method that filters items on a nullable member returns each item with its non-null value.
 2. Keep a value the code built. Do not read it back through a nullable API.
 3. Write a check that flow analysis follows: a pattern such as `is { } value` or `is JsonObject obj`, or a call to a `[NotNullWhen]` method inside the condition. Flow analysis does not follow a `bool` local that records the outcome of a check.
-4. When no type and no check removes the operator, state the fact with `Debug.Assert(value is not null, "<reason>")`. The message says why the value cannot be null. Store the value in a local first, when it has none.
+4. When no type and no check removes the operator, check the value at run time with `SelfCheck`. "Checks with `SelfCheck`" below says how.
 
-Do not suppress the analyzer with its justification comment, a `// !` line above the statement. The comment states the fact where no tool checks it. `Debug.Assert` checks it in every Debug build, tests included.
+Do not suppress the analyzer with its justification comment, a `// !` line above the statement. The comment states the fact where no tool checks it. `SelfCheck` checks it every time the code runs.
+
+### Checks with `SelfCheck`
+
+`SelfCheck` is a class of [Louis](https://github.com/Tenacom/Louis), in the `Louis.Diagnostics` namespace. Its methods throw an `InternalErrorException` when a check fails, in a Debug build and in a Release build alike. After the call, the compiler knows that the value is not null.
+
+Two of its methods serve here:
+
+- `SelfCheck.EnsureNotNull` returns the value it checks. Wrap an expression in it, such as a method call, and store the result.
+- `SelfCheck.Ensure` checks a condition. Use it for a field, for a property, and for the result of an awaited assertion.
+
+```csharp
+var directory = SelfCheck.EnsureNotNull(Path.GetDirectoryName(path), $"'{path}' has no parent directory.");
+
+SelfCheck.Ensure(entry.Version is not null, $"The entry of {entry.PackageId} has no version.");
+```
+
+The message becomes the message of the exception, so its reader is looking at a failed check. State what is wrong, as the two examples do. Do not say why the value cannot be null.
+
+#### In a project without Louis
+
+A project may have no reference to Louis. Suggest the reference to me when the project can have one.
+
+Some projects cannot. A source generator is an example, because the compiler loads its DLL from the package that contains it. When that package does not contain `Louis.dll` too, the generator fails with CS8785 in the projects that use it.
+
+In such a project, write `Debug.Assert(value is not null, "<reason>")`. Store the value in a local first, when it has none. The message says why the value cannot be null, because the reader meets it in the code. `Debug.Assert` checks nothing in a Release build.
 
 ### In tests
 
@@ -74,9 +99,11 @@ A test checks the null with the test framework, so that a null fails the test in
 - A comparison through `?.` fails on a null: `await Assert.That(slash["type"]?.GetValue<string>()).IsEqualTo("string")`.
 - A test that asserts a value reached through `?.` is null first asserts the parent non-null. Otherwise a missing parent passes the test.
 - Chain `WithMessage` or `WithMessageContaining` onto `Throws<T>()`, instead of reading `Message` from the exception it returns.
-- To read another member of the exception, use `Assert.Throws<T>(Action)` for a synchronous act, which returns the exception non-null. After an awaited `Throws<T>()`, write `Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.")`.
+- To read another member of the exception, use `Assert.Throws<T>(Action)` for a synchronous act, which returns the exception non-null. After an awaited `Throws<T>()`, write `SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.")`.
 
-A synchronous helper cannot await an assertion. When the null comes from the code under test, the helper throws `InvalidOperationException`. When the fact does not depend on the code under test, such as `Path.GetDirectoryName` of a file path, the helper uses `Debug.Assert`. Keep `Debug.Assert` for such facts, because a failed `Debug.Assert` ends the test process through `Environment.FailFast`.
+A synchronous helper cannot await an assertion. When the null comes from the code under test, the helper throws `InvalidOperationException`. When the fact does not depend on the code under test, such as `Path.GetDirectoryName` of a file path, the helper uses `SelfCheck`. The type of the exception then tells a defect of the test from a defect of the code under test.
+
+In a test project without Louis, never use `Debug.Assert` for a null that comes from the code under test. A failed `Debug.Assert` ends the test process through `Environment.FailFast`, and the remaining tests do not run.
 
 One case keeps the operator. When a test passes `null!` or `default!` on purpose, as the input under test, put this comment on the line above the statement:
 
@@ -187,6 +214,28 @@ An extension class may hold more than one extension block when the blocks provid
 - `EmojiExtensions-StringBuilder.cs`: extension block for `StringBuilder`.
 - `EmojiExtensions-Formattable.cs`: extension block for `IFormattable`.
 
+## Disposable types
+
+A type is disposable when it owns a resource. A type that uses a resource of another type does not dispose it, and does not implement `IDisposable` for it.
+
+The rules below follow [How to Implement IDisposable and Finalizers: 3 Easy Rules](https://blog.stephencleary.com/2009/08/how-to-implement-idisposable-and.html), by Stephen Cleary.
+
+- `Dispose()` disposes each object that the type owns. A second call does nothing.
+- An unmanaged resource goes in a type of its own, derived from `SafeHandle`. That type owns nothing else.
+- Do not write a finalizer, a `Dispose(bool)` method, or a call to `GC.SuppressFinalize`. They serve a type that has a finalizer, and `SafeHandle` already has one.
+- When a derived class owns a resource of its own, make `Dispose()` virtual in the base class. The override calls `base.Dispose()`.
+
+A base class of the BCL, or of a library, may already have a virtual `Dispose(bool)` method, as `Stream` does. Override that method, because `Dispose()` calls it.
+
+```csharp
+internal sealed class ReleaseIndex : IDisposable
+{
+    private readonly HttpClient _http = new();
+
+    public void Dispose() => _http.Dispose();
+}
+```
+
 ## Conditionals and loops
 
 - No multi-line conditions. When a condition does not fit in one line, put it in a local variable, or in a helper method. Reserve a helper for reusable logic, or for a condition that needs several local variables to read well. Use a local variable in every other case.
@@ -222,6 +271,38 @@ An extension class may hold more than one extension block when the blocks provid
       return;
   }
   ```
+
+- Prefer an early exit over a big `if` block. An early exit is a `return`, a `continue`, or a `throw` under the opposite condition. The code that follows it needs no block.
+  Example:
+  ```csharp
+  // This is wrong
+  if (environment is not null)
+  {
+      foreach (var (key, value) in environment)
+      {
+          result[key] = value;
+      }
+  }
+
+  return result;
+
+  // This is correct
+  if (environment is null)
+  {
+      return result;
+  }
+
+  foreach (var (key, value) in environment)
+  {
+      result[key] = value;
+  }
+
+  return result;
+  ```
+
+  Keep the block when the method ends by returning an expression, as in `return string.Join(';', parts);`. The early exit would repeat the expression. A variable or a constant, as in `return result;`, is no reason to keep the block.
+
+  No tool checks this rule. ReSharper's `InvertIf` is off, because it also reports the blocks to keep.
 
 ## Ternaries
 
