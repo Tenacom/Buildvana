@@ -1,12 +1,12 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using Buildvana.Core.Json;
 using Buildvana.Core.Json.Schema;
+using Louis.Diagnostics;
 
 internal sealed class JsonSchemaValidatorTests
 {
@@ -282,12 +282,9 @@ internal sealed class JsonSchemaValidatorTests
         await Assert.That(errors[0].JsonPointer).IsEqualTo("/limitedPolicies/third");
     }
 
-    private static JsonNode Schema(string json)
-    {
-        var schema = JsonNode.Parse(json);
-        Debug.Assert(schema is not null, "Parse returns null only for the null literal, and no test passes it as a schema.");
-        return schema;
-    }
+    private static JsonNode Schema(string json) => SelfCheck.EnsureNotNull(
+        JsonNode.Parse(json),
+        "The schema is the JSON null literal.");
 
     private static JsonNode KeyedSchema() => JsonSchemaGenerator.Generate<KeyedSchemaSample>(KeyedOptions);
 

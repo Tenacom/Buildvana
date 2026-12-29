@@ -3,7 +3,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Security.Cryptography;
@@ -14,6 +13,7 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Diagnostics;
 using Buildvana.Core.ProjectEvaluation;
 using Buildvana.Sdk.Resources;
+using Louis.Diagnostics;
 using Microsoft.Build.Framework;
 
 namespace Buildvana.Sdk.Tasks;
@@ -116,8 +116,7 @@ public sealed class WriteProjectEvaluationDump : BuildvanaSdkTask
         // contract (see docs/04-sdk/04-diagnostics.md): every message a task issues must carry a BVSDK code.
         try
         {
-            var directory = Path.GetDirectoryName(path);
-            Debug.Assert(directory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
+            var directory = SelfCheck.EnsureNotNull(Path.GetDirectoryName(path), $"'{path}' has no parent directory.");
             _ = Directory.CreateDirectory(directory);
             File.WriteAllText(path, content);
         }

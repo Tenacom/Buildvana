@@ -1,7 +1,6 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using Buildvana.Core;
 using Buildvana.Core.Configuration;
 using Buildvana.Core.ConsoleOutput;
@@ -9,6 +8,7 @@ using Buildvana.Core.Json;
 using Buildvana.Core.Testing;
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.SelfUpdate;
+using Louis.Diagnostics;
 using Louis.Processes;
 using NuGet.Versioning;
 using TUnit.Assertions.Enums;
@@ -416,7 +416,7 @@ internal sealed class SelfVersionServiceTests
         var exception = await Assert
             .That(async () => _ = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
 
         await Assert.That(exception.Message).Contains("Could not write to");
         await Assert.That(exception.InnerException).IsTypeOf<UnauthorizedAccessException>();
@@ -441,7 +441,7 @@ internal sealed class SelfVersionServiceTests
         var exception = await Assert
             .That(async () => _ = await UpdateInPlaceAsync(service, To("2.1.41-preview")).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
 
         await Assert.That(exception.Message).Contains("downgrade");
         await Assert.That(exception.Message).Contains("dotnet bv self-update --to <version>");
@@ -465,7 +465,7 @@ internal sealed class SelfVersionServiceTests
         var exception = await Assert
             .That(async () => _ = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
 
         await Assert.That(exception.Message).StartsWith("The latest bv on the package sources is 2.1.41-preview, but ");
         await Assert.That(exception.Message).Contains("global.json has Buildvana.Sdk 2.1.42-preview");
@@ -604,7 +604,7 @@ internal sealed class SelfVersionServiceTests
         var exception = await Assert
             .That(async () => _ = await UpdateInPlaceAsync(service, To("2.1.40-preview")).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
 
         await Assert.That(exception.Message).Contains("--to");
         await Assert.That(exception.Message).Contains("2.1.40-preview");
@@ -861,7 +861,7 @@ internal sealed class SelfVersionServiceTests
         var exception = await Assert
             .That(async () => _ = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
 
         await Assert.That(exception.Message).Contains("Directory.Packages.props has Buildvana.Runtime 2.1.42-preview");
         await Assert.That(exception.Message).Contains("downgrade");
@@ -892,7 +892,7 @@ internal sealed class SelfVersionServiceTests
         var exception = await Assert
             .That(async () => _ = await UpdateInPlaceAsync(service, SelfUpdateRequest.Default).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
 
         await Assert.That(exception.Message).Contains(expectedDetail);
         await Assert.That(exception.Message).Contains("dotnet-tools.json");

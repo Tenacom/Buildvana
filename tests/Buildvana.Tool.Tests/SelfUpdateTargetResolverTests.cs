@@ -1,10 +1,10 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using Buildvana.Core;
 using Buildvana.Tool.Services;
 using Buildvana.Tool.Services.SelfUpdate;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 internal sealed class SelfUpdateTargetResolverTests
@@ -49,7 +49,7 @@ internal sealed class SelfUpdateTargetResolverTests
         var exception = await Assert
             .That(async () => _ = await Resolve(source, request, NoEntry).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
 
         await Assert.That(exception.Message).Contains("--repair");
         await Assert.That(exception.Message).Contains("dotnet-tools.json");
@@ -205,7 +205,7 @@ internal sealed class SelfUpdateTargetResolverTests
         var exception = await Assert
             .That(async () => _ = await Resolve(source, SelfUpdateRequest.Default, Entry("2.1.8")).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
 
         await Assert.That(exception.Message).Contains("No configured package source knows bv");
         await Assert.That(exception.Message).Contains("nuget.org, private");

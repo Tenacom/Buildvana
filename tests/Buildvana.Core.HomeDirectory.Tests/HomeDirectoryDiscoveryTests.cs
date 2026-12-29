@@ -1,9 +1,9 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.Testing;
+using Louis.Diagnostics;
 
 internal sealed class HomeDirectoryDiscoveryTests
 {
@@ -140,8 +140,7 @@ internal sealed class HomeDirectoryDiscoveryTests
     private static void WriteFile(string root, string relativePath)
     {
         var path = Path.Combine(root, relativePath);
-        var directory = Path.GetDirectoryName(path);
-        Debug.Assert(directory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
+        var directory = SelfCheck.EnsureNotNull(Path.GetDirectoryName(path), $"'{path}' has no parent directory.");
         _ = Directory.CreateDirectory(directory);
         File.WriteAllText(path, string.Empty);
     }

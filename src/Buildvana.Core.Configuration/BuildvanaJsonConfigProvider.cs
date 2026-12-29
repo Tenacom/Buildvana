@@ -110,7 +110,7 @@ public sealed class BuildvanaJsonConfigProvider
 
         var node = Parse(json, path);
 
-        Debug.Assert(sourceMap is not null, "Parse throws unless the document is well-formed JSON, which always makes a map.");
+        SelfCheck.Ensure(sourceMap is not null, $"'{path}' parsed as JSON, but has no source map.");
         Validate(node, sourceMap, path);
 
         // Validation guarantees a non-null object at the root, so deserialization cannot return null here.

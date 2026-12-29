@@ -1,10 +1,10 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using Buildvana.Core;
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.Dependencies;
+using Louis.Diagnostics;
 using NuGet.Versioning;
 
 internal sealed class DependencyResolverTests
@@ -96,7 +96,7 @@ internal sealed class DependencyResolverTests
         var versions = new FakePackageVersionSource();
         var exception = await Assert.That(async () => await ResolveAsync(versions, Packages(Declaration("Serilog", "3.0.0"))).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
         var diagnostic = exception.Diagnostics.Single();
         await Assert.That(diagnostic.Code).IsEqualTo("BV1200");
         await Assert.That(diagnostic.File).IsEqualTo("Directory.Packages.props");
@@ -108,7 +108,7 @@ internal sealed class DependencyResolverTests
         var versions = new FakePackageVersionSource().Knows("Serilog", ["3.1.0"]);
         var exception = await Assert.That(async () => await ResolveAsync(versions, Packages(Declaration("Serilog", "3.0.0"))).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
         await Assert.That(exception.Diagnostics.Single().Code).IsEqualTo("BV1201");
     }
 
@@ -119,7 +119,7 @@ internal sealed class DependencyResolverTests
         var inventory = Packages(Declaration("Serilog", "3.0.0"), Declaration("Newtonsoft.Json", "13.0.3"));
         var exception = await Assert.That(async () => await ResolveAsync(versions, inventory).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
         await Assert.That(exception.Diagnostics.Select(static diagnostic => diagnostic.Code)).IsEquivalentTo(["BV1201", "BV1200"]);
     }
 
@@ -186,7 +186,7 @@ internal sealed class DependencyResolverTests
         var exception = await Assert
             .That(async () => await ResolveNetSdkAsync(releases, baseline).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
         var diagnostic = exception.Diagnostics.Single();
         await Assert.That(diagnostic.Code).IsEqualTo("BV1202");
         await Assert.That(diagnostic.File).IsEqualTo("global.json");
@@ -256,7 +256,7 @@ internal sealed class DependencyResolverTests
         var exception = await Assert
             .That(async () => await ResolveAsync(versions, Packages(Declaration("Serilog", "3.0.0")), request: request).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
         await Assert.That(exception.Diagnostics.Select(static diagnostic => diagnostic.Code)).Contains("BV1201");
     }
 
@@ -268,7 +268,7 @@ internal sealed class DependencyResolverTests
         var exception = await Assert
             .That(async () => await ResolveAsync(versions, Packages(Declaration("Serilog", "3.0.0")), request: request).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
         await Assert.That(exception.Diagnostics.Single().Code).IsEqualTo("BV1203");
     }
 
@@ -281,7 +281,7 @@ internal sealed class DependencyResolverTests
         var exception = await Assert
             .That(async () => await ResolveAsync(versions, Packages(Declaration("Serilog", "3.0.0")), request: request).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
         await Assert.That(exception.Diagnostics.Single().Message).Contains("bv self-update");
     }
 
@@ -363,7 +363,7 @@ internal sealed class DependencyResolverTests
         var baseline = NetSdkBaseline.Create("10.0.100", allowPrerelease: false);
         var exception = await Assert.That(async () => await ResolveNetSdkAsync(releases, baseline, request).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
         await Assert.That(exception.Diagnostics.Single().Code).IsEqualTo("BV1202");
     }
 

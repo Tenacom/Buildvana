@@ -1,13 +1,13 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using System.Text;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Testing;
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.Dependencies;
+using Louis.Diagnostics;
 using Louis.Processes;
 
 // The reader runs `dotnet msbuild -getItem` on each file of a group.
@@ -168,7 +168,7 @@ internal sealed class AdditionalGroupDeclarationReaderTests
         var reader = CreateReader(home, runner);
         var exception = await Assert.That(async () => await reader.ReadAsync().ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
         await Assert.That(exception.ExitCode).IsEqualTo(3);
     }
 

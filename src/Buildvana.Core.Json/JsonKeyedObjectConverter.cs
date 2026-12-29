@@ -3,11 +3,11 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.Json;
 
@@ -33,18 +33,18 @@ public sealed partial class JsonKeyedObjectConverter : JsonConverterFactory
     /// <inheritdoc/>
     public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options)
     {
-        var keyedElementType = TryGetKeyedElementType(typeToConvert);
-        Debug.Assert(keyedElementType is not null, "The serializer calls CreateConverter only after CanConvert returns true.");
-        var (elementType, attribute) = keyedElementType.Value;
+        var (elementType, attribute) = SelfCheck.EnsureNotNull(
+            TryGetKeyedElementType(typeToConvert),
+            $"CreateConverter was called for {typeToConvert}, which CanConvert rejects.");
 
         // The attribute's CLR property names are resolved to JSON names by the converter itself, at first use,
         // from the element's JsonTypeInfo: the serializer's own metadata is right by construction under any
         // naming policy, TypeInfoResolver, or contract customization. Recomputing the names here from
         // reflection would silently disagree the moment a contract modifier renames a property.
         var converterType = typeof(ListConverter<>).MakeGenericType(elementType);
-        var converter = (JsonConverter?)Activator.CreateInstance(converterType, attribute.KeyPropertyName, attribute.ValuePropertyName);
-        Debug.Assert(converter is not null, "Activator.CreateInstance returns null only for a nullable value type.");
-        return converter;
+        return SelfCheck.EnsureNotNull(
+            (JsonConverter?)Activator.CreateInstance(converterType, attribute.KeyPropertyName, attribute.ValuePropertyName),
+            $"Activator.CreateInstance returned null for {converterType}.");
     }
 
     // Also serves JsonSchemaGenerator, which renders a keyed list from the same detection this factory

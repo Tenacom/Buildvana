@@ -1,12 +1,12 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using Buildvana.Core;
 using Buildvana.Core.Configuration;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.Testing;
 using Buildvana.Tool.Services.Dependencies;
+using Louis.Diagnostics;
 using Louis.Processes;
 using NuGet.Versioning;
 
@@ -67,7 +67,7 @@ internal sealed class ToolPinUpdaterTests
         // ReSharper disable once AccessToDisposedClosure // the assertion invokes the delegate before returning
         var exception = await Assert.That(async () => await UpdateAsync(home, runner, resolutions).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
         await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.ExternalProgramFailed);
         await Assert.That(runner.Runs.Count).IsEqualTo(1);
     }

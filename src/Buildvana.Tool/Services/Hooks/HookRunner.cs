@@ -2,7 +2,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Threading;
@@ -123,8 +122,7 @@ internal sealed class HookRunner
     {
         var json = JsonSerializer.Serialize(args, args.GetType(), BuildvanaJsonContext.Default);
         _reporter.Trace($"Hook {hookName}: args: {json}");
-        var argsDirectory = Path.GetDirectoryName(argsPath);
-        Debug.Assert(argsDirectory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
+        var argsDirectory = SelfCheck.EnsureNotNull(Path.GetDirectoryName(argsPath), $"'{argsPath}' has no parent directory.");
         _ = UserDirectory.CreateDirectory(argsDirectory);
         await UserFile.WriteAllTextAsync(argsPath, json, cancellationToken).ConfigureAwait(false);
         _reporter.Info($"Running hook {hookName}...");

@@ -1,8 +1,8 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using Buildvana.Core;
+using Louis.Diagnostics;
 
 /// <summary>
 /// End-to-end tests of what the <c>release</c> command refuses to do, and of what it undoes when a release
@@ -170,7 +170,7 @@ internal sealed class ReleaseCommandFailureTests
         Task<int> Act() => harness.RunAsync();
 
         var exception = await Assert.That(Act).Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
         await Assert.That(exception.Message).Contains("Git height of 0");
         await Assert.That(exception.Message).Contains("Commit VERSION");
 

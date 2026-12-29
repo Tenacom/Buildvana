@@ -1,10 +1,10 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using System.Text.Json;
 using Buildvana.Core.Dependencies;
 using Buildvana.Core.Testing;
+using Louis.Diagnostics;
 using Microsoft.Build.Evaluation;
 using Microsoft.Build.Execution;
 
@@ -33,8 +33,7 @@ internal sealed class PackageItemDumpFixture : IDisposable
     public string WriteFile(string relativePath, string content)
     {
         var path = Path.Combine(ProjectDirectory, relativePath);
-        var directory = Path.GetDirectoryName(path);
-        Debug.Assert(directory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
+        var directory = SelfCheck.EnsureNotNull(Path.GetDirectoryName(path), $"'{path}' has no parent directory.");
         _ = Directory.CreateDirectory(directory);
         File.WriteAllText(path, content);
         return path;

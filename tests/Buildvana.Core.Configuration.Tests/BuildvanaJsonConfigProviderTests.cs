@@ -1,13 +1,13 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using System.Text;
 using Buildvana.Core;
 using Buildvana.Core.Configuration;
 using Buildvana.Core.HomeDirectory;
 using Buildvana.Core.Testing;
 using Buildvana.Runtime;
+using Louis.Diagnostics;
 
 internal sealed class BuildvanaJsonConfigProviderTests
 {
@@ -641,8 +641,7 @@ internal sealed class BuildvanaJsonConfigProviderTests
     private static void Write(string dir, string fileName, string content, bool bom = false)
     {
         var path = Path.Combine(dir, fileName);
-        var directory = Path.GetDirectoryName(path);
-        Debug.Assert(directory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
+        var directory = SelfCheck.EnsureNotNull(Path.GetDirectoryName(path), $"'{path}' has no parent directory.");
         _ = Directory.CreateDirectory(directory);
         File.WriteAllText(path, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: bom));
     }

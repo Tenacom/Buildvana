@@ -1,7 +1,6 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using Buildvana.Core;
@@ -9,6 +8,7 @@ using Buildvana.Core.ConsoleOutput;
 using Buildvana.Core.ProjectEvaluation;
 using Buildvana.Core.Testing;
 using Buildvana.Tool.Services.Solution;
+using Louis.Diagnostics;
 using Louis.Processes;
 
 // The reader spawns MSBuild, so the process runner is a fake here.
@@ -137,7 +137,7 @@ internal sealed class SolutionInfoReaderTests
 
         var exception = await Assert.That(async () => await reader.ReadAsync("Release").ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
         await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.BuildvanaSdkFailed);
     }
 
@@ -164,7 +164,7 @@ internal sealed class SolutionInfoReaderTests
         {
             var exception = await Assert.That(async () => await reader.ReadAsync("Release").ConfigureAwait(false))
                 .Throws<BuildFailedException>();
-            Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+            SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
             await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.Failure);
         }
         finally

@@ -3,7 +3,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -183,7 +182,7 @@ internal sealed partial class OverrideLifecycle(
             // A project with central package management takes the version from the central file.
             // The central file holds one version per package, for every project. Any other project gets the version in its own file.
             case OverrideOutcome.Override when project.ManagesVersionsCentrally:
-                Debug.Assert(decision.Version is not null, "OverrideSelector states a version for every override.");
+                SelfCheck.Ensure(decision.Version is not null, $"The decision to override {packageId} has no version.");
                 state.AddCentral(packageId, decision.Version);
                 state.AddPromotion(project.ProjectFullPath, packageId, version: null);
                 break;
@@ -194,7 +193,7 @@ internal sealed partial class OverrideLifecycle(
                 state.AddPromotion(project.ProjectFullPath, packageId, version: null);
                 break;
             default:
-                Debug.Assert(decision.Reason is not null, "OverrideSelector states a reason for every decision that writes nothing.");
+                SelfCheck.Ensure(decision.Reason is not null, $"The decision to write no override for {packageId} has no reason.");
                 verdicts.Add(Verdict(project, packageId, request, decision.Reason));
                 break;
         }

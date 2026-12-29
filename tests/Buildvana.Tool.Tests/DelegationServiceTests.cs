@@ -1,12 +1,12 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using System.Text.Json;
 using Buildvana.Core;
 using Buildvana.Core.Json;
 using Buildvana.Core.Testing;
 using Buildvana.Tool.Infrastructure.Delegation;
+using Louis.Diagnostics;
 using Louis.Processes;
 using NuGet.Versioning;
 using TUnit.Assertions.Enums;
@@ -91,7 +91,7 @@ internal sealed class DelegationServiceTests
         // ReSharper disable once AccessToDisposedClosure // the assertion invokes the delegate before returning
         var exception = await Assert.That(async () => await service.TryDelegateAsync(Context(home)).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
 
         await Assert.That(exception.Message)
             .Contains("Merge the tools of .config/dotnet-tools.json into dotnet-tools.json, then delete .config/dotnet-tools.json.");

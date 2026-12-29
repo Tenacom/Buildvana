@@ -1,13 +1,13 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using Buildvana.Core;
 using Buildvana.Core.Dependencies;
 using Buildvana.Core.Testing;
 using Buildvana.Tool.Services;
 using Buildvana.Tool.Services.Dependencies;
 using Buildvana.Tool.Services.Solution;
+using Louis.Diagnostics;
 using Microsoft.VisualStudio.SolutionPersistence.Model;
 
 internal sealed class OrphanDetectorTests
@@ -163,7 +163,7 @@ internal sealed class OrphanDetectorTests
         // ReSharper disable once AccessToDisposedClosure // the assertion invokes the delegate before returning
         var exception = await Assert.That(async () => await DetectAsync(Inventory(home, ["Alpha"])).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
 
         await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.ExternalProgramFailed);
     }

@@ -3,7 +3,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security;
@@ -75,7 +74,7 @@ internal sealed class SidecarWriter(IHomeDirectoryProvider home, IReporter repor
 
     private static string CentralItem(PackageOverride entry)
     {
-        Debug.Assert(entry.Version is not null, "OverrideLifecycle states a version for every central override.");
+        SelfCheck.Ensure(entry.Version is not null, $"The central override of {entry.PackageId} has no version.");
         return $"""    <PackageVersion Include="{Escape(entry.PackageId)}" Version="{Escape(entry.Version.ToNormalizedString())}" />""";
     }
 

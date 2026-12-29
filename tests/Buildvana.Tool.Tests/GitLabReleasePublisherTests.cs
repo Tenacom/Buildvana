@@ -1,7 +1,6 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using System.Net;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
@@ -12,6 +11,7 @@ using Buildvana.Tool.Services.Git;
 using Buildvana.Tool.Services.Hosts;
 using Buildvana.Tool.Services.Hosts.GitLab;
 using Buildvana.Tool.Services.Release;
+using Louis.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using TUnit.Assertions.Enums;
 
@@ -261,7 +261,7 @@ internal sealed class GitLabReleasePublisherTests
         // ReSharper disable once AccessToDisposedClosure // False positive: the assertion invokes the lambda before api is disposed
         var exception = await Assert.That(() => RunAsync(api, (publisher, _) => EnsureAssetsAcceptedAsync(publisher, assets)))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
 
         await Assert.That(api.Requests).IsEmpty();
         await Assert.That(exception.Message).IsEqualTo(

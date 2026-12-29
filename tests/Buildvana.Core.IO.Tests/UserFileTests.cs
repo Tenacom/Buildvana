@@ -1,10 +1,10 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using System.Text;
 using Buildvana.Core;
 using Buildvana.Core.IO;
+using Louis.Diagnostics;
 
 internal sealed partial class UserFileTests
 {
@@ -554,7 +554,7 @@ internal sealed partial class UserFileTests
     private static async Task AssertDeniedAsync(Func<Task> act, string expectedMessagePrefix)
     {
         var exception = await Assert.That(act).Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
         await Assert.That(exception.Message).Contains(expectedMessagePrefix);
         await Assert.That(exception.InnerException).IsTypeOf<UnauthorizedAccessException>();
     }

@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Louis" />
     <!-- Unlike the project under test (which gets it from the compiler host at run time), tests need Roslyn at run time to host the generator. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="TUnit" />

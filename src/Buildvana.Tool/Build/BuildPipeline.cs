@@ -3,7 +3,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -178,8 +177,10 @@ internal sealed class BuildPipeline
             foreach (var project in _solution.Model.SolutionProjects)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var projectDirectory = Path.GetDirectoryName(_solution.ResolveProjectPath(project));
-                Debug.Assert(projectDirectory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
+                var projectPath = _solution.ResolveProjectPath(project);
+                var projectDirectory = SelfCheck.EnsureNotNull(
+                    Path.GetDirectoryName(projectPath),
+                    $"'{projectPath}' has no parent directory.");
                 UserDirectory.DeleteIfExists(Path.Combine(projectDirectory, "bin"), _reporter);
                 UserDirectory.DeleteIfExists(Path.Combine(projectDirectory, "obj"), _reporter);
             }

@@ -3,7 +3,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Louis.Diagnostics;
@@ -23,15 +22,9 @@ internal static class SolutionContextExtensions
         /// <summary>
         /// Gets the absolute path of the directory containing the solution file.
         /// </summary>
-        public string SolutionDirectory
-        {
-            get
-            {
-                var directory = Path.GetDirectoryName(@this.SolutionPath);
-                Debug.Assert(directory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
-                return directory;
-            }
-        }
+        public string SolutionDirectory => SelfCheck.EnsureNotNull(
+            Path.GetDirectoryName(@this.SolutionPath),
+            $"'{@this.SolutionPath}' has no parent directory.");
 
         /// <summary>
         /// Gets the absolute paths of the solution's project files, in the order the solution file states them.

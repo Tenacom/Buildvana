@@ -3,11 +3,11 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
 using LibGit2Sharp;
+using Louis.Diagnostics;
 using Louis.Text;
 
 namespace Buildvana.Core.Testing;
@@ -278,8 +278,7 @@ public sealed class TempGitRepo : IDisposable
     {
         ArgumentException.ThrowIfNullOrEmpty(canonicalName);
         var lockPath = Path.Combine([_remotePaths[name], .. $"{canonicalName}.lock".Split('/')]);
-        var lockDirectory = Path.GetDirectoryName(lockPath);
-        Debug.Assert(lockDirectory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
+        var lockDirectory = SelfCheck.EnsureNotNull(Path.GetDirectoryName(lockPath), $"'{lockPath}' has no parent directory.");
         _ = Directory.CreateDirectory(lockDirectory);
         File.WriteAllBytes(lockPath, []);
     }

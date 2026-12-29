@@ -2,7 +2,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
-using System.Diagnostics;
 using System.IO;
 using Buildvana.Core.HomeDirectory;
 using Louis.Diagnostics;
@@ -48,8 +47,7 @@ public sealed class TempHome : IDisposable
     public void WriteFile(string name, string content)
     {
         var path = GetFullPath(name);
-        var directory = Path.GetDirectoryName(path);
-        Debug.Assert(directory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
+        var directory = SelfCheck.EnsureNotNull(Path.GetDirectoryName(path), $"'{path}' has no parent directory.");
         _ = Directory.CreateDirectory(directory);
         File.WriteAllText(path, content);
     }

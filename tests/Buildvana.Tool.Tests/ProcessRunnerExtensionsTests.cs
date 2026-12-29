@@ -1,10 +1,10 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using Buildvana.Core;
 using Buildvana.Core.Testing;
 using Buildvana.Tool.Utilities;
+using Louis.Diagnostics;
 using Louis.Processes;
 
 internal sealed class ProcessRunnerExtensionsTests
@@ -30,7 +30,7 @@ internal sealed class ProcessRunnerExtensionsTests
 
         var exception = await Assert.That(async () => await runner.RunOrFailBuildAsync(executable, args).ConfigureAwait(false))
             .Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
 
         await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.ExternalProgramFailed);
         await Assert.That(exception.Message).Contains("exited with code 9");

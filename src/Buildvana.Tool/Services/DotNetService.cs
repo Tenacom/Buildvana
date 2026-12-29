@@ -3,7 +3,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -469,8 +468,7 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
     {
         try
         {
-            var directory = Path.GetDirectoryName(path);
-            Debug.Assert(directory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
+            var directory = SelfCheck.EnsureNotNull(Path.GetDirectoryName(path), $"'{path}' has no parent directory.");
             _ = Directory.CreateDirectory(directory);
             File.WriteAllText(path, content);
         }

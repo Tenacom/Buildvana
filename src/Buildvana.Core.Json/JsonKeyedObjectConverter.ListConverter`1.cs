@@ -4,12 +4,12 @@
 using System;
 using System.Buffers;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Louis.Collections;
+using Louis.Diagnostics;
 
 namespace Buildvana.Core.Json;
 
@@ -53,8 +53,7 @@ partial class JsonKeyedObjectConverter
                 var entries = new List<(string Key, JsonElement Value)>();
                 while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
                 {
-                    var key = reader.GetString();
-                    Debug.Assert(key is not null, "GetString returns null only for a null token, and the reader is on a property name.");
+                    var key = SelfCheck.EnsureNotNull(reader.GetString(), "GetString returned null for a property name.");
                     _ = reader.Read();
                     var document = JsonDocument.ParseValue(ref reader);
                     documents.Add(document);
@@ -92,7 +91,7 @@ partial class JsonKeyedObjectConverter
                     elementWriter.Reset(buffer);
                     WriteElementJson(elementWriter, key, value);
                     var element = JsonSerializer.Deserialize(buffer.WrittenSpan, typeInfo);
-                    Debug.Assert(element is not null, "WriteElementJson writes an object, and an object never deserializes as null.");
+                    SelfCheck.Ensure(element is not null, $"The JSON object written for key '{key}' deserialized as null.");
                     result.Add(element);
                 }
 
@@ -125,12 +124,12 @@ partial class JsonKeyedObjectConverter
 
         private void WriteElementJson(Utf8JsonWriter writer, string key, JsonElement value)
         {
-            Debug.Assert(_keyJsonName is not null, "GetElementTypeInfo sets the key name.");
+            SelfCheck.Ensure(_keyJsonName is not null, "The JSON name of the key property is not set.");
             writer.WriteStartObject();
             writer.WriteString(_keyJsonName, key);
             if (valuePropertyName is not null)
             {
-                Debug.Assert(_valueJsonName is not null, "GetElementTypeInfo sets the value name for a value property.");
+                SelfCheck.Ensure(_valueJsonName is not null, "The JSON name of the value property is not set.");
                 writer.WritePropertyName(_valueJsonName);
                 value.WriteTo(writer);
             }
@@ -161,7 +160,7 @@ partial class JsonKeyedObjectConverter
 
         private void WriteElement(Utf8JsonWriter writer, JsonElement element, HashSet<string> writtenKeys)
         {
-            Debug.Assert(_keyJsonName is not null, "GetElementTypeInfo sets the key name.");
+            SelfCheck.Ensure(_keyJsonName is not null, "The JSON name of the key property is not set.");
             var key = element.TryGetProperty(_keyJsonName, out var keyElement) && keyElement.ValueKind == JsonValueKind.String
                 ? keyElement.GetString()
                 : null;
@@ -199,7 +198,7 @@ partial class JsonKeyedObjectConverter
 
         private void WriteValueProperty(Utf8JsonWriter writer, JsonElement element)
         {
-            Debug.Assert(_valueJsonName is not null, "GetElementTypeInfo sets the value name for a value property.");
+            SelfCheck.Ensure(_valueJsonName is not null, "The JSON name of the value property is not set.");
             if (element.TryGetProperty(_valueJsonName, out var valueElement))
             {
                 valueElement.WriteTo(writer);

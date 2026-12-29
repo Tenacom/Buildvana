@@ -1,11 +1,11 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using System.Text;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
 using Buildvana.Tool.Build;
+using Louis.Diagnostics;
 
 /// <summary>
 /// End-to-end tests of the <c>release</c> command's happy path, over a real repository with only the process
@@ -603,7 +603,7 @@ internal sealed class ReleaseCommandTests
         var remoteTip = harness.Repo.GetRemoteTipSha();
 
         var exception = await Assert.That(() => harness.RunAsync()).Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
 
         await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.BuildvanaSdkFailed);
         await Assert.That(exception.Message).Contains(messagePart);

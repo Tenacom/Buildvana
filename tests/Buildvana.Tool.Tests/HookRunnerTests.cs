@@ -1,7 +1,6 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using System.Text.Json;
 using Buildvana.Core;
 using Buildvana.Core.ConsoleOutput;
@@ -10,6 +9,7 @@ using Buildvana.Core.Testing;
 using Buildvana.Runtime;
 using Buildvana.Tool.Services.Hooks;
 using Buildvana.Tool.Utilities;
+using Louis.Diagnostics;
 
 internal sealed class HookRunnerTests
 {
@@ -171,7 +171,7 @@ internal sealed class HookRunnerTests
         Task<HookOutcome> Act() => runner.RunHookAsync(Returning(args), acceptsPendingWork: true);
 
         var exception = await Assert.That(Act).Throws<BuildFailedException>();
-        Debug.Assert(exception is not null, "Throws returns null only inside Assert.Multiple.");
+        SelfCheck.Ensure(exception is not null, "The Throws assertion returned no exception.");
         await Assert.That(exception.ExitCode).IsEqualTo(ExitCodes.ExternalProgramFailed);
     }
 

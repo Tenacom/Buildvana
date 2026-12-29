@@ -1,7 +1,6 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Buildvana.Core.ConsoleOutput;
@@ -24,6 +23,7 @@ using Buildvana.Tool.Services.Hosts.GitLab;
 using Buildvana.Tool.Services.Platforms;
 using Buildvana.Tool.Services.Release;
 using Buildvana.Tool.Services.Versioning;
+using Louis.Diagnostics;
 using Louis.Processes;
 using Microsoft.Extensions.DependencyInjection;
 using Spectre.Console;
@@ -256,8 +256,7 @@ internal sealed class ReleaseHarness : IDisposable
     public void WriteFile(string relativePath, string content)
     {
         var path = Path.Combine(Repo.RootPath, relativePath);
-        var directory = Path.GetDirectoryName(path);
-        Debug.Assert(directory is not null, "GetDirectoryName returns null only for a root, and a file path is not one.");
+        var directory = SelfCheck.EnsureNotNull(Path.GetDirectoryName(path), $"'{path}' has no parent directory.");
         _ = Directory.CreateDirectory(directory);
         File.WriteAllText(path, content);
     }

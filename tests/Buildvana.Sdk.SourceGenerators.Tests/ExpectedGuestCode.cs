@@ -1,9 +1,9 @@
 // Copyright (C) Tenacom and contributors. Licensed under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using System.Reflection;
 using Buildvana.Sdk.SourceGenerators;
+using Louis.Diagnostics;
 
 /// <summary>
 /// Provides the parts that every generated file shares, as a test expects them.
@@ -26,8 +26,9 @@ internal static class ExpectedGuestCode
 
     private static string GetPackageVersion()
     {
-        var attribute = typeof(ThisAssemblyClassGenerator).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
-        Debug.Assert(attribute is not null, "The .NET SDK gives every assembly it builds an informational version.");
+        var attribute = SelfCheck.EnsureNotNull(
+            typeof(ThisAssemblyClassGenerator).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>(),
+            "The assembly of ThisAssemblyClassGenerator has no informational version.");
         return attribute.InformationalVersion;
     }
 }
