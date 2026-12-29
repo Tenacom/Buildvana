@@ -204,13 +204,15 @@ internal static partial class ChangelogUpdater
             var substitute = emptyChangelogSubstitute is not null && result.All(string.IsNullOrWhiteSpace)
                 ? emptyChangelogSubstitute.ReplaceLineEndings("\n").Trim()
                 : null;
-            if (!string.IsNullOrEmpty(substitute))
+            if (string.IsNullOrEmpty(substitute))
             {
-                result.Clear();
-                result.Add(string.Empty);
-                result.AddRange(substitute.Split('\n'));
-                result.Add(string.Empty);
+                return result;
             }
+
+            result.Clear();
+            result.Add(string.Empty);
+            result.AddRange(substitute.Split('\n'));
+            result.Add(string.Empty);
 
             return result;
         }

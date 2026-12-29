@@ -32,15 +32,17 @@ internal sealed partial class DotNetToolSimulator(TempHome home, string platform
         }
 
         var fails = id == FailingId;
-        if (!fails || WritesBeforeFailing)
+        if (fails && !WritesBeforeFailing)
         {
-            var manifest = ArgumentAfter("--tool-manifest");
-            var entry = $"\"version\": \"{ArgumentAfter("--version")}\"";
-            var text = args[1] == "install"
-                ? $"{{\n  \"version\": 1,\n  \"isRoot\": true,\n  \"tools\": {{\n    \"{id}\": {{\n      {entry}\n    }}\n  }}\n}}"
-                : VersionRegex.Replace(home.ReadFile(manifest), entry);
-            WriteManifest(manifest, text);
+            return Result(1);
         }
+
+        var manifest = ArgumentAfter("--tool-manifest");
+        var entry = $"\"version\": \"{ArgumentAfter("--version")}\"";
+        var text = args[1] == "install"
+            ? $"{{\n  \"version\": 1,\n  \"isRoot\": true,\n  \"tools\": {{\n    \"{id}\": {{\n      {entry}\n    }}\n  }}\n}}"
+            : VersionRegex.Replace(home.ReadFile(manifest), entry);
+        WriteManifest(manifest, text);
 
         return Result(fails ? 1 : 0);
 

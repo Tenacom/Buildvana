@@ -79,11 +79,14 @@ internal sealed class XmlDocumentationModuleTargetsTests
             /// <seealso href="{PagePath}#usage">Usage</seealso>
             public class Type;
             """);
-        if (withSite)
+
+        if (!withSite)
         {
-            home.WriteFile("docgen.json", """{ "site": { "url": "https://example.com", "basePath": "/Site/" }, "content": { "root": "docs" } }""");
-            home.WriteFile(PagePath, "---\ntitle: Guide\n---\n\n## Usage\n");
+            return home;
         }
+
+        home.WriteFile("docgen.json", """{ "site": { "url": "https://example.com", "basePath": "/Site/" }, "content": { "root": "docs" } }""");
+        home.WriteFile(PagePath, "---\ntitle: Guide\n---\n\n## Usage\n");
 
         return home;
     }

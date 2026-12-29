@@ -267,5 +267,5 @@ internal sealed class ForgejoApiClientTests
         };
 
     private static Task UploadAsync(ForgejoApiClient client, string fileName)
-        => client.UploadReleaseAssetAsync(Owner, Repo, 42, fileName, new MemoryStream("asset contents"u8.ToArray()));
+        => client.UploadReleaseAssetAsync(Owner, Repo, 42, fileName, new MemoryStream([.."asset contents"u8]));
 }

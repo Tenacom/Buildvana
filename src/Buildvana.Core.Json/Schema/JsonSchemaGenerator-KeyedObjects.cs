@@ -123,20 +123,22 @@ partial class JsonSchemaGenerator
         string keyJsonName)
     {
         elementProperties[keyJsonName] = false;
-        if (elementSchema["required"] is JsonArray required)
+        if (elementSchema["required"] is not JsonArray required)
         {
-            for (var i = required.Count - 1; i >= 0; i--)
-            {
-                if (required[i]?.GetValue<string>() == keyJsonName)
-                {
-                    required.RemoveAt(i);
-                }
-            }
+            return elementSchema;
+        }
 
-            if (required.Count == 0)
+        for (var i = required.Count - 1; i >= 0; i--)
+        {
+            if (required[i]?.GetValue<string>() == keyJsonName)
             {
-                _ = elementSchema.Remove("required");
+                required.RemoveAt(i);
             }
+        }
+
+        if (required.Count == 0)
+        {
+            _ = elementSchema.Remove("required");
         }
 
         return elementSchema;

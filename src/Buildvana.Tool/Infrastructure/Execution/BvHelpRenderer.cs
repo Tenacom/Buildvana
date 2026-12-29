@@ -247,7 +247,7 @@ internal sealed class BvHelpRenderer(IAnsiConsole console)
         string[] ownOptions = [
             "-c|--configuration",
             .. settingsType is null
-                ? Array.Empty<string>()
+                ? []
                 : settingsType
                     .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
                     .Select(static property => property.GetCustomAttribute<BvOptionAttribute>())

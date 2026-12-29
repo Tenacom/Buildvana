@@ -89,11 +89,13 @@ internal sealed class SelfReferenceUpdater
                 continue;
             }
 
-            if (update(path, producedPackages))
+            if (!update(path, producedPackages))
             {
-                _reporter.Info($"Self-reference update: rewrote {relativePath}.");
-                modified.Add(path);
+                continue;
             }
+
+            _reporter.Info($"Self-reference update: rewrote {relativePath}.");
+            modified.Add(path);
         }
 
         return modified;

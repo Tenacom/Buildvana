@@ -353,5 +353,5 @@ internal sealed class GitHubApiClientTests
             "Foo.1.0.0.nupkg",
             contentType,
             label,
-            new MemoryStream("asset contents"u8.ToArray()));
+            new MemoryStream([.."asset contents"u8]));
 }

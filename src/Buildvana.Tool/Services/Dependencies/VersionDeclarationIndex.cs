@@ -66,11 +66,13 @@ internal sealed class VersionDeclarationIndex(IHomeDirectoryProvider home, IRead
 
     private IReadOnlyList<MsBuildPackageItem> Read(string declaringFile)
     {
-        if (!_declarations.TryGetValue(declaringFile, out var declarations))
+        if (_declarations.TryGetValue(declaringFile, out var declarations))
         {
-            declarations = MsBuildPackageItemEditor.ReadItems(home.GetFullPath(declaringFile), itemTypes);
-            _declarations.Add(declaringFile, declarations);
+            return declarations;
         }
+
+        declarations = MsBuildPackageItemEditor.ReadItems(home.GetFullPath(declaringFile), itemTypes);
+        _declarations.Add(declaringFile, declarations);
 
         return declarations;
     }

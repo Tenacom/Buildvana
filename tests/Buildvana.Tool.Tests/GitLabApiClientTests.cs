@@ -411,5 +411,5 @@ internal sealed class GitLabApiClientTests
             "buildvana",
             "1.0.0-preview",
             fileName,
-            new MemoryStream("asset contents"u8.ToArray()));
+            new MemoryStream([.."asset contents"u8]));
 }

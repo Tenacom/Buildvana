@@ -17,6 +17,9 @@ resharper_separate_local_functions_with_jump_statement_highlighting = none
 # new Type() (as opposed to new()) is often clearer in tests.
 resharper_arrange_object_creation_when_type_evident_highlighting = none
 
+# default(Type) says which type the test expects, where an assertion takes any type.
+resharper_arrange_default_value_when_type_not_evident_highlighting = none
+
 # Declare types in namespaces - test projects have no root namespace on purpose (see Common.targets)
 dotnet_diagnostic.CA1050.severity = none
 

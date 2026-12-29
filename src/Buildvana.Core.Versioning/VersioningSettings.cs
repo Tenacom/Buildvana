@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Buildvana.Runtime;
 using Louis.Diagnostics;
@@ -62,20 +63,7 @@ public sealed class VersioningSettings
     public bool IsPublicReleaseBranch(string branch)
     {
         Param.NotNull(branch);
-        if (branch.Length == 0)
-        {
-            return false;
-        }
-
-        foreach (var pattern in PublicReleaseBranchPatterns)
-        {
-            if (IsMatch(pattern, branch))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return branch.Length > 0 && PublicReleaseBranchPatterns.Any(pattern => IsMatch(pattern, branch));
     }
 
     private static bool IsMatch(string pattern, string branch)

@@ -63,11 +63,7 @@ internal abstract class HostApiClient : IDisposable
     protected HttpRequestHeaders DefaultRequestHeaders => _http.DefaultRequestHeaders;
 
     /// <inheritdoc cref="IDisposable.Dispose"/>
-    public void Dispose()
-    {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
+    public void Dispose() => _http.Dispose();
 
     /// <summary>
     /// Serializes a value as the JSON body of a request.
@@ -267,18 +263,6 @@ internal abstract class HostApiClient : IDisposable
         }
 
         return result ?? BuildFailedException.ThrowNew<T>($"The {ApiName} API answered {Describe(method, url)} with null.");
-    }
-
-    /// <summary>
-    /// Releases the resources of this instance.
-    /// </summary>
-    /// <param name="disposing"><see langword="true"/> when called from <see cref="Dispose()"/>.</param>
-    protected virtual void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            _http.Dispose();
-        }
     }
 
     private static string Describe(HttpMethod method, Uri url) => $"{method} {url.AbsoluteUri}";

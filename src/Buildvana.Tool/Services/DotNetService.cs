@@ -452,12 +452,14 @@ internal sealed partial class DotNetService : IFileBasedAppRunner, IDependencyRe
     internal static Dictionary<string, string?> ChildEnvironment(IReadOnlyDictionary<string, string?>? environment)
     {
         var result = new Dictionary<string, string?>(StringComparer.Ordinal) { [DelegationService.DelegatedEnvVar] = null };
-        if (environment is not null)
+        if (environment is null)
         {
-            foreach (var (key, value) in environment)
-            {
-                result[key] = value;
-            }
+            return result;
+        }
+
+        foreach (var (key, value) in environment)
+        {
+            result[key] = value;
         }
 
         return result;

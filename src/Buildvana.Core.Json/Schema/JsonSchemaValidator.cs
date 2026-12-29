@@ -314,17 +314,19 @@ public static class JsonSchemaValidator
             }
         }
 
-        if (schema["pattern"] is JsonValue patternValue)
+        if (schema["pattern"] is not JsonValue patternValue)
         {
-            var pattern = patternValue.GetValue<string>();
-            if (!Regex.IsMatch(value, pattern, RegexOptions.CultureInvariant, PatternMatchTimeout))
-            {
-                errors.Add(new JsonSchemaValidationError(
-                    JsonSchemaErrorKind.PatternMismatch,
-                    pointer,
-                    displayPath,
-                    $"{RenderValue(instance)} does not match the pattern '{pattern}'."));
-            }
+            return;
+        }
+
+        var pattern = patternValue.GetValue<string>();
+        if (!Regex.IsMatch(value, pattern, RegexOptions.CultureInvariant, PatternMatchTimeout))
+        {
+            errors.Add(new JsonSchemaValidationError(
+                JsonSchemaErrorKind.PatternMismatch,
+                pointer,
+                displayPath,
+                $"{RenderValue(instance)} does not match the pattern '{pattern}'."));
         }
     }
 

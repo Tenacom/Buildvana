@@ -20,8 +20,8 @@ namespace Buildvana.Core.Json;
 /// </summary>
 public sealed partial class JsonHelper : IJsonHelper
 {
-    private static readonly byte[] TrueBytes = "true"u8.ToArray();
-    private static readonly byte[] FalseBytes = "false"u8.ToArray();
+    private static readonly byte[] TrueBytes = [.."true"u8];
+    private static readonly byte[] FalseBytes = [.."false"u8];
 
     /// <inheritdoc cref="IJsonHelper.ParseObject"/>
     public JsonObject ParseObject(string str, string description = "The provided string")

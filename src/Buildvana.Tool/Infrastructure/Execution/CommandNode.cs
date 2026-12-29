@@ -113,11 +113,13 @@ internal sealed class CommandNode
 
     internal CommandNode GetOrAddChild(string name)
     {
-        if (!_children.TryGetValue(name, out var child))
+        if (_children.TryGetValue(name, out var child))
         {
-            child = new(name, FullName.Length == 0 ? name : FullName + " " + name);
-            _children.Add(name, child);
+            return child;
         }
+
+        child = new(name, FullName.Length == 0 ? name : FullName + " " + name);
+        _children.Add(name, child);
 
         return child;
     }

@@ -77,6 +77,8 @@ resharper_annotate_not_null_type_member_highlighting = warning
 resharper_annotate_can_be_null_type_member_highlighting = warning
 resharper_can_simplify_dictionary_try_get_value_with_get_value_or_default_highlighting = warning
 resharper_property_can_be_made_init_only_global_highlighting = warning
+resharper_member_can_be_made_static_local_highlighting = warning
+resharper_member_can_be_made_static_global_highlighting = warning
 resharper_change_field_type_to_system_threading_lock_highlighting = warning
 # MethodHasAsyncOverload and MethodHasAsyncOverloadWithCancellation are redundant with respect to CA1849
 resharper_method_has_async_overload_highlighting = none
@@ -108,9 +110,10 @@ resharper_merge_into_pattern_highlighting = warning
 resharper_use_raw_string_highlighting = none
 resharper_use_utf8_string_literal_highlighting = warning
 resharper_use_collection_expression_highlighting = warning
-# ConvertIfStatementToReturnStatement and ConvertIfStatementToSwitchStatement propose a rewrite that is a matter of judgement
+# ConvertIfStatementToReturnStatement, ConvertIfStatementToSwitchStatement, and InvertIf propose a rewrite that is a matter of judgement
 resharper_convert_if_statement_to_return_statement_highlighting = none
 resharper_convert_if_statement_to_switch_statement_highlighting = none
+resharper_invert_if_highlighting = none
 # "Using another get enumerator" adds allocations, and the resulting code is often less clean
 resharper_foreach_can_be_converted_to_query_using_another_get_enumerator_highlighting = none
 resharper_foreach_can_be_partly_converted_to_query_using_another_get_enumerator_highlighting = none

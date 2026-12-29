@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -51,7 +52,7 @@ internal sealed class AdditionalGroupDeclarationReader(
 
         var matcher = new AdditionalGroupMatcher(groups);
         var declarations = new List<VersionDeclaration>();
-        var index = new VersionDeclarationIndex(home, [.. Items(groups)]);
+        var index = new VersionDeclarationIndex(home, [.. groups.Select(static group => group.Items)]);
         foreach (var relativePath in RepositoryFiles.CreateFinder(home).GetFiles())
         {
             if (matcher.Match(relativePath) is { } match)
@@ -62,14 +63,6 @@ internal sealed class AdditionalGroupDeclarationReader(
         }
 
         return declarations;
-    }
-
-    private static IEnumerable<string> Items(IReadOnlyList<AdditionalPackagesConfig> groups)
-    {
-        foreach (var group in groups)
-        {
-            yield return group.Items;
-        }
     }
 
     // MSBuild answers -getItem with a JSON object that holds one array per item type.

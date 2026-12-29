@@ -62,6 +62,7 @@ internal abstract class GitHost
     /// <summary>
     /// Gets the URL of the web page of the repository, or <see langword="null"/> for a host with no URL scheme.
     /// </summary>
+    // ReSharper disable once UnusedMemberInSuper.Global // Part of the contract of a Git host, for any future caller
     public abstract Uri? RepositoryUrl { get; }
 
     /// <summary>
@@ -198,6 +199,7 @@ internal abstract class GitHost
     /// </summary>
     /// <returns>A <see cref="Task{TResult}"/> representing the ongoing operation, whose result is
     /// <see langword="true"/> for a private repository and <see langword="false"/> for a public one.</returns>
+    // ReSharper disable once UnusedMemberInSuper.Global // Part of the contract of a Git host, for any future caller
     public abstract Task<bool> IsPrivateRepositoryAsync();
 
     /// <summary>

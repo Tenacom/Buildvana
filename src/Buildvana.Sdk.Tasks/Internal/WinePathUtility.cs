@@ -31,12 +31,14 @@ internal static class WinePathUtility
 
         foreach (var name in item.MetadataNames)
         {
-            if (name is string str && str.Equals(metadataName, StringComparison.OrdinalIgnoreCase))
+            if (name is not string str || !str.Equals(metadataName, StringComparison.OrdinalIgnoreCase))
             {
-                var newItem = new TaskItem(item);
-                newItem.SetMetadata(str, ConvertToWinePathCore(item.GetMetadata(str), basePath));
-                return newItem;
+                continue;
             }
+
+            var newItem = new TaskItem(item);
+            newItem.SetMetadata(str, ConvertToWinePathCore(item.GetMetadata(str), basePath));
+            return newItem;
         }
 
         return new TaskItem(item);

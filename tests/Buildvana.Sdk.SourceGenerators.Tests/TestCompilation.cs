@@ -31,13 +31,13 @@ internal static class TestCompilation
 
         using var stream = new MemoryStream();
         var result = compilation.Emit(stream);
-        if (!result.Success)
+        if (result.Success)
         {
-            var errors = string.Join(Environment.NewLine, result.Diagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error));
-            throw new InvalidOperationException($"The source of {assemblyName} does not compile:{Environment.NewLine}{errors}");
+            return MetadataReference.CreateFromImage(stream.ToArray());
         }
 
-        return MetadataReference.CreateFromImage(stream.ToArray());
+        var errors = string.Join(Environment.NewLine, result.Diagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error));
+        throw new InvalidOperationException($"The source of {assemblyName} does not compile:{Environment.NewLine}{errors}");
     }
 
     public static async Task AssertHasNoErrors(Compilation compilation)

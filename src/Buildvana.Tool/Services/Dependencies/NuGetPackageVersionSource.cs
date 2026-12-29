@@ -126,11 +126,13 @@ internal sealed class NuGetPackageVersionSource : IPackageVersionSource, IDispos
             _credentialsReady = true;
         }
 
-        if (!_repositories.TryGetValue(source.Name, out var repository))
+        if (_repositories.TryGetValue(source.Name, out var repository))
         {
-            repository = Repository.Factory.GetCoreV3(source);
-            _repositories[source.Name] = repository;
+            return repository;
         }
+
+        repository = Repository.Factory.GetCoreV3(source);
+        _repositories[source.Name] = repository;
 
         return repository;
     }

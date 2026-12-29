@@ -44,11 +44,13 @@ internal static class CleanAreaNames
     {
         foreach (var (candidate, value) in Table)
         {
-            if (string.Equals(candidate, name, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(candidate, name, StringComparison.OrdinalIgnoreCase))
             {
-                areas = value;
-                return true;
+                continue;
             }
+
+            areas = value;
+            return true;
         }
 
         areas = CleanAreas.None;

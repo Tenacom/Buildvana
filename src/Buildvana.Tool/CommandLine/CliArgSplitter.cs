@@ -59,11 +59,13 @@ internal static class CliArgSplitter
         var separatorIndex = -1;
         for (var i = 0; i < args.Count; i++)
         {
-            if (string.Equals(args[i], "--", StringComparison.Ordinal))
+            if (!string.Equals(args[i], "--", StringComparison.Ordinal))
             {
-                separatorIndex = i;
-                break;
+                continue;
             }
+
+            separatorIndex = i;
+            break;
         }
 
         if (separatorIndex < 0)
@@ -92,11 +94,13 @@ internal static class CliArgSplitter
         var commandIndex = -1;
         for (var i = 0; i < residue.Count; i++)
         {
-            if (!IsOption(residue[i]))
+            if (IsOption(residue[i]))
             {
-                commandIndex = i;
-                break;
+                continue;
             }
+
+            commandIndex = i;
+            break;
         }
 
         if (commandIndex < 0)

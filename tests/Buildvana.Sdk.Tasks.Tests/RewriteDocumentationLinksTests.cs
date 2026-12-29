@@ -389,11 +389,13 @@ internal sealed class RewriteDocumentationLinksTests
         home.WriteFile("docs/05-bv/04-slug.md", "---\ntitle: Slug\nslug: Custom.Slug\n---\n");
         home.WriteFile("docs/drafts/draft.md", "# Draft\n");
         home.WriteFile("docs/.hidden/page.md", "# Hidden\n");
-        if (OperatingSystem.IsWindows())
+        if (!OperatingSystem.IsWindows())
         {
-            var hidden = new DirectoryInfo(home.GetFullPath("docs/.hidden"));
-            hidden.Attributes |= FileAttributes.Hidden;
+            return home;
         }
+
+        var hidden = new DirectoryInfo(home.GetFullPath("docs/.hidden"));
+        hidden.Attributes |= FileAttributes.Hidden;
 
         return home;
     }

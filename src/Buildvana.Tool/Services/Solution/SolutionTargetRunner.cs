@@ -86,7 +86,7 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
         ];
 
         await RunAsync(driverPath, propertyArgs, cancellationToken).ConfigureAwait(false);
-        return ReadFiles(directory, target);
+        return [.. Directory.EnumerateFiles(directory, "*.json").Select(path => ReadFile(path, target))];
     }
 
     // The directory holds one file per evaluation of the last run, so it starts empty: a project removed
@@ -118,17 +118,6 @@ internal sealed class SolutionTargetRunner(IHomeDirectoryProvider home, IProcess
         {
             BuildFailedException.ThrowNew($"Could not write '{path}': {e.Message}", e);
         }
-    }
-
-    private static List<T> ReadFiles<T>(string directory, SolutionTarget<T> target)
-    {
-        var contents = new List<T>();
-        foreach (var path in Directory.EnumerateFiles(directory, "*.json"))
-        {
-            contents.Add(ReadFile(path, target));
-        }
-
-        return contents;
     }
 
     // Buildvana SDK writes the file, at the version accepted by the SDK version check of bv before the run.

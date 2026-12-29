@@ -216,12 +216,14 @@ partial class JsonKeyedObjectConverter
         // Also resolves the attribute's CLR property names to JSON names, through the shared ResolveKeyedNames.
         private JsonTypeInfo<T> GetElementTypeInfo(JsonSerializerOptions options)
         {
-            if (_elementTypeInfo is null)
+            if (_elementTypeInfo is not null)
             {
-                var typeInfo = (JsonTypeInfo<T>)options.GetTypeInfo(typeof(T));
-                (_keyJsonName, _valueJsonName) = ResolveKeyedNames(typeInfo, keyPropertyName, valuePropertyName);
-                _elementTypeInfo = typeInfo;
+                return _elementTypeInfo;
             }
+
+            var typeInfo = (JsonTypeInfo<T>)options.GetTypeInfo(typeof(T));
+            (_keyJsonName, _valueJsonName) = ResolveKeyedNames(typeInfo, keyPropertyName, valuePropertyName);
+            _elementTypeInfo = typeInfo;
 
             return _elementTypeInfo;
         }

@@ -46,11 +46,13 @@ partial class MsBuildPackageItemEditor
             }
 
             // The scan also finds an item element nested in another. The removal of the outer element takes it.
-            if (match.ElementStart >= removedEnd)
+            if (match.ElementStart < removedEnd)
             {
-                edits.Add(RemovalOf(text, match));
-                removedEnd = match.ElementEnd;
+                continue;
             }
+
+            edits.Add(RemovalOf(text, match));
+            removedEnd = match.ElementEnd;
         }
 
         if (edits.Count == 0)

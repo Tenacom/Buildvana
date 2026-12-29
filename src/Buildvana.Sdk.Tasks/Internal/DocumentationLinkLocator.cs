@@ -47,19 +47,21 @@ internal sealed class DocumentationLinkLocator(IReadOnlyList<string> sourceFiles
 
     private string[] GetLines(string file)
     {
-        if (!_lines.TryGetValue(file, out var lines))
+        if (_lines.TryGetValue(file, out var lines))
         {
-            try
-            {
-                lines = File.ReadAllLines(file);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                lines = [];
-            }
-
-            _lines.Add(file, lines);
+            return lines;
         }
+
+        try
+        {
+            lines = File.ReadAllLines(file);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            lines = [];
+        }
+
+        _lines.Add(file, lines);
 
         return lines;
     }

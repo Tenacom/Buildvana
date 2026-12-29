@@ -92,18 +92,20 @@ internal sealed class OrphanDetector(
 
         var orphans = candidates.Where(declaration => !referenced.Contains(declaration.Id)).ToArray();
 
+        if (!restoreOverridesAfterwards)
+        {
+            return orphans;
+        }
+
         // The first restore wrote every graph without the transitive override files.
         // This restore puts them back in the graph, for a caller that writes no override file.
-        if (restoreOverridesAfterwards)
-        {
-            reporter.Info("Restoring the solution again, to leave its dependency graph as the repository builds it...");
-            var restoredCode = await restorer
-                .RestoreAsync(solution.Value, suppressTransitiveOverrides: false, disableWarningsAsErrors: true, cancellationToken)
-                .ConfigureAwait(false);
+        reporter.Info("Restoring the solution again, to leave its dependency graph as the repository builds it...");
+        var restoredCode = await restorer
+            .RestoreAsync(solution.Value, suppressTransitiveOverrides: false, disableWarningsAsErrors: true, cancellationToken)
+            .ConfigureAwait(false);
 
-            // As for the first restore, a non-zero exit code does not mean that the graph is incomplete.
-            reporter.Detail($"The restore exited with code {restoredCode}.");
-        }
+        // As for the first restore, a non-zero exit code does not mean that the graph is incomplete.
+        reporter.Detail($"The restore exited with code {restoredCode}.");
 
         return orphans;
     }

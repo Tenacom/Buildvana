@@ -59,6 +59,24 @@ internal sealed class DocumentationSite(DocumentationSiteConfiguration configura
 
     private static bool IsSkipped(FileSystemInfo entry) => (entry.Attributes & SkippedAttributes) != 0;
 
+    private static DocumentationMarkdownPage ReadPage(FileInfo file, string linkPath)
+    {
+        string text;
+        try
+        {
+            text = File.ReadAllText(file.FullName);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new DocumentationDiagnosticException(CreateDiagnostic(e.Message), e);
+        }
+
+        return DocumentationMarkdownPage.Parse(text, CreateDiagnostic);
+
+        DocumentationDiagnostic CreateDiagnostic(string reason)
+            => DocumentationDiagnostic.UnreadableFrontMatter(linkPath, reason) with { File = file.FullName };
+    }
+
     private bool TryLoadPage(
         string path,
         [NotNullWhen(true)] out DocumentationSitePage? page,
@@ -177,33 +195,17 @@ internal sealed class DocumentationSite(DocumentationSiteConfiguration configura
         return new($"{string.Join('/', routeSegments)}.html", markdown.Anchors, markdown.RemovedAnchor);
     }
 
-    private DocumentationMarkdownPage ReadPage(FileInfo file, string linkPath)
-    {
-        DocumentationDiagnostic CreateDiagnostic(string reason)
-            => DocumentationDiagnostic.UnreadableFrontMatter(linkPath, reason) with { File = file.FullName };
-
-        string text;
-        try
-        {
-            text = File.ReadAllText(file.FullName);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            throw new DocumentationDiagnosticException(CreateDiagnostic(e.Message), e);
-        }
-
-        return DocumentationMarkdownPage.Parse(text, CreateDiagnostic);
-    }
-
     private string GetFolderSegment(DirectoryInfo directory)
     {
-        if (!_folderSegments.TryGetValue(directory.FullName, out var segment))
+        if (_folderSegments.TryGetValue(directory.FullName, out var segment))
         {
-            var (title, slug) = ReadFolderMetadata(directory);
-            title ??= DocumentationRouteNames.RemoveOrderPrefix(directory.Name);
-            segment = DocumentationRouteNames.GetSegment(slug, title, directory.Name);
-            _folderSegments.Add(directory.FullName, segment);
+            return segment;
         }
+
+        var (title, slug) = ReadFolderMetadata(directory);
+        title ??= DocumentationRouteNames.RemoveOrderPrefix(directory.Name);
+        segment = DocumentationRouteNames.GetSegment(slug, title, directory.Name);
+        _folderSegments.Add(directory.FullName, segment);
 
         return segment;
     }
@@ -219,9 +221,6 @@ internal sealed class DocumentationSite(DocumentationSiteConfiguration configura
         }
 
         var linkPath = $"{configuration.LinkPrefix}{Path.GetRelativePath(contentDirectory, path).Replace('\\', '/')}";
-        DocumentationDiagnostic CreateDiagnostic(string reason)
-            => DocumentationDiagnostic.UnreadableFolderMetadata(linkPath, reason) with { File = path };
-
         string text;
         try
         {
@@ -239,5 +238,8 @@ internal sealed class DocumentationSite(DocumentationSiteConfiguration configura
 
         var title = DocumentationYaml.GetString(mapping, "title");
         return (string.IsNullOrWhiteSpace(title) ? null : title, DocumentationYaml.GetString(mapping, "slug"));
+
+        DocumentationDiagnostic CreateDiagnostic(string reason)
+            => DocumentationDiagnostic.UnreadableFolderMetadata(linkPath, reason) with { File = path };
     }
 }
