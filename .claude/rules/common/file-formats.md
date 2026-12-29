@@ -4,6 +4,16 @@ This file is the same in every repository that copies `.claude`. A fact specific
 
 `.editorconfig` configures the file format rules. The rules below are the ones it cannot express, or the ones better known in advance.
 
+## Changes to `.editorconfig` and `.globalconfig`
+
+The rules below hold for the `.editorconfig` file and the `.globalconfig` file of the home directory.
+
+Every section above "SOLUTION-SPECIFIC OVERRIDES" is shared with other repositories. A change there reaches all of them, so it needs a strong reason.
+
+A line under "SOLUTION-SPECIFIC OVERRIDES" makes this repository differ from the others. Such a line is very rare, and needs a strong reason too.
+
+Propose either change to me before you make it.
+
 ## Common defaults for all files
 
 A section below overrides them for its own file type.

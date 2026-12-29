@@ -8,6 +8,14 @@ This file is specific to this repository. Rewrite it when `.claude` is copied to
 
 The exception is `Buildvana.Runtime`, whose dependency closure must stay strictly BCL. Repository-owned hooks consume it, so every dependency it carries becomes one of theirs.
 
+### Code without Louis
+
+Some code does not reference Louis. Where such code checks a value for null, it uses `Debug.Assert` in place of `SelfCheck`.
+
+- `Buildvana.Runtime` does not reference Louis, for the reason above.
+- `Buildvana.Sdk.SourceGenerators` never references Louis. The package of Buildvana SDK holds the DLL of the generators without `Louis.dll`, so the generators would fail with CS8785 in every project that uses them. `bv build` does not show this defect.
+- The hook `.buildvana/hooks/release/post-release.cs` has no reference to Louis.
+
 ## Packages added to projects by Buildvana SDK
 
 `src/Buildvana.Sdk/Sdk/PackageVersions.props` lists the packages Buildvana SDK injects into every project. Each package is a `BV_PackageVersion` item, with its version.
