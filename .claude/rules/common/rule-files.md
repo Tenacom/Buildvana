@@ -25,6 +25,7 @@ A rule file may not follow "Pace" yet. Rewrite it under "Pace" when work touches
 A rule that states facts about the project needs an edit whenever the facts change. Write it so that few changes of the project reach it.
 
 - Give examples, not the list of everything the rule covers.
+- Do not list facts that a session finds in the code by itself, such as the packages referenced by a project file. The session reads that code anyway, and the list is wrong after the next change to the code.
 - Do not count things that the project may add or remove. "The two packages" is wrong when a third arrives.
 - An example names a BCL type, or describes a feature. A new session does not know the types of the repository, and would have to search for them.
 - Name a type of the repository only when nothing else can state the rule.
