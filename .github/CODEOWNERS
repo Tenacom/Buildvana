@@ -1,5 +1,5 @@
 # This file specifies users whose review is automatically requested when a PR modifies certain files.
-# For more ionformation see:
+# For more information see:
 # https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 
 # GitHub and apps configuration files
@@ -11,14 +11,14 @@
 
 # Licensing
 LICENSE @rdeago
-THIRD-PARTY-NOTICES @rdeago
+THIRD-PARTY-* @rdeago
 
 # Solution infrastructure files
 Directory.Build.* @rdeago
 .editorconfig @rdeago
 .globalconfig @rdeago
 *.DotSettings @rdeago
-NuGet.config @rdeago
+nuget.config @rdeago
 /.buildvana/ @rdeago
 VERSION @rdeago
 
