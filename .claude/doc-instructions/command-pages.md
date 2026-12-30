@@ -4,7 +4,7 @@ This file is specific to this repository. Rewrite it when `.claude` is copied to
 
 This file is an instruction file, as "Instruction files" in `skills/docs/pages.md` defines it. The `_folder.yml` of `docs/05-bv/05-commands/` names it, so every page under that folder gets it. It applies to the command pages alone.
 
-A command page documents one `bv` command, or one command group with its subcommands. "Command pages" in `rules/project/documentation.md` holds the shared outline of these pages.
+A command page documents one `bv` command, or one command group with its subcommands. "Command pages" in `rules/project/documentation-inventory.md` holds the shared outline of these pages.
 
 This file is about the two tables of a command page. The "Options" table lists what the code declares, and most of this file is about it. The "Exit codes" table has two conventions, at the end of this file.
 
@@ -44,7 +44,7 @@ The help prints three sections that matter to the page:
 - "ARGUMENTS" lists the arguments of the command. The page describes them in prose.
 - "GLOBAL OPTIONS" lists the global options. They stay out of a command page, because `docs/05-bv/01-command-line.md` lists them.
 
-A help without an "OPTIONS" section belongs to a command with no options of its own. "Command pages" in `rules/project/documentation.md` gives the sentence that the "Options" section then holds.
+A help without an "OPTIONS" section belongs to a command with no options of its own. "Command pages" in `rules/project/documentation-inventory.md` gives the sentence that the "Options" section then holds.
 
 ## The check
 

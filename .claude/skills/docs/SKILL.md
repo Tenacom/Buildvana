@@ -21,7 +21,7 @@ These rules govern the pages under `docs/`: which pages exist, what a page says,
 ## Before every procedure
 
 - This skill needs a Fable model, unless the user names another. The system prompt names the model of the session. When it is another model, stop and tell the user. The model decides the quality of a page more than any rule below.
-- Read `rules/common/documentation.md`, `rules/project/documentation.md`, and `rules/project/terminology.md`, unless the session has loaded them. A subagent may start without them.
+- Read `rules/common/documentation.md`, `rules/project/documentation-inventory.md`, and `rules/project/terminology.md`, unless the session has loaded them. A subagent may start without them.
 - Read `skills/docs/pages.md` and the layout file of the repository, as "Pages under `docs/`" in `rules/common/documentation.md` says. No session loads them by default.
 - Read the contract of the page. See "The contract of a page".
 - Read every instruction file of the page. See "Instruction files".
@@ -116,7 +116,7 @@ The most frequent failure of a page is the context dump. "Pace" defines it, and 
 
 The procedure decides which pages a folder holds. It writes no body text.
 
-1. Read what exists. `dotnet run .claude/tools/lint-docs.cs --design` prints the design of `docs/` as it stands. Then read the pages of the folder, its `_folder.yml`, the folders next to it, and the inventory in `rules/project/documentation.md`.
+1. Read what exists. `dotnet run .claude/tools/lint-docs.cs --design` prints the design of `docs/` as it stands. Then read the pages of the folder, its `_folder.yml`, the folders next to it, and the inventory in `rules/project/documentation-inventory.md`.
 2. Ask the user who reads the folder, and to do what, unless the request says so.
 3. List in chat the questions the readers bring, in their words. Take them from the tasks a user has, and from the surface of the product: its commands, its settings, its diagnostics.
 4. Group the questions into pages, one type per page.

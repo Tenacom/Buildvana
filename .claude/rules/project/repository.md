@@ -1,6 +1,6 @@
 # Repository
 
-This file is specific to this repository. Rewrite it when `.claude` is copied to another repository. `rules/common/git-host.md` says what a Git host is and how to tell the platforms apart. This file names the hosts of this repository.
+This file is specific to this repository. Rewrite it when `.claude` is copied to another repository. `git-host.md` says what a Git host is and how to tell the platforms apart. This file names the hosts of this repository.
 
 - Upstream: `Tenacom/Buildvana` on `github.com`, a GitHub host. Issues, pull requests, releases, and CI live there. The host file is `.claude/hosts/github.md`, and its client resolves the repository from the remotes of the clone.
 - PR branches go to the contributor's own fork, the `origin` remote. A pull request to a GitHub repository comes from a GitHub fork, so `origin` is on GitHub too. Run `git remote -v` once per session when you need the name of the fork. Do not assume it.

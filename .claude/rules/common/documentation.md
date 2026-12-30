@@ -13,7 +13,7 @@ Several other files hold rules that this file relies on:
 - `skills/docs/pages.md` holds the rules for a page under `docs/`, in every repository.
 - A layout file holds the rules that depend on what renders the pages under `docs/`. "Layout files" below defines it.
 - `skills/docs/SKILL.md` says how a page under `docs/` is designed, written, and changed.
-- `rules/project/documentation.md` lists what the rules apply to in the repository, such as its documentation files and the subfolders of `docs/`.
+- `documentation-inventory.md` lists what the rules apply to in the repository, such as its documentation files and the subfolders of `docs/`.
 - `git-host.md` says how to identify the platform of a Git host.
 
 ## What is documentation
@@ -225,7 +225,7 @@ A generated region is a part of a file that a tool maintains. It sits between tw
 
 - The tool rewrites everything between the markers, and its check mode reports drift.
 - Nothing edits the region by hand. The prose around it is hand-written.
-- `rules/project/documentation.md` names each region, and the tool that owns it.
+- `documentation-inventory.md` names each region, and the tool that owns it.
 
 `lint-docs.cs` checks that every marker has its pair.
 
@@ -248,7 +248,7 @@ No tool checks these rules.
 
 ## Git hosts
 
-`git-host.md` says how to identify the platform of a host. `rules/project/repository.md` names the hosts of the repository.
+`git-host.md` says how to identify the platform of a host. `repository.md` names the hosts of the repository.
 
 GitHub, GitLab, and Forgejo render a Markdown file the same way, except in three matters: anchors, alerts, and references. Each fact below comes from the documentation or the source of the platform.
 

@@ -43,7 +43,7 @@ No `_folder.yml` exists in this layout, so each page states its own `x-type` and
 
 ## Page template
 
-A page that stands alone follows the template below. `rules/project/documentation.md` lists the pages that follow neither template, when the repository has any.
+A page that stands alone follows the template below. `rules/project/documentation-inventory.md` lists the pages that follow neither template, when the repository has any.
 
 ```markdown
 # Title

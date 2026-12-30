@@ -1,6 +1,6 @@
 # Documentation inventory
 
-This file is specific to this repository. Rewrite it when `.claude` is copied to another repository. `rules/common/documentation.md` holds the rules. This file lists what they apply to here: the files, the subfolders of `docs/`, the shared outlines, the generated regions, and the published documentation.
+This file is specific to this repository. Rewrite it when `.claude` is copied to another repository. `documentation.md` holds the rules. This file lists what they apply to here: the files, the subfolders of `docs/`, the shared outlines, the generated regions, and the published documentation.
 
 ## Files
 
@@ -77,7 +77,7 @@ The repository has a documentation site on GitHub Pages, with an API reference o
 - The title of every page is `title` in its front matter, and no page has a level 1 heading. The generator has one title per page, for the navigation, the heading, and the URL, so a title is short and leaves out what its folder says: "Wine", not "Wine module".
 - Under the URL of a part, a page of `docs/` itself is `<title>.html`, with the title as the generator slugifies it, such as `getting-started.html`. A page of a folder follows the slugified titles of its folders, as in `buildvana-sdk/modules/wine.html`.
 - The header of a transitive override file that `bv` writes links a page of the site by its URL. A change to the title of the page about `bv dependencies`, or of a folder above it, changes that URL. Keep the URL with `slug`, or change the link in the same commit.
-- The page of a type is `api/<namespace>.<type>.html`, such as `api/Buildvana.Runtime.BuildvanaConfig.html`. The page of a namespace is `api/namespaces/<namespace>.html`. The page of a package is `api/packages/<package id>.html`, with the package id in lowercase.
+- "The pages of the API reference" in `doc-layouts/site.md` gives the path of each page of the API reference.
 - `dotnet run tools/docs.cs` builds the site into `.buildvana-temp/docs-site`, from the home directory. With `-- serve`, it also serves the site on `http://localhost:8080/Buildvana/`, and builds it again on every change. The path of that URL is `site.basePath` in `docgen.json`. Without the packages of `bv pack`, it builds the pages alone.
 - A documentation session checks the pages with `dotnet run tools/docs.cs -- --verbosity minimal`, as "Outside the gate" in `doc-layouts/site.md` says. The tool passes the option to the generator.
 - Without the packages of `bv pack`, that build always reports DG5015, for the `<PackageList />` of the home page. It also reports each `cref:` link as a warning, because it cannot resolve one. Run `dotnet bv pack` first when a page that the session changed holds a `cref:` link.

@@ -36,7 +36,7 @@ No tool checks these rules:
 - The name does not contain the product name.
 - A subfolder holds pages of one kind, and its name says the kind.
 
-Subfolders nest to any depth. `rules/project/documentation.md` lists them.
+Subfolders nest to any depth. `rules/project/documentation-inventory.md` lists them.
 
 ## The parts of a page
 
@@ -107,7 +107,7 @@ Some pages of one type sit in one subfolder, and have the same set of headings. 
 
 That set of headings is a shared outline. A reader who knows one page of the subfolder then finds the same section in every page of it.
 
-`rules/project/documentation.md` names the shared outlines of the repository, with the subfolder and the headings of each.
+`rules/project/documentation-inventory.md` names the shared outlines of the repository, with the subfolder and the headings of each.
 
 ## Front matter
 

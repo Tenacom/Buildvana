@@ -22,7 +22,7 @@ The generator builds two kinds of page:
 - A public repository on `github.com` has its site on GitHub Pages, at `https://<owner>.github.io/<repo>/`.
 - The site of a private repository has no host yet. Ask the maintainer before you add `docgen.json` to a private repository.
 
-`rules/project/documentation.md` names the URL of the site.
+`rules/project/documentation-inventory.md` names the URL of the site.
 
 ### The two parts of the site
 
@@ -66,6 +66,21 @@ A package that `packages` does not name gets no page.
 Nothing edits a page of the API reference by hand. A fix goes in the XML comment that the page comes from.
 
 `xml-comments.md` governs the text of a page. `skills/docs/pages.md` does not apply, and neither do the sentence rules.
+
+### The pages of the API reference
+
+The API reference has a page for each type, each namespace, and each package.
+
+The path of a page follows the URL of a part of the site:
+
+- The page of a type is `api/<namespace>.<type>.html`.
+- The page of a generic type has the number of its type parameters after a hyphen, as in `api/<namespace>.<type>-2.html`.
+- The page of a namespace is `api/namespaces/<namespace>.html`.
+- The page of a package is `api/packages/<package id>.html`, with the package id in lowercase.
+
+A package may have several target frameworks. A type still has one page, and a member present on only some target frameworks shows them there.
+
+A namespace has one page too, even when several packages declare types in it. The page lists the types of every package, with the package of each.
 
 ## Structure of `docs/`
 
@@ -185,11 +200,11 @@ A warning of the generator is a defect of one of two things:
 - an XML comment, such as a `cref` that names no member;
 - a page under `docs/`, such as a link to a page or to a symbol that does not exist.
 
-`rules/project/documentation.md` says where CI runs the generator.
+`rules/project/documentation-inventory.md` says where CI runs the generator.
 
 ### Outside the gate
 
-A documentation session runs no gate, so it runs the generator by itself, before each commit. `rules/project/documentation.md` gives the command.
+A documentation session runs no gate, so it runs the generator by itself, before each commit. `rules/project/documentation-inventory.md` gives the command.
 
 Run the generator with `--verbosity minimal`. It then prints one line per diagnostic, and one summary line with the number of errors and of warnings.
 

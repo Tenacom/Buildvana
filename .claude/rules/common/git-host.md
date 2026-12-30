@@ -6,7 +6,7 @@ This file is the same in every repository that copies `.claude`. A fact specific
 
 ## Platforms
 
-The platforms are GitHub, Forgejo, and GitLab. They differ in APIs, CLI tooling, CI configuration, reference syntax, and Markdown rendering. Before using any of these, identify the platform and its version from the host information available to you: project instructions first, then user-level instructions. `rules/project/repository.md` names the hosts of the repository and their platforms.
+The platforms are GitHub, Forgejo, and GitLab. They differ in APIs, CLI tooling, CI configuration, reference syntax, and Markdown rendering. Before using any of these, identify the platform and its version from the host information available to you: project instructions first, then user-level instructions. `repository.md` names the hosts of the repository and their platforms.
 
 Do not infer the platform from the remote URL alone, because a self-hosted domain says nothing about the software. Do not infer it from repository contents such as `.github/` or `.gitlab-ci.yml`, because a migrated repository keeps the files of the old platform. If a host is not covered by any instructions, ask before doing anything platform-specific. The only hosts you may assume without being told are `github.com` (GitHub), `codeberg.org` (Forgejo), and `gitlab.com` (GitLab). Each hosts the latest stable version of its platform.
 
@@ -18,7 +18,7 @@ To check a platform version when a feature requires it:
 
 ## Host files
 
-The rule files and the skills name an operation on the host, such as "read the PR" or "resolve the thread", and never a command. `.claude/hosts/<platform>.md` is the host file of a platform. It maps every operation of "Operations" below to the commands of its platform, and names the fields of each result. The three host files are `github.md`, `forgejo.md`, and `gitlab.md`. `rules/project/repository.md` names the host file of the repository.
+The rule files and the skills name an operation on the host, such as "read the PR" or "resolve the thread", and never a command. `.claude/hosts/<platform>.md` is the host file of a platform. It maps every operation of "Operations" below to the commands of its platform, and names the fields of each result. The three host files are `github.md`, `forgejo.md`, and `gitlab.md`. `repository.md` names the host file of the repository.
 
 Read the host file in full before the first operation of a session, and take every command from it. A host file sits outside `rules/`, so that a session loads the one it needs and not three.
 
@@ -44,7 +44,7 @@ A reference such as `#1` and the `Closes #N` phrase work on every platform. `doc
 
 ## Labels
 
-A label scope groups labels by a prefix of their name, such as `area` in `area/docs`. The platforms differ on the separator, and on whether a scope admits one label at a time. The host file of each platform says how its labels work and how a label is created. `rules/project/repository.md` names the scopes of the repository, and says which labels a workflow applies and which are applied by hand.
+A label scope groups labels by a prefix of their name, such as `area` in `area/docs`. The platforms differ on the separator, and on whether a scope admits one label at a time. The host file of each platform says how its labels work and how a label is created. `repository.md` names the scopes of the repository, and says which labels a workflow applies and which are applied by hand.
 
 ## Operations
 

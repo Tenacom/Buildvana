@@ -4,7 +4,7 @@ This file is specific to this repository. Rewrite it when `.claude` is copied to
 
 This file is an instruction file, as "Instruction files" in `skills/docs/pages.md` defines it. It holds for every page of one folder, `docs/04-sdk/05-modules/`.
 
-A page of the folder is a module page. It documents one module of Buildvana SDK. "Module pages" in `rules/project/documentation.md` holds the shared outline of these pages.
+A page of the folder is a module page. It documents one module of Buildvana SDK. "Module pages" in `rules/project/documentation-inventory.md` holds the shared outline of these pages.
 
 This file says which pages the folder holds, and how a page names its module.
 

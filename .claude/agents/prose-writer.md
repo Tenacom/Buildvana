@@ -41,7 +41,7 @@ You write the prose that a code change needs outside `docs/`, and you report wha
 
 ## A documentation file
 
-- Read `.claude/rules/common/documentation.md` in full, and `.claude/rules/project/documentation.md`.
+- Read `.claude/rules/common/documentation.md` in full, and `.claude/rules/project/documentation-inventory.md`.
 - A file named `README.md` or `NuGet-README.md` is an informal document. Read `.claude/output-styles/informal-tech.md` in full, and apply it to the text of the file alone.
 - Run `dotnet run .claude/tools/lint-docs.cs` from the home directory. Fix what it reports about your text.
 

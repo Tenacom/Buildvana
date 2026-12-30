@@ -29,8 +29,8 @@ internal static class ProjectFacts
     {
         /// <summary>
         /// The URL of the documentation site, with its trailing slash, or an empty string when the repository has
-        /// no documentation site. <c>.claude/rules/project/documentation.md</c> names the site. The tool rejects a
-        /// link to the site under "Unreleased changes" in the changelog.
+        /// no documentation site. <c>.claude/rules/project/documentation-inventory.md</c> names the site.
+        /// The tool rejects a link to the site under "Unreleased changes" in the changelog.
         /// </summary>
         public const string SiteUrl = "https://tenacom.github.io/Buildvana/";
     }
