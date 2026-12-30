@@ -2,6 +2,10 @@
  - changed-files:
     - any-glob-to-any-file:
       - 'src/**/*'
+
+'area:test':
+ - changed-files:
+    - any-glob-to-any-file:
       - 'tests/**/*'
 
 'area:build':
