@@ -1,6 +1,6 @@
 # Third-party notices
 
-This document lists the third-party libraries, fonts, and graphic elements incorporated into Buildvana, along with their copyright notices, license texts, and attributions as required by their respective licenses.
+This document lists the third-party libraries incorporated into Buildvana, along with their copyright notices, license texts, and attributions as required by their respective licenses.
 
 If we have accidentally failed to list a required notice, please bring it to our attention. Either open an issue, or email us at [`info@tenacom.it`](mailto:info@tenacom.it).
 

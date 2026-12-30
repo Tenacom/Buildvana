@@ -4,4 +4,13 @@
     <PackageReference Include="JetBrains.Annotations.Sources" />
   </ItemGroup>
 
+  <!-- The package icon derives from third-party material, credited in THIRD-PARTY-GRAPHICS.md. -->
+  <ItemGroup Condition="'$(IsPackable)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)THIRD-PARTY-GRAPHICS.md"
+          Link="- Package\THIRD-PARTY-GRAPHICS.md"
+          Pack="true"
+          PackagePath=""
+          CopyToOutputDirectory="Never" />
+  </ItemGroup>
+
 </Project>
